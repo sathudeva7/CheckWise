@@ -8,7 +8,7 @@ from app.pipeline.extract import extract
 from app.pipeline.guard import apply_guard
 from app.pipeline.respond import build_reply
 from app.pipeline.rules import run_rules
-from app.schemas import Verdict
+from app.schemas import Verdict, VerdictSource
 from tests.factories import gemini
 
 DIRECTORY = load_directory(require_verified=False)
@@ -179,3 +179,21 @@ def test_sinhala_reply_has_no_english_rule_flag_or_directory_note(markers: None)
         assert text.split("{")[0] not in reply, f"English text leaked: {text!r}"
     assert "[si:flag.meeting_code]" in reply
     assert "[si:flag.lookalike_domain]" in reply
+
+
+# --- US2: basic checks reply in the message's script (T038, research R6) ---
+
+
+@pytest.mark.parametrize(
+    ("text", "lang"),
+    [
+        ("ඔබගේ ගිණුම අත්හිටුවා ඇත. Zoom meeting code එක එවන්න", "si"),
+        ("உங்கள் கணக்கு முடக்கப்பட்டுள்ளது. Zoom meeting code அனுப்பவும்", "ta"),
+    ],
+)
+def test_rules_only_reply_uses_script_language(markers: None, text: str, lang: str) -> None:
+    v = verdict(text)
+    assert v.source == VerdictSource.RULES_ONLY
+    reply = build_reply(v, directory=DIRECTORY)
+    assert reply.startswith(f"[{lang}:basic_check_label]")
+    assert f"[{'en' if lang != 'en' else 'si'}:" not in reply

@@ -112,10 +112,10 @@ into `main` when the milestone is done.
 
 **Independent test**: quickstart.md section 4 (AI-outage check) and `eval/score.py --gemini-off`.
 
-- [ ] T035 [P] [US2] In backend/tests/test_ai_worker.py, add: a `FakeAnalyser` that raises, and one that sleeps past the timeout, each produce exactly one reply starting with the basic-check label within the time limit, and the stored analysis has `source = rules_only` (data-model.md `analyses.source`, `analyses.needs_review`)
-- [ ] T036 [P] [US2] In backend/tests/test_storage_checks.py, add: a fake Gemini answer containing an amount and a phone number that are not in the message leaves neither in `analyses.indicators`, `analyses.red_flags` or the reply (data-model.md `analyses.indicators`)
-- [ ] T037 [P] [US2] In backend/tests/test_check.py, add: when the analyser exceeds the timeout, its task is cancelled and its late result is never used (spec FR-008)
-- [ ] T038 [P] [US2] In backend/tests/test_respond.py, add: a rules-only check of a Sinhala-script message replies with the Sinhala templates, and a Tamil-script one with the Tamil templates (research R6)
+- [X] T035 [P] [US2] In backend/tests/test_ai_worker.py, add: a `FakeAnalyser` that raises, and one that sleeps past the timeout, each produce exactly one reply starting with the basic-check label within the time limit, and the stored analysis has `source = rules_only` (data-model.md `analyses.source`, `analyses.needs_review`)
+- [X] T036 [P] [US2] In backend/tests/test_storage_checks.py, add: a fake Gemini answer containing an amount and a phone number that are not in the message leaves neither in `analyses.indicators`, `analyses.red_flags` or the reply (data-model.md `analyses.indicators`)
+- [X] T037 [P] [US2] In backend/tests/test_check.py, add: when the analyser exceeds the timeout, its task is cancelled and its late result is never used (spec FR-008)
+- [X] T038 [P] [US2] In backend/tests/test_respond.py, add: a rules-only check of a Sinhala-script message replies with the Sinhala templates, and a Tamil-script one with the Tamil templates (research R6)
 - [ ] T039 [US2] Fix any failures from T035–T038 in backend/app/workers/ai_worker.py, backend/app/pipeline/check.py or backend/app/pipeline/respond.py, then run quickstart.md section 4 by hand and `uv run --project backend python eval/score.py --gemini-off`
 
 **Checkpoint**: US1 and US2 both work; the demo survives an AI outage.

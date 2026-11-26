@@ -49,7 +49,8 @@ def test_red_flag_without_matching_evidence_is_dropped() -> None:
     flags = [f.flag for f in v.red_flags]
     assert "Threatens suspension" in flags
     assert "Invented" not in flags
-    assert any("dropped red flag" in o for o in v.overrides)
+    assert any("dropped a red flag" in o for o in v.overrides)
+    assert not any("45,000" in o for o in v.overrides)  # audit trail never copies model text
 
 
 def test_invented_indicator_is_dropped() -> None:

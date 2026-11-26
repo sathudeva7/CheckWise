@@ -124,3 +124,32 @@ async def test_messages_lang_keeps_singlish(session: AsyncSession) -> None:
     msg = (await session.execute(select(Message).where(Message.id == message_id))).scalar_one()
     assert msg.lang == "si-Latn"
     assert result.verdict.reply_language == "si"
+
+
+# --- US2: invented values never reach storage or the reply (T036) ---
+
+
+async def test_invented_values_are_not_stored(session: AsyncSession) -> None:
+    from app.data import load_directory
+    from app.pipeline.respond import build_reply
+
+    message = "Your parcel is held. Pay the customs fee to release it."
+    model = gemini(
+        transcript=message,
+        scam_type="LOT",
+        risk="High",
+        indicators=[
+            {"kind": "amount", "value": "LKR 45000"},
+            {"kind": "phone", "value": "0771234567"},
+        ],
+        red_flags=[{"flag": "Asks for LKR 45,000", "evidence": "pay LKR 45,000 now"}],
+    )
+    result = await check_text(message, analyser=FakeAnalyser(model), timeout_s=1)
+    message_id = await save_check(
+        session, chat_id=CHAT_ID, result=result, latency_ms=1, secret=SECRET
+    )
+    stored = " ".join(await _rows(session, message_id))
+    reply = build_reply(result.verdict, directory=load_directory(require_verified=False))
+    for invented in ("45000", "45,000", "0771234567", "+94771234567"):
+        assert invented not in stored, f"{invented} stored"
+        assert invented not in reply, f"{invented} in reply"

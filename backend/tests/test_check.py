@@ -44,3 +44,12 @@ async def test_versions_recorded_only_when_gemini_answered() -> None:
     assert (ok.model_version, ok.prompt_version) == ("flash-x", "abc123")
     failed = await check_text(MEETING, analyser=FakeAnalyser(fail=True), timeout_s=1)
     assert (failed.model_version, failed.prompt_version) == (None, None)
+
+
+async def test_late_answer_is_cancelled_and_never_used() -> None:
+    """Spec FR-008: one reply; an AI answer after the limit is discarded."""
+    slow = FakeAnalyser(gemini(transcript=MEETING, scam_type="OK", risk="Low"), delay=1)
+    result = await check_text(MEETING, analyser=slow, timeout_s=0.05)
+    assert slow.cancelled
+    assert result.verdict.source == VerdictSource.RULES_ONLY
+    assert result.verdict.scam_type != "OK"

@@ -8,6 +8,7 @@ getting a CODEOWNERS review.
    Gemini output is parsed, and the pipeline falls back to a rules-only check.
 2. A red flag whose evidence quote is not in the message is dropped.
 3. An indicator the model reports that is not in the message is dropped (no invented values).
+   Audit notes name only the kind of item dropped, never its content (spec FR-009).
 4. Rules, look-alike domains and frequently reported indicators can RAISE the risk,
    never lower it.
 5. Critical is set here, and only here: risk High AND the user says they acted.
@@ -143,16 +144,15 @@ def apply_guard(
                     VerdictFlag(origin="model", flag=flag.flag, evidence=flag.evidence)
                 )
             else:
-                overrides.append(f"dropped red flag without matching evidence: {flag.flag!r}")
+                # Never copy the model's text into the audit trail: it may hold invented values.
+                overrides.append("dropped a red flag without matching evidence")
         red_flags.extend(rule_flags)
 
         indicators = list(facts.indicators)
         for ind in model.indicators:
             kept = _in_message(ind, ground, facts)
             if kept is None:
-                overrides.append(
-                    f"dropped indicator not found in message: {ind.kind}={ind.value!r}"
-                )
+                overrides.append(f"dropped a {ind.kind} indicator not found in the message")
             else:
                 indicators.append(kept)
 

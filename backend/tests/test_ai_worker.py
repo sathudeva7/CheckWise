@@ -158,3 +158,31 @@ async def test_missing_user_id_secret_refuses_to_run(ctx: dict[str, Any]) -> Non
     with pytest.raises(ValueError):
         await process_update(ctx, "tg", update())
     assert ctx["bot"].sent == []
+
+
+# --- US2: honest basic check when the AI is unavailable (T035) ---
+
+BASIC = "Basic check (AI unavailable)"
+
+
+@pytest.mark.parametrize("analyser", [FakeAnalyser(fail=True), FakeAnalyser(gemini(), delay=5)])
+async def test_ai_failure_or_timeout_gives_one_labelled_reply(
+    ctx: dict[str, Any], analyser: FakeAnalyser
+) -> None:
+    ctx["analyser"] = analyser
+    ctx["settings"] = Settings(user_id_secret="test-secret", gemini_timeout_s=0.05)
+    await process_update(ctx, "tg", update(uid=31))
+    assert len(ctx["bot"].sent) == 1
+    assert texts(ctx)[0].startswith("⚠️ " + BASIC)
+    saved = ctx["save"].calls[0][1]
+    assert saved.verdict.source == "rules_only"
+    assert saved.model_version is None
+    assert saved.verdict.risk == "High"  # the meeting-code rule still fires
+
+
+async def test_ai_failure_with_no_signal_is_marked_for_review(ctx: dict[str, Any]) -> None:
+    ctx["analyser"] = FakeAnalyser(fail=True)
+    await process_update(ctx, "tg", update("Is this message from my bank real?", uid=32))
+    saved = ctx["save"].calls[0][1]
+    assert saved.verdict.uncertain  # stored as analyses.needs_review
+    assert "not sure" in texts(ctx)[0]
