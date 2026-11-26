@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, status
 
 from app.api.deps import get_queue, settings_dep
 from app.config import Settings
-from app.workers.queue import PROCESS_UPDATE, Queue
+from app.workers.queue import PROCESS_UPDATE, Queue, job_id_for
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 
@@ -27,7 +27,10 @@ async def telegram_webhook(
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "webhook secret not configured")
     if secret is None or not hmac.compare_digest(secret, expected):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "bad secret token")
-    await queue.enqueue_job(PROCESS_UPDATE, "tg", update)
+    update_id = update.get("update_id")
+    if not isinstance(update_id, int):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "missing update_id")
+    await queue.enqueue_job(PROCESS_UPDATE, "tg", update, _job_id=job_id_for("tg", update_id))
     return {"ok": True}
 
 

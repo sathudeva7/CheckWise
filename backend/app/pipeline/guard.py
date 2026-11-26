@@ -13,27 +13,35 @@ getting a CODEOWNERS review.
 5. Critical is set here, and only here: risk High AND the user says they acted.
 6. If Gemini is unavailable the verdict is rules-only, labelled as such, and anything
    short of High is marked uncertain.
+7. A message is off-topic only when the model says it is not a received message AND no rule
+   fired AND no indicator was found. A rules-only check is never off-topic, so a scam is never
+   refused.
 """
 
 from __future__ import annotations
 
 import re
 
+from app.data import load_templates
 from app.pipeline.enrich import Enrichment
 from app.pipeline.extract import ExtractedFacts, extract
+from app.pipeline.language import pick_reply_language
 from app.pipeline.rules import RuleHit
 from app.schemas import (
     GeminiAnalysis,
     Indicator,
     IndicatorKind,
     ModelRisk,
-    RedFlag,
     RequestedAction,
     Risk,
     ScamType,
     Verdict,
+    VerdictFlag,
     VerdictSource,
 )
+
+# Enrichment signals that add a warning sign; each has a `flag.<key>` reply template.
+ENRICHMENT_FLAG_KEYS = ("lookalike_domain", "unsafe_url", "frequently_reported")
 
 _WS = re.compile(r"\s+")
 _QUOTES = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'"})
@@ -61,9 +69,9 @@ def _in_message(indicator: Indicator, ground: str, regex_facts: ExtractedFacts) 
     return indicator if value and value in _norm(ground) else None
 
 
-def _dedupe_flags(flags: list[RedFlag]) -> list[RedFlag]:
+def _dedupe_flags(flags: list[VerdictFlag]) -> list[VerdictFlag]:
     seen: set[str] = set()
-    out: list[RedFlag] = []
+    out: list[VerdictFlag] = []
     for f in flags:
         key = _norm(f.flag)
         if key not in seen:
@@ -114,7 +122,7 @@ def apply_guard(
         transcript = source_text or ""
         risk = rule_risk
         scam_type: ScamType | None = rule_type
-        red_flags = list(rule_flags)
+        red_flags: list[VerdictFlag] = list(rule_flags)
         indicators = list(facts.indicators)
         requested_action = RequestedAction.NONE
         user_acted = prior_user_acted
@@ -131,7 +139,9 @@ def apply_guard(
         red_flags = []
         for flag in model.red_flags:
             if _norm(flag.evidence) and _norm(flag.evidence) in ground_norm:
-                red_flags.append(flag)
+                red_flags.append(
+                    VerdictFlag(origin="model", flag=flag.flag, evidence=flag.evidence)
+                )
             else:
                 overrides.append(f"dropped red flag without matching evidence: {flag.flag!r}")
         red_flags.extend(rule_flags)
@@ -162,30 +172,33 @@ def apply_guard(
             scam_type = rule_type
 
     # Enrichment signals can only raise.
-    raise_reasons: list[tuple[str, RedFlag, ScamType | None]] = []
+    english = load_templates("en")
+
+    def enrichment_flag(key: str, evidence: str, **params: str) -> VerdictFlag:
+        return VerdictFlag(
+            origin="enrichment",
+            key=key,
+            flag=english[f"flag.{key}"].format(**params),
+            evidence=evidence,
+            params=params,
+        )
+
+    raise_reasons: list[tuple[str, VerdictFlag, ScamType | None]] = []
     for domain, official in enrichment.lookalike_domains.items():
         raise_reasons.append(
             (
                 f"look-alike domain {domain}",
-                RedFlag(flag=f"The link imitates the official site {official}", evidence=domain),
+                enrichment_flag("lookalike_domain", domain, official=official),
                 ScamType.BNK,
             )
         )
     for url in enrichment.unsafe_urls:
-        raise_reasons.append(
-            (
-                f"unsafe url {url}",
-                RedFlag(flag="The link is listed as dangerous by a safety service", evidence=url),
-                None,
-            )
-        )
+        raise_reasons.append((f"unsafe url {url}", enrichment_flag("unsafe_url", url), None))
     for value in enrichment.frequently_reported():
         raise_reasons.append(
             (
                 f"frequently reported indicator {value}",
-                RedFlag(
-                    flag="Other people have already reported this to Suraksha-Pay", evidence=value
-                ),
+                enrichment_flag("frequently_reported", value),
                 None,
             )
         )
@@ -209,11 +222,23 @@ def apply_guard(
         or requested_action in (RequestedAction.SHARE_CODE, RequestedAction.PAY)
     )
 
+    final_indicators = _dedupe_indicators(indicators)
+    off_topic = (
+        model is not None
+        and not model.is_received_message
+        and not rule_hits
+        and not final_indicators
+        and not raise_reasons
+    )
+    reply_language = pick_reply_language(
+        source_text if source_text is not None else transcript, language
+    )
+
     return Verdict(
         risk=risk,
         scam_type=scam_type,
         red_flags=_dedupe_flags(red_flags),
-        indicators=_dedupe_indicators(indicators),
+        indicators=final_indicators,
         requested_action=requested_action,
         user_acted=user_acted,
         language=language,
@@ -222,5 +247,7 @@ def apply_guard(
         source=source,
         uncertain=uncertain,
         bank_first=bank_first,
+        off_topic=off_topic,
+        reply_language=reply_language,
         overrides=overrides,
     )

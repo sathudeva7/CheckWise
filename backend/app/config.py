@@ -11,7 +11,9 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 class Settings(BaseSettings):
     """All configuration comes from environment variables or the repo-root .env file."""
 
-    model_config = SettingsConfigDict(env_file=_REPO_ROOT / ".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=_REPO_ROOT / ".env", extra="ignore", env_ignore_empty=True
+    )
 
     env: str = "development"  # development | test | production
 
@@ -20,10 +22,14 @@ class Settings(BaseSettings):
     gemini_flash_model: str = ""
     gemini_pro_model: str = ""
     gemini_timeout_s: float = 8.0
+    gemini_thinking_budget: int | None = None  # reasoning tokens; tune for latency (research R1)
 
     # Telegram (demo channel)
     telegram_bot_token: str = ""
     telegram_webhook_secret: str = ""
+
+    # Privacy: secret for pseudonymous user ids (HMAC). Never store raw chat ids.
+    user_id_secret: str = ""
 
     # Data
     database_url: str = "postgresql+asyncpg://suraksha:suraksha@localhost:5432/suraksha"

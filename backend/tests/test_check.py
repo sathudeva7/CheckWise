@@ -1,25 +1,9 @@
-import asyncio
-
-from app.pipeline.analyse import AnalysisInput
 from app.pipeline.check import check_text
-from app.schemas import GeminiAnalysis, Risk, VerdictSource
+from app.schemas import Risk, VerdictSource
 from tests.factories import gemini
+from tests.fakes import FakeAnalyser
 
 MEETING = "Send me the 6-digit code to join the Zoom meeting. My OTP 482913"
-
-
-class FakeAnalyser:
-    def __init__(self, result: GeminiAnalysis | None = None, delay: float = 0, fail: bool = False):
-        self.result, self.delay, self.fail = result, delay, fail
-        self.seen: AnalysisInput | None = None
-
-    async def analyse(self, inp: AnalysisInput) -> GeminiAnalysis:
-        self.seen = inp
-        await asyncio.sleep(self.delay)
-        if self.fail:
-            raise RuntimeError("boom")
-        assert self.result is not None
-        return self.result
 
 
 async def test_gemini_only_ever_sees_redacted_text() -> None:

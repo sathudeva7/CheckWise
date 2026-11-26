@@ -25,6 +25,8 @@ jobs:
           --health-cmd "pg_isready -U suraksha"
           --health-interval 2s
           --health-retries 30
+    env:
+      DATABASE_URL: postgresql+asyncpg://suraksha:suraksha@localhost:5432/suraksha
     defaults:
       run:
         working-directory: backend
@@ -38,12 +40,10 @@ jobs:
         run: uv run ruff format --check --config pyproject.toml . ../eval
       - name: Type check
         run: uv run pyright
-      - name: Tests (safety rules included)
-        run: uv run pytest
       - name: Migrations apply and match the models
-        env:
-          DATABASE_URL: postgresql+asyncpg://suraksha:suraksha@localhost:5432/suraksha
         run: uv run alembic upgrade head && uv run alembic check
+      - name: Tests (safety rules and database-backed tests)
+        run: uv run pytest
       - name: Eval, rules-only fallback (no invented values, labelled replies)
         working-directory: .
         run: uv run --project backend python eval/score.py --gemini-off

@@ -32,6 +32,8 @@ class CheckResult:
     verdict: Verdict
     redacted_text: str
     latency_ms: int
+    model_version: str | None = None  # Gemini model used; None for rules-only checks
+    prompt_version: str | None = None  # hash of the system prompt; None for rules-only checks
 
 
 async def check_text(

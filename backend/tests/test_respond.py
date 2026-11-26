@@ -80,3 +80,102 @@ def test_uncertain_reply_says_not_sure() -> None:
 def test_media_echoes_transcript() -> None:
     reply = build_reply(CASES["high"], directory=DIRECTORY, is_media=True)
     assert reply.count("I heard:") == 1
+
+
+# --- spec 001: structure and language (contracts/telegram-bot.md "Verdict reply structure") ---
+
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+from app.pipeline import respond as respond_module  # noqa: E402
+from app.pipeline.enrich import Enrichment as _Enrichment  # noqa: E402
+
+EN_TEMPLATES = json.loads(
+    (Path(respond_module.__file__).resolve().parents[1] / "data/templates/en.json").read_text()
+)
+
+
+class _Markers(dict):
+    """Template set where every block renders as [lang:key]."""
+
+    def __init__(self, lang: str) -> None:
+        super().__init__()
+        self.lang = lang
+
+    def __missing__(self, key: str) -> str:
+        return f"[{self.lang}:{key}]"
+
+
+@pytest.fixture
+def markers(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(respond_module, "load_templates", lambda lang: _Markers(lang))
+
+
+def blocks(reply: str) -> list[str]:
+    return reply.split("\n\n")
+
+
+def test_type_line_follows_verdict_line(markers: None) -> None:
+    b = blocks(build_reply(CASES["high"], directory=DIRECTORY))
+    assert b[0] == "[en:verdict_high]"
+    assert b[1] == "[en:type.OTP]"
+    b = blocks(build_reply(CASES["rules_only_nothing"], directory=DIRECTORY))
+    assert b[0] == "[en:basic_check_label]"
+    assert b[2] == "[en:type.unknown]"
+
+
+def test_off_topic_reply_is_only_refusal_and_rule(markers: None) -> None:
+    text = "What's the weather tomorrow?"
+    v = verdict(text, gemini(transcript=text, is_received_message=False))
+    assert build_reply(v, directory=DIRECTORY) == "[en:off_topic]\n\n[en:universal_rule]"
+
+
+def test_templates_follow_reply_language(markers: None) -> None:
+    sinhala = "ඔබගේ ගිණුම අත්හිටුවා ඇත. වහාම සබැඳිය ඔබන්න."
+    reply = build_reply(verdict(sinhala), directory=DIRECTORY)
+    assert "[si:verdict_" in reply
+    assert "[en:" not in reply
+
+
+def test_critical_block_order(markers: None) -> None:
+    reply = build_reply(CASES["critical"], directory=DIRECTORY)
+    order = [
+        "[en:verdict_critical]",
+        "[en:type.OTP]",
+        "[en:bank_first]",
+        "[en:red_flags_heading]",
+        "[en:report_heading]",
+        "[en:offer_report]",
+        "[en:universal_rule]",
+    ]
+    positions = [reply.index(k) for k in order]
+    assert positions == sorted(positions)
+
+
+# --- spec 001, analyze C1: no English from code or directory in a Sinhala reply ---
+
+SINHALA_SCAM = "කරුණාකර Zoom meeting එකට join වෙන්න ඔබට ලැබුණු code එක මට ඉක්මනින් එවන්න"
+
+
+def test_sinhala_reply_has_no_english_rule_flag_or_directory_note(markers: None) -> None:
+    model = gemini(
+        transcript=SINHALA_SCAM, language="si", scam_type="OTP", risk="High", user_acted=True
+    )
+    v = apply_guard(
+        model,
+        source_text=SINHALA_SCAM,
+        facts=extract(SINHALA_SCAM),
+        rule_hits=run_rules(SINHALA_SCAM),
+        enrichment=_Enrichment(lookalike_domains={"boc-lk-verify.top": "boc.lk"}),
+    )
+    assert v.reply_language == "si"
+    assert v.bank_first
+    assert any(f.origin == "rule" for f in v.red_flags)
+    assert any(f.origin == "enrichment" for f in v.red_flags)
+    reply = build_reply(v, directory=DIRECTORY)
+    english_flags = [val for key, val in EN_TEMPLATES.items() if key.startswith("flag.")]
+    notes = [c.note for c in DIRECTORY if c.note]
+    for text in english_flags + notes:
+        assert text.split("{")[0] not in reply, f"English text leaked: {text!r}"
+    assert "[si:flag.meeting_code]" in reply
+    assert "[si:flag.lookalike_domain]" in reply

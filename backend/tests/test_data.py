@@ -42,3 +42,19 @@ def test_scam_types_match_schema_and_prompt() -> None:
     prompt = load_system_prompt()
     for code in codes:
         assert f"| {code} |" in prompt
+
+
+def test_every_rule_and_enrichment_signal_has_a_flag_template() -> None:
+    from app.pipeline.guard import ENRICHMENT_FLAG_KEYS
+    from app.pipeline.rules import RULES
+
+    english = json.loads((TEMPLATES / "en.json").read_text())
+    for key in [r.id for r in RULES] + list(ENRICHMENT_FLAG_KEYS):
+        assert f"flag.{key}" in english, f"missing flag.{key} in en.json"
+    assert "bank_note" in english
+
+
+def test_every_scam_type_has_a_plain_name() -> None:
+    english = json.loads((TEMPLATES / "en.json").read_text())
+    for code in [s.value for s in ScamType] + ["unknown"]:
+        assert f"type.{code}" in english
