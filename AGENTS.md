@@ -79,11 +79,12 @@ report counts) · `conversation/router.py` (intent router) · `workers/ai_worker
 
 ## Open questions (settle with /speckit-clarify before building the affected part)
 
-1. Latency: an 8 s Gemini timeout plus a Pro retry can exceed the 10 s budget for text.
-2. Should forwarded messages and media skip the intent router to save a Gemini call?
-3. Who sets `user_acted` when one message both forwards a scam and says "I already paid"?
-4. The rows marked ASSUMPTION in `conversation/states.py`, and the missing "no" intent.
-5. Singlish and Tanglish replies: romanised templates, or Sinhala / Tamil script?
+1. Should forwarded messages and media skip the intent router to save a Gemini call?
+2. Who sets `user_acted` when one message both forwards a scam and says "I already paid"?
+3. The rows marked ASSUMPTION in `conversation/states.py`, and the missing "no" intent.
+
+Settled (spec 001, 2026-11-27): Gemini gets 8 s, then the labelled basic check; one reply, no Pro
+retry. Singlish / Tanglish users get replies in Sinhala / Tamil script.
 
 ## Workflow
 
