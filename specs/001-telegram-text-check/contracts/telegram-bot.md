@@ -28,8 +28,8 @@ Blocks in this order; each comes from the reviewed templates in the reply langua
 1. `basic_check_label` — only when the check is rules-only.
 2. Verdict line — `verdict_critical` | `verdict_uncertain` | `verdict_high` | `verdict_medium` | `verdict_low`.
 3. Type line — `type.<CODE>` or `type.unknown` (new; FR-002).
-4. `bank_first` — only when the verdict says the bank comes first. Always before any other contact.
-5. Up to 3 warning signs — `red_flags_heading` + one line each.
+4. `bank_first` (with the `bank_note` template) — only when the verdict says the bank comes first. Always before any other contact.
+5. Up to 3 warning signs — `red_flags_heading` + one line each: rule and enrichment flags from `flag.<key>` templates, model flags as Gemini wrote them in the message's language.
 6. Contacts — only for Critical / bank-first: CERT and CID from the directory (never CBSL here).
 7. Next step — `offer_report` (High / Critical) or `verify_steps` (Medium / uncertain).
 8. `universal_rule` — always last.

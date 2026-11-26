@@ -20,6 +20,7 @@ All other fields unchanged. `risk` still cannot be Critical.
 | --- | --- | --- |
 | `off_topic` | bool | Guard: model said `is_received_message=false` AND no rule hit AND no indicator. Always false for rules-only checks. |
 | `reply_language` | `si` \| `ta` \| `en` | Code, per research R6 (script first, then Gemini's language). |
+| `red_flags` | list of `VerdictFlag` (was `RedFlag`) | `VerdictFlag` = `RedFlag` + `origin` (`model` \| `rule` \| `enrichment`) + `key` (template key for rule and enrichment flags, else null). `GeminiAnalysis` keeps plain `RedFlag`, so the model never sees `key`. Rule and enrichment flags are rendered from `flag.<key>` templates in the reply language (research R10). |
 
 Existing rules stay (tests in `tests/test_guard.py`): Critical only when High and `user_acted`;
 rules raise, never lower; evidence-checked red flags; no invented indicators; `uncertain` drives
@@ -33,7 +34,7 @@ rules raise, never lower; evidence-checked red flags; no invented indicators; `u
 | --- | --- |
 | `channel` | `tg` |
 | `channel_user_hash` | HMAC-SHA256(`USER_ID_SECRET`, `"tg:" + chat_id`). Unique with `channel`. Upsert key. |
-| `preferred_lang` | Last `reply_language` |
+| `preferred_lang` | Last `Verdict.reply_language` (`si` / `ta` / `en`) |
 
 Never stored: chat id, Telegram name, username, phone number.
 
@@ -43,7 +44,7 @@ Never stored: chat id, Telegram name, username, phone number.
 | --- | --- |
 | `type` | `text` only in this feature |
 | `extracted_text` | The **masked** text (output of `redact`) — never the raw message |
-| `lang` | `reply_language` |
+| `lang` | Detected language of the message: Gemini's `language` (`si`, `ta`, `en`, `si-Latn`, `ta-Latn`), or the script-detected `si` / `ta` / `en` for basic checks — keeps Singlish and Tanglish distinguishable |
 | `raw_ref` | null (no media yet) |
 
 ### analyses (existing, **4 columns added** — migration 002)

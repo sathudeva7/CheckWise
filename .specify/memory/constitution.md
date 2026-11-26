@@ -1,6 +1,11 @@
 <!--
 Sync Impact Report
-- Version: template -> 1.0.0 (initial ratification)
+- Version: 1.0.0 -> 1.0.1 (PATCH, 2026-11-27): Development Workflow item 2 clarified — a branch and
+  pull request may hold one task or a group of related tasks no bigger than one user story
+  (raised by /speckit-analyze on spec 001, finding D1). No principle changed.
+- Templates: no changes needed
+
+Previous: template -> 1.0.0 (initial ratification)
 - Principles added: I Gemini at the core; II Code decides, the model advises; III Never invent,
   never pretend; IV Bank first, contacts only from the directory; V Untrusted input, minimal data;
   VI The user approves every filing; VII Tested safety, measured accuracy; VIII Simple and on time
@@ -97,7 +102,8 @@ in parallel. Do not add abstractions, services or features a spec does not need.
 
 1. Each feature goes through Spec Kit: `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`,
    `/speckit-tasks`, `/speckit-analyze`, then `/speckit-implement`.
-2. Each task is done on its own branch and merged by pull request using the PR template.
+2. Each task, or a group of related tasks no bigger than one user story, is done on its own branch
+   and merged by pull request using the PR template.
 3. CI must pass: lint, format, type check, tests, migrations, and the rules-only eval.
 4. Pull requests that touch paths in `.github/CODEOWNERS` need the owner's review.
 5. Shared working rules for coding agents live in `AGENTS.md`.
@@ -109,4 +115,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.0.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27

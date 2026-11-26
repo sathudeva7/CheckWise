@@ -25,9 +25,9 @@ unchanged except for two small additions (`off_topic`, `reply_language`).
 **Storage**: PostgreSQL (users, messages, analyses; migration 002 adds 4 columns to `analyses`);
 Redis for the queue, de-duplication markers and rate-limit counters.
 
-**Testing**: pytest with a fake Gemini analyser and a fake Telegram bot; worker tests run the real
-pipeline and a real Postgres/Redis in CI (service containers) or skip those cases when unavailable.
-Eval scorer for accuracy and language.
+**Testing**: pytest with fakes for Gemini, Telegram and Redis (`fakeredis`); worker tests run the
+real pipeline. Storage tests use the CI Postgres service and skip locally when it is down. Eval
+scorer for accuracy and language.
 
 **Target Platform**: Linux or macOS host (laptop for the recorded demo; Cloud Run optional).
 
@@ -88,12 +88,13 @@ specs/001-telegram-text-check/
 backend/
 ├── app/
 │   ├── config.py                    # + USER_ID_SECRET, GEMINI_THINKING_BUDGET
-│   ├── schemas/analysis.py          # + is_received_message; Verdict + off_topic, reply_language
+│   ├── schemas/analysis.py          # + is_received_message; Verdict + off_topic, reply_language; VerdictFlag
 │   ├── pipeline/
 │   │   ├── analyse.py               # build the real Gemini call (R1)
-│   │   ├── guard.py                 # set off_topic (R2)
+│   │   ├── rules.py                 # rule flags carry a template key instead of English text (R10)
+│   │   ├── guard.py                 # set off_topic (R2); enrichment flags carry a template key
 │   │   ├── language.py              # NEW: reply language from script + Gemini (R6)
-│   │   ├── respond.py               # type line, off-topic reply, Singlish→si / Tanglish→ta
+│   │   ├── respond.py               # type line, off-topic reply, flag.* and bank_note templates, Singlish→si / Tanglish→ta
 │   │   └── check.py                 # pass reply_language through
 │   ├── channels/                    # NEW
 │   │   ├── telegram.py              # parse update → inbound message; send reply; typing action
@@ -103,7 +104,7 @@ backend/
 │   ├── api/webhooks.py              # enqueue with _job_id
 │   ├── storage/checks.py            # NEW: save user / message / analysis (R9)
 │   ├── models/tables.py             # analyses + needs_review, bank_first, indicators, prompt_version
-│   └── data/templates/en.json       # + welcome, text_only, off_topic, slow_down, group_redirect, type.*
+│   └── data/templates/en.json       # + welcome, text_only, off_topic, slow_down, group_redirect, type.*, flag.*, bank_note
 ├── migrations/versions/…_002_check_fields.py
 └── tests/
     ├── test_analyse.py              # Gemini request built correctly; parsed / text fallback (fake client)

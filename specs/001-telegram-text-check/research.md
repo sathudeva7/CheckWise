@@ -104,6 +104,14 @@ Decisions made while planning spec 001. Library facts were checked against the i
   `off_topic`, `slow_down`, `group_redirect`, and one plain-language name per scam type
   (`type.OTP` … `type.OK`, plus `type.unknown`). The reply gains a "type" line after the verdict
   line (FR-002 asks for the scam type in plain words; the current reply leaves it out).
+- **Warning signs in the reply language**: rule and enrichment warning signs become template keys
+  (`flag.meeting_code`, `flag.authority_demand`, `flag.apk_file`, `flag.credential_request`,
+  `flag.advance_fee`, `flag.urgency`, `flag.lookalike_domain`, `flag.unsafe_url`,
+  `flag.frequently_reported`), translated like every other key. The prompt tells Gemini to write
+  its own `flag` text in the message's language (Sinhala script for Singlish, Tamil script for
+  Tanglish); `evidence` stays an exact quote. The bank-first line uses a `bank_note` template
+  instead of the English `note` in the directory. Constitution: reply wording comes from reviewed
+  templates; Gemini writes only the "why" lines.
 - **Owner**: English is written in the PR; Sinhala and Tamil are written or reviewed by the
   Product, language and pitch teammate before Dec 1 (spec assumption).
 
