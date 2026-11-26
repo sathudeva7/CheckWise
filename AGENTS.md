@@ -34,7 +34,8 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`.
 | Start Postgres + Redis | `docker compose up -d` (repo root; Redis is on port 6380) |
 | Install | `uv sync` · `pnpm install` |
 | Run API | `uv run uvicorn app.main:app --reload` |
-| Run AI worker | `uv run arq app.workers.ai_worker.WorkerSettings` |
+| Run AI worker | `uv run arq app.workers.ai_worker.WorkerSettings` (needs `TELEGRAM_BOT_TOKEN`, `USER_ID_SECRET`) |
+| Receive Telegram messages (dev / demo) | `uv run python -m app.channels.telegram_poll` |
 | Tests | `uv run pytest` |
 | Lint + format + types | `uv run ruff check . && uv run ruff format . && uv run pyright` |
 | Dashboard checks | `pnpm lint && pnpm format:check && pnpm build` |
@@ -73,9 +74,13 @@ Changing any path in `.github/CODEOWNERS` needs tests first and an owner review.
 
 Read the module docstring before building any of these; it holds the contract.
 
-`pipeline/analyse.py` (Gemini call) · `pipeline/enrich.py` (domain age, look-alikes, Safe Browsing,
-report counts) · `conversation/router.py` (intent router) · `workers/ai_worker.py` (message handling)
-· `workers/filing_worker.py` · `api/cases.py` (dashboard API) · `dashboard/src/lib/auth.ts` (Firebase)
+`pipeline/enrich.py` (domain age, look-alikes, Safe Browsing, report counts) ·
+`conversation/router.py` (intent router, Dec 4) · `workers/filing_worker.py` · `api/cases.py`
+(dashboard API) · `dashboard/src/lib/auth.ts` (Firebase)
+
+Built in spec 001: the Gemini call (`pipeline/analyse.py`) and the Telegram worker
+(`workers/ai_worker.py`, `channels/`). Reply wording, including warning signs, lives in
+`app/data/templates/`; never put user-facing text in code.
 
 ## Open questions (settle with /speckit-clarify before building the affected part)
 

@@ -101,6 +101,13 @@ async def run(gemini_off: bool) -> tuple[list[Row], int]:
             problems.append("rules-only reply is not labelled as a basic check")
         if bad := invented_numbers(reply, text, directory_digits):
             problems.append(f"numbers not from the message or directory: {bad}")
+        # "Already acted" needs the model, so these expectations apply only to Gemini answers.
+        expect = s["expect"]
+        if v.source == VerdictSource.GEMINI:
+            if "final_risk" in expect and v.risk != expect["final_risk"]:
+                problems.append(f"final risk {v.risk}, expected {expect['final_risk']}")
+            if "bank_first" in expect and v.bank_first != expect["bank_first"]:
+                problems.append(f"bank_first {v.bank_first}, expected {expect['bank_first']}")
         rows.append(
             Row(
                 id=s["id"],

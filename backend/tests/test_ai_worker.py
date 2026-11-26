@@ -186,3 +186,53 @@ async def test_ai_failure_with_no_signal_is_marked_for_review(ctx: dict[str, Any
     saved = ctx["save"].calls[0][1]
     assert saved.verdict.uncertain  # stored as analyses.needs_review
     assert "not sure" in texts(ctx)[0]
+
+
+# --- US3: "I already did it" in the same message (T040; spec US3 acceptance 1-3) ---
+
+
+async def test_acted_on_high_risk_is_critical_with_bank_first(ctx: dict[str, Any]) -> None:
+    text = f"I already sent the code. The message was: {MEETING}"
+    ctx["analyser"] = FakeAnalyser(
+        gemini(
+            transcript=text,
+            scam_type="OTP",
+            risk="High",
+            user_acted=True,
+            requested_action="share_code",
+        )
+    )
+    await process_update(ctx, "tg", update(text, uid=41))
+    reply = texts(ctx)[0]
+    saved = ctx["save"].calls[0][1].verdict
+    assert saved.risk == "Critical"
+    bank = reply.index("call your bank")
+    assert bank < reply.index("Sri Lanka CERT")
+    assert bank < reply.index("CID")
+
+
+async def test_paid_on_medium_risk_puts_bank_first_without_critical(ctx: dict[str, Any]) -> None:
+    text = "I paid the seller on Facebook but now he is not answering"
+    ctx["analyser"] = FakeAnalyser(
+        gemini(
+            transcript=text,
+            scam_type="SHOP",
+            risk="Medium",
+            user_acted=True,
+            requested_action="pay",
+        )
+    )
+    await process_update(ctx, "tg", update(text, uid=42))
+    saved = ctx["save"].calls[0][1].verdict
+    assert saved.risk == "Medium"
+    assert saved.bank_first
+    assert "call your bank" in texts(ctx)[0]
+
+
+async def test_acted_on_low_risk_shows_no_emergency_steps(ctx: dict[str, Any]) -> None:
+    text = "I replied to my cousin's birthday message, is that ok?"
+    ctx["analyser"] = FakeAnalyser(gemini(transcript=text, scam_type="OK", user_acted=True))
+    await process_update(ctx, "tg", update(text, uid=43))
+    reply = texts(ctx)[0]
+    assert "call your bank" not in reply
+    assert "Sri Lanka CERT" not in reply
