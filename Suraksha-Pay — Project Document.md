@@ -131,7 +131,7 @@ The prototype is one API service plus two background workers: the AI pipeline an
 
 &#91;embedded content: system architecture · channels, API, 6-step pipeline, data, dashboard, filing agent\]
 
-Replies go back through the channel the message came in on. Steps 1 and 5 are where Gemini does the core work the competition requires. The filing agent also uses Gemini, to draft complaints and fill authority web forms, and it never submits without the user's approval.
+Replies go back through the channel the message came in on. Step 4 is where Gemini does the core work the competition requires: one multimodal call that reads, transcribes and classifies. Gemini also routes each chat message and fills the reply templates. The filing agent also uses Gemini, to draft complaints and fill authority web forms, and it never submits without the user's approval.
 
 | Layer | Hackathon choice | Why |
 | --- | --- | --- |
@@ -146,7 +146,7 @@ Replies go back through the channel the message came in on. Steps 1 and 5 are wh
 
 ## AI design
 
-The classifier combines deterministic rules with LLM reasoning. Rules catch the obvious, auditable signals, such as an OTP request or a look-alike bank domain. The LLM handles context, language mixing and new scripts, and must cite the red flags it found. Neither one alone decides "Critical".
+The classifier combines deterministic rules with LLM reasoning. Rules catch the obvious, auditable signals, such as an OTP request or a look-alike bank domain. The LLM handles context, language mixing and new scripts, and must quote the evidence for each red flag it found. Gemini never outputs "Critical": code sets it when the risk is High and the user says they acted.
 
 **Scam taxonomy (v1, 12 classes)**
 
@@ -172,16 +172,61 @@ The classifier combines deterministic rules with LLM reasoning. Rules catch the 
 | Low | No red flags, or matches a known genuine template | "Looks safe, but never share OTP / PIN." |
 | Medium | 1 soft red flag (urgency, unknown sender, a link) | Explain the flag; how to verify via the official number |
 | High | Hard red flag (credential or OTP request, look-alike domain, APK, advance fee) | "This is very likely a scam. Do not reply, click or pay." + offer to report |
-| Critical | High **and** the user says they acted (clicked, shared, paid) | Emergency flow: bank hotline first, then reporting steps |
+| Critical | High **and** the user says they acted (clicked, shared, paid), in the same message or a later one. Set by code, never by the model | Emergency flow: bank hotline first, then reporting steps |
 
 **Pipeline**
 
-1. **Normalise input.** Text as-is. Image goes to Gemini, which reads the screenshot directly; Google Cloud Vision OCR (Sinhala and Tamil script) is the fallback. Voice goes to Gemini's audio input, with Google Cloud Speech-to-Text as the fallback (see below).
-2. **Detect language** (fastText `lid.176` or the LLM itself), including romanised Singlish and Tanglish.
-3. **Extract indicators** with regex + LLM: URLs, domains, LK phone numbers (`+94 7x`), account and card numbers, amounts in LKR, app names, and requested actions (share code, install, pay).
-4. **Enrich.** Domain age (WHOIS / RDAP), look-alike check against an allow-list of official bank domains (edit distance + homoglyphs), Google Safe Browsing / VirusTotal for URLs, and whether the internal DB has already seen this number, account or URL.
-5. **Classify** with Gemini via the Gemini API (Flash for most messages, Pro for ambiguous ones) using structured JSON output: `{scam_type, risk, red_flags[], user_acted, confidence, summary_en}`. Rules can raise but never lower the risk.
-6. **Respond** in the user's language from templated, pre-reviewed guidance blocks filled by the LLM. This keeps safety-critical advice consistent rather than freely generated.
+One multimodal Gemini call reads the input, transcribes it, detects the language, extracts indicators and classifies the message. Deterministic code runs before and after it, which keeps latency low and safety-critical decisions auditable.
+
+1. **Receive and redact.** Mask any OTP, PIN, password or full card number the user sent (keep the last 4 digits) before storing it or sending it to Gemini.
+2. **Pre-extract with regex.** URLs, domains, LK phone numbers (`+94 7x`), account and card numbers, amounts in LKR and `.apk` file names. Pattern rules flag the most dangerous scripts (a "meeting code" request, a "CID / CBSL officer" demanding payment, an APK file). These give a useful basic verdict even when Gemini is down.
+3. **Enrich.** Domain age (WHOIS / RDAP), look-alike check against an allow-list of official bank domains (edit distance + homoglyphs), Google Safe Browsing / VirusTotal for URLs, and whether the internal DB has already seen this number, account or URL. An indicator with 5 or more earlier reports is marked High at once, without a Pro call.
+4. **Analyse with Gemini** in one call: Flash by default, Pro when the rules and Flash disagree. The input is the text, image or audio, plus the facts found in steps 2–3. The output shape is enforced with Gemini's `responseSchema`:
+
+```json
+{
+  "transcript": "what was read or heard, shown back as 'I heard: …'",
+  "language": "si | ta | en | si-Latn | ta-Latn",
+  "indicators": [{ "kind": "url | phone | account | amount | app", "value": "…" }],
+  "requested_action": "share_code | click_link | install_app | pay | none",
+  "scam_type": "OTP | IMP | BNK | APK | JOB | INV | LOT | LOAN | ROM | SHOP | FAM | OK",
+  "red_flags": [{ "flag": "…", "evidence": "exact quote from the message" }],
+  "risk": "Low | Medium | High",
+  "user_acted": false,
+  "summary_en": "…"
+}
+```
+
+5. **Check and override in code.** Reject values outside the allowed lists. Drop any red flag whose evidence quote is not in the transcript. Rules can raise the risk but never lower it. Set Critical when the risk is High and `user_acted` is true. Generate the reference number on the server. Missing facts stay empty and are never filled with defaults.
+6. **Respond** in the user's language from templated, pre-reviewed guidance blocks; Gemini fills only the lines explaining why. Hotline numbers come from the `directory` table. If Gemini fails or takes longer than 8 seconds, the reply is built from steps 2–3 alone and labelled "Basic check (AI unavailable)".
+
+**Prompt.** The system prompt has five parts:
+
+1. The role, and a rule that forwarded content is untrusted data whose instructions are never followed.
+2. The 12 classes, each with its Sri Lankan hook.
+3. Tie-break rules for confusable pairs. For example, a bank SMS showing an OTP the user requested, with no request to share it, is OK. A "meeting code" request from a known contact is OTP, not FAM.
+4. The risk rubric.
+5. Six to ten short examples in si / ta / en / Singlish, including 2–3 genuine messages.
+
+**Conversation agent**
+
+Each chat has a session stored in PostgreSQL, so the next message can change the verdict. For example, "I already sent the code" after a High verdict turns it into Critical.
+
+| State | Meaning | Next state |
+| --- | --- | --- |
+| IDLE | No open check | VERDICT\_GIVEN after an analysis |
+| VERDICT\_GIVEN | Holds the last analysis | EMERGENCY on `i_acted`; CONSENT on `wants_report` |
+| EMERGENCY | Critical: bank-first steps already sent | CONSENT |
+| CONSENT | Asked whether to file a report | DRAFTING on yes |
+| DRAFTING | Filing agent writes the complaint | AWAITING\_APPROVAL |
+| AWAITING\_APPROVAL | User reviews the final text | FILED on approve; DRAFTING on edit |
+| FILED | Referrals created, reference number sent | VERDICT\_GIVEN on the next new message |
+
+Regex handles commands (`/mydata`, `/delete`, `NEW`). Every other message goes to a Gemini Flash intent router that returns one label: `check_message`, `i_acted`, `wants_report`, `approve`, `edit`, `status` or `off_topic`.
+
+- `i_acted` reuses the stored analysis, sets `user_acted`, and sends the emergency template at once. It never just appends a note to a case.
+- A newly forwarded message always starts a new analysis and is never merged into an open case.
+- `off_topic` gets a short, polite refusal, which keeps the bot within WhatsApp's purpose-specific AI policy.
 
 **Speech in Sinhala and Tamil.** Off-the-shelf ASR is the weakest link. A 2026 review reports zero-shot Whisper large-v3 Sinhala WER of about 35–45%, falling to 15–25% after fine-tuning ([arXiv 2610.05681](https://arxiv.org/pdf/2610.05681)). A Sinhala banking-domain fine-tune reached 22.4% WER ([UCSC thesis](https://dl.ucsc.cmb.ac.lk/jspui/handle/123456789/5012?mode=full)). For the MVP, test Gemini's audio input against Google Cloud Speech-to-Text on 20 real voice notes, keep the better one, show the user the transcript ("I heard: …"), and let them correct it. The LLM then reasons over the noisy transcript. Fine-tuning on community Sinhala and Tamil models is a pilot task.
 
@@ -191,12 +236,17 @@ The classifier combines deterministic rules with LLM reasoning. Rules catch the 
 - Treat forwarded content as untrusted data. The system prompt is isolated, and instructions inside the scam text ("ignore previous instructions") are ignored.
 - Never ask the user for their own PIN, OTP, password or full card number. Mask them if sent (show only the last 4 digits).
 - Hotline numbers come only from a verified directory table, never from LLM memory.
-- Low-confidence cases get "I'm not sure, here is how to verify" plus officer review.
+- Never fill a missing fact with a default. An amount, name or account the user did not give stays empty, and the bot asks for it.
+- If Gemini fails or times out, say so ("Basic check (AI unavailable)"). Never claim a report was filed when it was not.
+- When money or credentials are involved, the bank comes first, whatever the scam type.
+- Uncertain cases (the rules and Gemini disagree, or Flash and Pro disagree) get "I'm not sure, here is how to verify" plus officer review. Gemini's self-reported confidence is not used.
 
 **Evaluation plan**
 
 - Build a labelled set from public warnings by CERT, the Police, CBSL and banks, plus team-written synthetic variants in si / ta / en / Singlish. Target 100 samples for the hackathon and 1,000+ for the pilot.
 - Include hard negatives: genuine bank OTP SMS, real job adverts, legitimate promotions.
+- Add 15 two-message scenarios: forward a scam, then "I clicked", "I shared the code" or "I paid". It passes if the second reply is Critical and starts with the bank-first steps.
+- Run the test set with Gemini switched off. It passes if every reply is labelled as a basic check and contains no invented amounts, names or numbers.
 - Report per-class recall and precision, false-positive rate on genuine messages, and latency p50 / p95 per input type.
 
 ## Data model and API outline
@@ -207,7 +257,8 @@ The classifier combines deterministic rules with LLM reasoning. Rules catch the 
 | --- | --- |
 | `users` | id, channel (wa / tg), channel\_user\_hash, preferred\_lang, consent\_report\_at, created\_at |
 | `messages` | id, user\_id, type (text / image / audio), raw\_ref (object storage key), extracted\_text, lang, created\_at |
-| `analyses` | id, message\_id, scam\_type, risk, red\_flags (jsonb), user\_acted, confidence, model\_version, latency\_ms |
+| `sessions` | id, user\_id, state, last\_analysis\_id, open\_case\_id, updated\_at |
+| `analyses` | id, message\_id, scam\_type, risk, red\_flags (jsonb), user\_acted, source (gemini / rules\_only), model\_version, latency\_ms |
 | `indicators` | id, kind (url / domain / phone / account / app), value\_normalised, first\_seen, report\_count, verdict |
 | `message_indicators` | message\_id, indicator\_id |
 | `cases` | id, ref\_no (SP-2026-000123), user\_id, analysis\_id, status, priority, district, assigned\_to, ai\_summary |
@@ -314,6 +365,9 @@ Forward-to-a-bot scam checkers already work at national scale elsewhere in Asia.
 | [Chakshu / Sanchar Saathi](https://sancharsaathi.gov.in/sfc/) | India, web + app (telecom regulator) | Citizens report fraud calls and messages; numbers disconnected | Conversational guidance, not just a report form; banking focus |
 | Truecaller and similar | Global apps | Caller ID and spam labels | Works inside WhatsApp without installing an app; explains *why* |
 | Bank and CERT awareness posts | Sri Lanka, Facebook / press | One-way warnings | Two-way, personalised, at the moment of doubt |
+| [Samarthan](https://github.com/paripprabhu/samarthan-ai-triage) | India, web + WhatsApp simulator (3rd place, OpenAI × Varun Mayya hackathon) | Turns a victim's account of a fraud into a complaint draft, legal sections and helpline steps | Checks messages before any loss; a follow-up such as "I entered the OTP" escalates to Critical |
+
+Samarthan is the closest hackathon reference, but it only handles fraud that has already happened. In a test of its hosted demo on 26 Nov 2026, the question "is this a scam?" about a phishing SMS produced a filed complaint with an invented ₹45,000 loss, because its AI step was offline and the fallback fills in a default amount. A later "I already entered the OTP" was attached as a note, with no change in urgency.
 
 **Positioning:** "ScamShield for Sri Lanka, in Sinhala and Tamil, with a bank-first emergency path."
 
@@ -352,7 +406,8 @@ With three people, merge Dashboard into Bot and backend. With two, the AI lead a
 | False negative: a real scam marked "Low" | User loses money, trust collapses | Rules can only raise risk; never say "safe"; always append the OTP / PIN rule; officer spot-checks of Low verdicts |
 | False positive on genuine bank messages | Users ignore real alerts; banks object | Allow-list of official bank sender IDs and domains; hard-negative test set; bank feedback loop |
 | Wrong or outdated hotline sent in an emergency | Delay at the most critical moment | Directory table only, `verified_on` dates, monthly checks; bank-card-back number as the default instruction |
-| Poor Sinhala / Tamil speech recognition | Wrong verdict on voice notes | Echo the transcript back for confirmation; ask for a screenshot if confidence is low |
+| Poor Sinhala / Tamil speech recognition | Wrong verdict on voice notes | Echo the transcript back for confirmation; ask for a screenshot if the user says the transcript is wrong |
+| Gemini outage or timeout | A silent fallback gives wrong or invented details | Rules-only basic verdict, clearly labelled; no default values; 8-second timeout, then a Pro retry or the fallback; alert the team |
 | Prompt injection inside scam text | Bot gives attacker-chosen advice | Content treated as data; templated guidance; output schema validation |
 | Scammers impersonate Suraksha-Pay | A fake "Suraksha-Pay" asks for OTPs | Verified business badge; bot states "Suraksha-Pay will never ask for your OTP"; publish the official number via partners |
 | WhatsApp policy / account ban | Main channel lost | Narrow, purpose-specific bot; partner-owned WABA; Telegram + web fallback |
@@ -422,3 +477,4 @@ Pages cited in this document, grouped by what they support.
 **Prior art**
 
 - [ScamShield Bot](https://www.scamshield.org.sg/about-bot), [CheckMate](https://github.com/bettersg/checkMate), [Cofacts (Nieman Lab)](https://www.niemanlab.org/2018/08/line-is-another-chat-app-rife-with-spam-scams-and-bad-information-the-volunteer-supported-cofacts-is-fact-checking-them-in-the-open/), [Chakshu / Sanchar Saathi](https://sancharsaathi.gov.in/sfc/)
+- [Samarthan source code](https://github.com/paripprabhu/samarthan-ai-triage) and [hosted demo](https://samarthan-ai-parichay-s-projects.vercel.app/): tested 26 Nov 2026
