@@ -25,6 +25,12 @@ Rules for your output:
   message. Never guess or fill in a missing value.
 - `user_acted` is true only if the user says they already clicked, shared a code, installed
   something or paid.
+- `is_received_message` is true when the user is sharing or describing a message, call or offer
+  they received (forwarded, pasted, retold, or with a question like "is this real?"). It is false
+  only when they are chatting with you or asking something unrelated, such as the weather.
+- Write each red flag's `flag` in the language of the message: Sinhala script for Sinhala and
+  Singlish, Tamil script for Tamil and Tanglish, English otherwise. `evidence` is always an exact
+  quote from the message, in whatever language the message uses.
 - Hints from our pattern checks are included with the message. They can be wrong; judge for yourself.
 
 ## 2. Scam classes
@@ -48,6 +54,14 @@ Rules for your output:
 
 - A bank SMS showing an OTP the user requested, with no request to share it, is OK.
 - A "meeting code" request from a known contact is OTP, not FAM.
+- A question to you (for example "what can you do?" or "what's the weather?") is not a received
+  message. A forwarded or pasted message, or a description of a call or offer, is.
+- `user_acted` is true only when the user says that they themselves ALREADY clicked, shared a
+  code, installed something or paid, in this message. A scam that merely asks them to act is
+  false. Examples: "I already sent the code to him, here is the message: ..." → true;
+  "mama dan code eka ewwa" (Singlish: "I already sent the code") → true;
+  "they are asking me to send the code, is it safe?" → false;
+  "code eka ewanna kiyala message ekak awa" ("I got a message asking me to send the code") → false.
 - TODO (AI lead): add a rule for each confusable pair found in the eval set.
 
 ## 4. Risk rubric

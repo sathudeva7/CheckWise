@@ -22,7 +22,9 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
+    text,
 )
 from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
@@ -133,7 +135,13 @@ class Analysis(Base):
     source: Mapped[VerdictSource] = mapped_column(_enum(VerdictSource, "verdict_source"))
     overrides: Mapped[list[str]] = mapped_column(JSONB, default=list)  # guard audit trail
     model_version: Mapped[str | None] = mapped_column(String(64))
-    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    prompt_version: Mapped[str | None] = mapped_column(String(32))  # hash of the system prompt
+    latency_ms: Mapped[int | None] = mapped_column(Integer)  # job start -> reply sent
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    bank_first: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    indicators: Mapped[list[dict[str, Any]]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

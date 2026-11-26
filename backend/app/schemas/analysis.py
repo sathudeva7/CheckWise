@@ -8,6 +8,7 @@ Critical, the source, and the reference number; the model never can.
 from __future__ import annotations
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -98,6 +99,12 @@ class GeminiAnalysis(BaseModel):
 
     transcript: str = Field(description="What was read or heard, shown back as 'I heard: ...'")
     language: Language
+    is_received_message: bool = Field(
+        description=(
+            "True if the user is sharing or describing a message, call or offer they received; "
+            "false if they are chatting with the bot or asking it something unrelated"
+        )
+    )
     indicators: list[Indicator]
     requested_action: RequestedAction
     scam_type: ScamType
@@ -105,6 +112,25 @@ class GeminiAnalysis(BaseModel):
     risk: ModelRisk
     user_acted: bool
     summary_en: str
+
+
+ReplyLanguage = Literal["si", "ta", "en"]
+
+
+class VerdictFlag(RedFlag):
+    """A red flag in the final verdict, with where it came from.
+
+    Rule and enrichment flags carry a template `key` so the reply can show them in the user's
+    language (`flag.<key>` in app/data/templates). Model flags have no key: Gemini writes them in
+    the message's language. `flag` always holds readable text (English for rule/enrichment flags)
+    for storage and the officer dashboard.
+    """
+
+    origin: Literal["model", "rule", "enrichment"]
+    key: str | None = None
+    params: dict[str, str] = Field(
+        default_factory=dict
+    )  # values for {placeholders} in the template
 
 
 class VerdictSource(StrEnum):
@@ -119,7 +145,7 @@ class Verdict(BaseModel):
     scam_type: ScamType | None = Field(
         description="None when unknown (e.g. Gemini unavailable and no rule matched)"
     )
-    red_flags: list[RedFlag]
+    red_flags: list[VerdictFlag]
     indicators: list[Indicator]
     requested_action: RequestedAction
     user_acted: bool
@@ -134,6 +160,13 @@ class Verdict(BaseModel):
         )
     )
     bank_first: bool = Field(description="Money or credentials involved: the bank call comes first")
+    off_topic: bool = Field(
+        default=False,
+        description="Model says this is chat with the bot and no rule or indicator fired",
+    )
+    reply_language: ReplyLanguage = Field(
+        default="en", description="Language the reply is written in (research R6)"
+    )
     overrides: list[str] = Field(
         default_factory=list, description="Audit trail of every change the guard made"
     )

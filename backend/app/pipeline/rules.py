@@ -5,8 +5,10 @@ evidence, so a rule can never invent a red flag. Rules can RAISE the final risk 
 never lower it (see guard.py). They also give a useful basic verdict on their own
 when Gemini is unavailable.
 
-To add a rule: add a `Rule` to RULES, then add a test in tests/test_rules.py with a
-real-looking message that should match and a genuine one that should not.
+To add a rule: add a `Rule` to RULES, add its warning text as `flag.<rule id>` to every file in
+app/data/templates/ (en.json first), then add a test in tests/test_rules.py with a real-looking
+message that should match and a genuine one that should not. The warning text lives in the
+templates, not here, so the reply can show it in the user's language.
 """
 
 from __future__ import annotations
@@ -14,7 +16,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from app.schemas import ModelRisk, RedFlag, ScamType
+from app.data import load_templates
+from app.schemas import ModelRisk, ScamType, VerdictFlag
 
 
 @dataclass(frozen=True)
@@ -22,7 +25,6 @@ class Rule:
     id: str
     scam_type: ScamType | None  # None = a soft signal that does not imply a type
     risk: ModelRisk
-    flag: str
     all_of: tuple[re.Pattern[str], ...]  # every pattern must match somewhere in the text
 
 
@@ -31,7 +33,7 @@ class RuleHit:
     rule_id: str
     scam_type: ScamType | None
     risk: ModelRisk
-    red_flag: RedFlag
+    red_flag: VerdictFlag
 
 
 def _p(pattern: str) -> re.Pattern[str]:
@@ -43,14 +45,12 @@ RULES: tuple[Rule, ...] = (
         id="meeting_code",
         scam_type=ScamType.OTP,
         risk=ModelRisk.HIGH,
-        flag="Asks for a code to 'join a meeting': this is how WhatsApp accounts are hijacked",
         all_of=(_p(r"\b(zoom|meeting|meet|join)\b"), _p(r"\b(code|otp|6[- ]digit)\b")),
     ),
     Rule(
         id="authority_demand",
         scam_type=ScamType.IMP,
         risk=ModelRisk.HIGH,
-        flag="Claims to be the CID, Police or Central Bank and asks for money or codes",
         all_of=(
             _p(r"\b(cid|police|cbsl|central bank|officer)\b|පොලිස|பொலிஸ்"),
             _p(r"\b(pay|transfer|usdt|safe account|otp|pin|cvv|deposit|fine)\b"),
@@ -60,14 +60,12 @@ RULES: tuple[Rule, ...] = (
         id="apk_file",
         scam_type=ScamType.APK,
         risk=ModelRisk.HIGH,
-        flag="Contains an .apk app file: installing it can let scammers read your bank OTPs",
         all_of=(_p(r"\.apk\b"),),
     ),
     Rule(
         id="credential_request",
         scam_type=ScamType.OTP,
         risk=ModelRisk.HIGH,
-        flag="Asks you to share an OTP, PIN, CVV or password",
         all_of=(
             _p(r"\b(share|send|give|tell|provide|enter|reply with)\b"),
             _p(r"\b(otp|pin|cvv|password|one[- ]time)\b"),
@@ -77,7 +75,6 @@ RULES: tuple[Rule, ...] = (
         id="advance_fee",
         scam_type=ScamType.LOT,
         risk=ModelRisk.HIGH,
-        flag="Asks for a fee before you can receive a prize, parcel or gift",
         all_of=(
             _p(
                 r"\b(customs|processing|registration|clearance|delivery|release)\s+(fee|charge|tax)\b"
@@ -89,7 +86,6 @@ RULES: tuple[Rule, ...] = (
         id="urgency",
         scam_type=None,
         risk=ModelRisk.MEDIUM,
-        flag="Pressures you to act immediately",
         all_of=(
             _p(
                 r"\b(urgent|immediately|within 24 hours|suspended|blocked|deactivated"
@@ -113,6 +109,7 @@ def _evidence(rule: Rule, text: str) -> str:
 
 
 def run_rules(text: str) -> list[RuleHit]:
+    english = load_templates("en")
     hits: list[RuleHit] = []
     for rule in RULES:
         if not all(p.search(text) for p in rule.all_of):
@@ -124,7 +121,12 @@ def run_rules(text: str) -> list[RuleHit]:
                 rule_id=rule.id,
                 scam_type=rule.scam_type,
                 risk=rule.risk,
-                red_flag=RedFlag(flag=rule.flag, evidence=_evidence(rule, text)),
+                red_flag=VerdictFlag(
+                    origin="rule",
+                    key=rule.id,
+                    flag=english[f"flag.{rule.id}"],
+                    evidence=_evidence(rule, text),
+                ),
             )
         )
     return hits

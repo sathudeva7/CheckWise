@@ -49,7 +49,8 @@ def test_red_flag_without_matching_evidence_is_dropped() -> None:
     flags = [f.flag for f in v.red_flags]
     assert "Threatens suspension" in flags
     assert "Invented" not in flags
-    assert any("dropped red flag" in o for o in v.overrides)
+    assert any("dropped a red flag" in o for o in v.overrides)
+    assert not any("45,000" in o for o in v.overrides)  # audit trail never copies model text
 
 
 def test_invented_indicator_is_dropped() -> None:
@@ -145,3 +146,44 @@ def test_frequently_reported_indicator_is_high() -> None:
 def test_regex_indicators_kept_even_if_model_misses_them() -> None:
     v = guard(PHISH, gemini(transcript=PHISH, scam_type="BNK", risk="High"))
     assert IndicatorKind.URL in [i.kind for i in v.indicators]
+
+
+# --- spec 001: off-topic and reply language (data-model.md Verdict.off_topic, reply_language) ---
+
+WEATHER = "What's the weather tomorrow in Colombo?"
+
+
+def test_off_topic_when_model_says_not_a_received_message_and_nothing_else_fires() -> None:
+    v = guard(WEATHER, gemini(transcript=WEATHER, is_received_message=False))
+    assert v.off_topic
+
+
+def test_never_off_topic_when_a_rule_fires() -> None:
+    v = guard(MEETING, gemini(transcript=MEETING, is_received_message=False))
+    assert not v.off_topic
+
+
+def test_never_off_topic_when_an_indicator_is_present() -> None:
+    text = "is this real? http://boc-lk-verify.top"
+    v = guard(text, gemini(transcript=text, is_received_message=False))
+    assert not v.off_topic
+
+
+def test_rules_only_check_is_never_off_topic() -> None:
+    assert not guard(WEATHER, model=None).off_topic
+
+
+def test_received_message_is_not_off_topic() -> None:
+    assert not guard(WEATHER, gemini(transcript=WEATHER, is_received_message=True)).off_topic
+
+
+def test_reply_language_follows_script() -> None:
+    sinhala = "ඔබගේ ගිණුම අත්හිටුවා ඇත. වහාම සබැඳිය ඔබන්න."
+    assert guard(sinhala, model=None).reply_language == "si"
+    assert guard(sinhala, gemini(transcript=sinhala, language="en")).reply_language == "si"
+
+
+def test_reply_language_for_singlish_comes_from_model() -> None:
+    text = "machan oyata awa code eka mata ewanna"
+    assert guard(text, gemini(transcript=text, language="si-Latn")).reply_language == "si"
+    assert guard(text, model=None).reply_language == "en"

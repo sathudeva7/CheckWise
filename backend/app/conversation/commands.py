@@ -24,3 +24,32 @@ def parse_command(text: str) -> Command | None:
         if pattern.match(text):
             return command
     return None
+
+
+# Messages that get the welcome instead of a check (contracts/telegram-bot.md row 4).
+# English for now; the language team adds Sinhala and Tamil words (tasks T032, T033).
+GREETINGS: frozenset[str] = frozenset(
+    {
+        "/start",
+        "/help",
+        "hi",
+        "hii",
+        "hello",
+        "hey",
+        "good morning",
+        "good afternoon",
+        "good evening",
+        "thanks",
+        "thank you",
+        "thankyou",
+        "thx",
+        "ok thanks",
+    }
+)
+
+_TRIM = " \t\n.!?,:;)(🙏😊👍"
+
+
+def is_greeting(text: str) -> bool:
+    normalised = " ".join(text.strip(_TRIM).casefold().split())
+    return normalised in GREETINGS or normalised.split(" ")[0] in ("/start", "/help")

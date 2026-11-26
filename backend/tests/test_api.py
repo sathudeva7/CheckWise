@@ -1,19 +1,10 @@
-from typing import Any
-
 import pytest
 from fastapi.testclient import TestClient
 
 from app.api.deps import get_analyser, get_queue, settings_dep
 from app.config import Settings
 from app.main import app
-
-
-class FakeQueue:
-    def __init__(self) -> None:
-        self.jobs: list[tuple[str, tuple[Any, ...]]] = []
-
-    async def enqueue_job(self, function: str, *args: Any, **kwargs: Any) -> None:
-        self.jobs.append((function, args))
+from tests.fakes import FakeQueue
 
 
 @pytest.fixture
@@ -60,7 +51,15 @@ def test_telegram_webhook_enqueues_with_good_secret(client: TestClient, queue: F
         headers={"X-Telegram-Bot-Api-Secret-Token": "s3cret"},
     )
     assert r.status_code == 200
-    assert queue.jobs == [("process_update", ("tg", {"update_id": 1}))]
+    assert queue.jobs == [("process_update", ("tg", {"update_id": 1}), {"_job_id": "tg-1"})]
+
+
+def test_telegram_webhook_rejects_update_without_id(client: TestClient, queue: FakeQueue) -> None:
+    r = client.post(
+        "/webhooks/telegram", json={"x": 1}, headers={"X-Telegram-Bot-Api-Secret-Token": "s3cret"}
+    )
+    assert r.status_code == 400
+    assert queue.jobs == []
 
 
 def test_telegram_webhook_fails_closed_without_configured_secret(queue: FakeQueue) -> None:
@@ -71,3 +70,9 @@ def test_telegram_webhook_fails_closed_without_configured_secret(queue: FakeQueu
         assert r.status_code == 503
     finally:
         app.dependency_overrides.clear()
+
+
+def test_analyse_returns_new_verdict_fields(client: TestClient) -> None:
+    body = client.post("/analyse", json={"text": "What's the weather?"}).json()
+    assert body["verdict"]["reply_language"] == "en"
+    assert body["verdict"]["off_topic"] is False  # rules-only checks never refuse

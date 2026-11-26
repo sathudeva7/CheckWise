@@ -5,10 +5,12 @@ from app.schemas.analysis import (
     Language,
     ModelRisk,
     RedFlag,
+    ReplyLanguage,
     RequestedAction,
     Risk,
     ScamType,
     Verdict,
+    VerdictFlag,
     VerdictSource,
 )
 
@@ -19,9 +21,11 @@ __all__ = [
     "Language",
     "ModelRisk",
     "RedFlag",
+    "ReplyLanguage",
     "RequestedAction",
     "Risk",
     "ScamType",
     "Verdict",
+    "VerdictFlag",
     "VerdictSource",
 ]

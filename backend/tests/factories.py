@@ -11,6 +11,7 @@ def gemini(**overrides: Any) -> GeminiAnalysis:
     base: dict[str, Any] = {
         "transcript": "",
         "language": "en",
+        "is_received_message": True,
         "indicators": [],
         "requested_action": "none",
         "scam_type": "OK",

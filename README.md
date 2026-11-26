@@ -15,10 +15,13 @@ Built with the **Gemini API** for [DevFest AI Kasthiram](https://hack.devfest.lk
 
 ## Status
 
-Scaffold. Working now: message redaction, regex extraction, pattern rules, the safety checks
-(guard), labelled rules-only replies, the conversation state machine, the database schema, and
-`POST /analyse`. Not built yet: the Gemini call, the intent router, enrichment lookups, the Telegram
-worker, the filing agent and the dashboard pages. See "Stubs" in `AGENTS.md`.
+Dec 1 milestone (spec 001) in progress. Working now: a text message sent to the Telegram bot is
+masked, checked by Gemini (one call, 8 s limit) plus our own rules, and answered once in Sinhala,
+Tamil or English with the risk, scam type, warning signs and next step; "I already did it" gets the
+bank-first steps; when Gemini is unavailable the reply is a labelled basic check. Each check is
+stored without personal identifiers. Not built yet: screenshots and voice notes, follow-up
+messages, the intent router, enrichment lookups, the filing agent and the dashboard pages. See
+"Stubs" in `AGENTS.md` and `specs/001-telegram-text-check/tasks.md` for open tasks.
 
 ## Set up (once)
 
@@ -37,7 +40,8 @@ uvx pre-commit install             # runs the linters before each commit
 
 ```bash
 cd backend && uv run uvicorn app.main:app --reload     # API on http://localhost:8000
-cd backend && uv run arq app.workers.ai_worker.WorkerSettings
+cd backend && uv run arq app.workers.ai_worker.WorkerSettings   # answers Telegram messages
+cd backend && uv run python -m app.channels.telegram_poll       # receives them (no public URL needed)
 cd dashboard && pnpm dev                                # dashboard on http://localhost:5173
 ```
 

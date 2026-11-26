@@ -17,5 +17,12 @@ class Queue(Protocol):
     async def enqueue_job(self, function: str, *args: Any, **kwargs: Any) -> Any: ...
 
 
+def job_id_for(channel: str, update_id: int) -> str:
+    """One job per incoming update. arq refuses a second job with the same id while the first is
+    queued, running, or its result is kept (1 h), so redelivered updates are dropped (research R5).
+    """
+    return f"{channel}-{update_id}"
+
+
 def redis_settings() -> RedisSettings:
     return RedisSettings.from_dsn(get_settings().redis_url)
