@@ -1,0 +1,14 @@
+# Safety-critical paths. Changes here need a review from the owner.
+# Takes effect once branch protection on main has "Require review from Code Owners" turned on.
+
+/backend/app/pipeline/guard.py      @sathudeva7
+/backend/app/pipeline/redact.py     @sathudeva7
+/backend/app/pipeline/rules.py      @sathudeva7
+/backend/app/pipeline/respond.py    @sathudeva7
+/backend/app/conversation/states.py @sathudeva7
+/backend/app/prompts/               @sathudeva7
+/backend/app/data/                  @sathudeva7
+/backend/app/workers/filing_worker.py @sathudeva7
+/backend/migrations/                @sathudeva7
+/.specify/memory/constitution.md    @sathudeva7
+/.github/                           @sathudeva7

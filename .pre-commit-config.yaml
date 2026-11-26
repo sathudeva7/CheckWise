@@ -1,0 +1,33 @@
+# Install once:  uvx pre-commit install
+# Runs the same formatters and linters as CI, before every commit.
+exclude: ^\.specify/  # Spec Kit's own files: managed by the specify CLI
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-format
+        name: ruff format (python)
+        entry: uv run --project backend ruff format --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: ruff-check
+        name: ruff check (python)
+        entry: uv run --project backend ruff check --fix --config backend/pyproject.toml
+        language: system
+        types: [python]
+      - id: dashboard-prettier
+        name: prettier (dashboard)
+        entry: pnpm --dir dashboard format:check
+        language: system
+        files: ^dashboard/
+        pass_filenames: false
+      - id: dashboard-eslint
+        name: eslint (dashboard)
+        entry: pnpm --dir dashboard lint
+        language: system
+        files: ^dashboard/.*\.(ts|tsx|js)$
+        pass_filenames: false
+      - id: no-env-files
+        name: block .env files
+        entry: .env files must never be committed
+        language: fail
+        files: (^|/)\.env($|\.(?!example$))

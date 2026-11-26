@@ -1,2 +1,28 @@
+# OS / editors
 .DS_Store
+.idea/
+.vscode/
+
+# Secrets
 .env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# App data
+.media/
+eval/results/
+
+# Claude Code: per-user settings stay local; shared skills and settings.json are committed
+.claude/settings.local.json

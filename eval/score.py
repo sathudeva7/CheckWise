@@ -1,0 +1,188 @@
+"""Score the labelled test set. See eval/README.md.
+
+uv run --project backend python eval/score.py [--gemini-off] [--min-recall 0.9] [--max-fpr 0.1]
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import re
+import statistics
+import sys
+import time
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+from app.config import get_settings  # noqa: E402
+from app.data import load_directory  # noqa: E402
+from app.pipeline.analyse import Analyser, GeminiAnalyser  # noqa: E402
+from app.pipeline.check import check_text  # noqa: E402
+from app.pipeline.respond import build_reply  # noqa: E402
+from app.schemas import Risk, VerdictSource  # noqa: E402
+
+CAUGHT = {Risk.HIGH, Risk.CRITICAL}
+BASIC_LABEL = "Basic check (AI unavailable)"
+_NUMBER = re.compile(r"\+?\d[\d\s-]{1,}\d")
+
+
+@dataclass
+class Row:
+    id: str
+    scam: bool
+    expected_type: str
+    risk: Risk
+    scam_type: str | None
+    source: VerdictSource
+    reply: str
+    latency_ms: int
+    problems: list[str]
+
+
+def load_samples() -> list[dict]:
+    samples = []
+    for path in sorted((ROOT / "eval" / "samples").glob("*.jsonl")):
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.strip():
+                try:
+                    samples.append(json.loads(line))
+                except json.JSONDecodeError as e:
+                    sys.exit(f"{path.name}:{n}: invalid JSON: {e}")
+    ids = [s["id"] for s in samples]
+    if len(ids) != len(set(ids)):
+        sys.exit("duplicate sample ids")
+    return samples
+
+
+def invented_numbers(reply: str, message: str, directory_digits: set[str]) -> list[str]:
+    message_digits = re.sub(r"\D", "", message)
+    out = []
+    for n in _NUMBER.findall(reply):
+        d = re.sub(r"\D", "", n)
+        if d not in directory_digits and d not in message_digits:
+            out.append(n)
+    return out
+
+
+async def run(gemini_off: bool) -> tuple[list[Row], int]:
+    settings = get_settings()
+    analyser: Analyser | None = None
+    if not gemini_off and settings.gemini_api_key:
+        analyser = GeminiAnalyser(settings)
+    elif not gemini_off:
+        print("GEMINI_API_KEY not set: running rules-only (same as --gemini-off)\n")
+
+    directory = load_directory(require_verified=False)
+    directory_digits = {re.sub(r"\D", "", p) for c in directory for p in c.phones}
+    rows: list[Row] = []
+    skipped = 0
+    for s in load_samples():
+        if len(s["turns"]) > 1:
+            skipped += 1  # needs the conversation handler (intent router + session)
+            continue
+        text = s["turns"][0]
+        started = time.perf_counter()
+        result = await check_text(text, analyser=analyser, timeout_s=settings.gemini_timeout_s)
+        latency = int((time.perf_counter() - started) * 1000)
+        v = result.verdict
+        reply = build_reply(v, directory=directory)
+        problems: list[str] = []
+        if v.source == VerdictSource.RULES_ONLY and BASIC_LABEL not in reply:
+            problems.append("rules-only reply is not labelled as a basic check")
+        if bad := invented_numbers(reply, text, directory_digits):
+            problems.append(f"numbers not from the message or directory: {bad}")
+        rows.append(
+            Row(
+                id=s["id"],
+                scam=s["expect"]["scam"],
+                expected_type=s["expect"]["scam_type"],
+                risk=v.risk,
+                scam_type=v.scam_type.value if v.scam_type else None,
+                source=v.source,
+                reply=reply,
+                latency_ms=latency,
+                problems=problems,
+            )
+        )
+    return rows, skipped
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--gemini-off", action="store_true", help="test the rules-only fallback")
+    ap.add_argument("--min-recall", type=float, default=0.9)
+    ap.add_argument("--max-fpr", type=float, default=0.1)
+    ap.add_argument(
+        "--require-gemini",
+        action="store_true",
+        help="fail unless Gemini actually answered (stops a silent rules-only pass in CI)",
+    )
+    args = ap.parse_args()
+
+    rows, skipped = asyncio.run(run(args.gemini_off))
+    scams = [r for r in rows if r.scam]
+    genuine = [r for r in rows if not r.scam]
+    caught = [r for r in scams if r.risk in CAUGHT]
+    false_alarms = [r for r in genuine if r.risk in CAUGHT]
+    recall = len(caught) / len(scams) if scams else 0.0
+    fpr = len(false_alarms) / len(genuine) if genuine else 0.0
+    problems = [(r.id, p) for r in rows for p in r.problems]
+    gemini_used = any(r.source == VerdictSource.GEMINI for r in rows)
+
+    per_class: dict[str, list[bool]] = defaultdict(list)
+    for r in scams:
+        per_class[r.expected_type].append(r.risk in CAUGHT)
+    latencies = [r.latency_ms for r in rows]
+
+    print(f"Samples scored: {len(rows)}  (skipped two-message: {skipped})")
+    print(f"Mode: {'Gemini' if gemini_used else 'rules-only'}")
+    print(f"Recall on scams:       {recall:.0%}  ({len(caught)}/{len(scams)})")
+    print(f"False-alarm rate:      {fpr:.0%}  ({len(false_alarms)}/{len(genuine)})")
+    for t, hits in sorted(per_class.items()):
+        print(f"  {t:<5} recall {sum(hits)}/{len(hits)}")
+    if latencies:
+        p95 = statistics.quantiles(latencies, n=20)[-1] if len(latencies) > 1 else latencies[0]
+        print(f"Latency p50 / p95:     {statistics.median(latencies):.0f} / {p95:.0f} ms")
+    for r in scams:
+        if r.risk not in CAUGHT:
+            print(f"  MISSED {r.id}: got {r.risk} {r.scam_type}")
+    for r in false_alarms:
+        print(f"  FALSE ALARM {r.id}: got {r.risk} {r.scam_type}")
+    for sample_id, p in problems:
+        print(f"  PROBLEM {sample_id}: {p}")
+
+    out_dir = ROOT / "eval" / "results"
+    out_dir.mkdir(exist_ok=True)
+    out = out_dir / f"{time.strftime('%Y%m%d-%H%M%S')}.json"
+    out.write_text(
+        json.dumps(
+            {"recall": recall, "fpr": fpr, "rows": [r.__dict__ for r in rows]},
+            default=str,
+            indent=2,
+            ensure_ascii=False,
+        )
+    )
+    print(f"\nWrote {out.relative_to(ROOT)}")
+
+    failed = bool(problems)
+    if args.require_gemini and not gemini_used:
+        print("FAIL: --require-gemini set but no sample was analysed by Gemini")
+        failed = True
+    if gemini_used:
+        if recall < args.min_recall:
+            print(f"FAIL: recall {recall:.0%} < {args.min_recall:.0%}")
+            failed = True
+        if fpr > args.max_fpr:
+            print(f"FAIL: false-alarm rate {fpr:.0%} > {args.max_fpr:.0%}")
+            failed = True
+    print("FAIL" if failed else "PASS")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    """All configuration comes from environment variables or the repo-root .env file."""
+
+    model_config = SettingsConfigDict(env_file=_REPO_ROOT / ".env", extra="ignore")
+
+    env: str = "development"  # development | test | production
+
+    # Gemini (the required Google AI core). Model names live here, never in code.
+    gemini_api_key: str = ""
+    gemini_flash_model: str = ""
+    gemini_pro_model: str = ""
+    gemini_timeout_s: float = 8.0
+
+    # Telegram (demo channel)
+    telegram_bot_token: str = ""
+    telegram_webhook_secret: str = ""
+
+    # Data
+    database_url: str = "postgresql+asyncpg://suraksha:suraksha@localhost:5432/suraksha"
+    redis_url: str = "redis://localhost:6380/0"
+    media_dir: Path = _REPO_ROOT / ".media"
+    media_retention_days: int = 30
+
+    @property
+    def is_production(self) -> bool:
+        return self.env == "production"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

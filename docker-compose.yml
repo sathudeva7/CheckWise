@@ -1,0 +1,24 @@
+# Local development services. Start: docker compose up -d   Stop: docker compose down
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: suraksha
+      POSTGRES_PASSWORD: suraksha  # local development only
+      POSTGRES_DB: suraksha
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U suraksha"]
+      interval: 2s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"  # 6380 on your machine, to avoid clashing with other local Redis servers
+
+volumes:
+  pgdata:

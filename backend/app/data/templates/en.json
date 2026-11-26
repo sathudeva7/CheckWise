@@ -1,0 +1,17 @@
+{
+  "_readme": "Pre-reviewed reply blocks. Safety-critical wording lives here, not in the model. Never put a phone number in a template: contacts come from directory.json. si.json and ta.json must have the same keys; missing keys fall back to English.",
+  "_status": "draft",
+  "basic_check_label": "⚠️ Basic check (AI unavailable): this answer uses simple pattern checks only.",
+  "transcript_echo": "I heard: \"{transcript}\"",
+  "verdict_low": "I found no obvious scam signs. That does not prove it is genuine.",
+  "verdict_medium": "Be careful: this message has a warning sign.",
+  "verdict_high": "This is very likely a scam. Do not reply, click or pay.",
+  "verdict_critical": "This is very likely a scam, and you may already be affected. Act now.",
+  "verdict_uncertain": "I'm not sure about this message. Here is how to check it safely.",
+  "verify_steps": "Contact the organisation using the number on its official website or on the back of your card, not any number or link in the message.",
+  "red_flags_heading": "Warning signs I found:",
+  "bank_first": "First, call your bank's 24-hour line now ({bank_note}). Ask them to block your card or online banking and give you a reference number.",
+  "report_heading": "Then report it:",
+  "offer_report": "Would you like me to prepare a report for you? Reply YES.",
+  "universal_rule": "Remember: no bank, police officer or CBSL will ever ask for your OTP, PIN or CVV."
+}

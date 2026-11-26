@@ -1,0 +1,6 @@
+{
+  "_readme": "Official domains of licensed Sri Lankan banks, used by the look-alike check in pipeline/enrich.py. Fill from each bank's official website and record where you checked it. Do not guess domains: a wrong entry makes a phishing site look official.",
+  "domains": [
+    { "bank": "Example Bank (replace me)", "domain": "example.lk", "source": "https://example.lk", "verified_on": null }
+  ]
+}

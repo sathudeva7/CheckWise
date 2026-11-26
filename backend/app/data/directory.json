@@ -1,0 +1,49 @@
+{
+  "_readme": "Hotline and reporting contacts. The bot reads contacts ONLY from here, never from the model. Every entry needs a source URL. Set verified_on (YYYY-MM-DD) after checking it on the official site; in production, entries without verified_on are not shown. Re-check monthly. Seeded 2026-11-27 from docs/project-document.md (Escalation and reporting directory).",
+  "entries": [
+    {
+      "id": "bank",
+      "org": "Your bank's 24-hour line",
+      "purposes": ["money", "credentials"],
+      "phones": [],
+      "email": null,
+      "url": null,
+      "note": "The number on the back of your card or in your bank's app",
+      "source": "https://www.ft.lk/columns/Protecting-yourself-from-online-banking-frauds-in-Sri-Lanka/4-792404",
+      "verified_on": null
+    },
+    {
+      "id": "cid",
+      "org": "Police CID – Computer Crime Investigation Division",
+      "purposes": ["money_lost", "impersonation", "extortion"],
+      "phones": ["011-2300756", "071-8592918", "071-8591765"],
+      "email": "dir.cid@police.gov.lk",
+      "url": null,
+      "note": null,
+      "source": "https://www.dailymirror.lk/front-page/No-Police-officer-will-ever-ask-for-your-OTP-or-bank-password-Police/238-346499",
+      "verified_on": null
+    },
+    {
+      "id": "cert",
+      "org": "Sri Lanka CERT",
+      "purposes": ["hijacked_account", "phishing_site", "fake_profile"],
+      "phones": ["101", "+94 11 269 1692"],
+      "email": null,
+      "url": "https://cert.gov.lk/report_incident",
+      "note": "Report social-media and financial scams through the online portal",
+      "source": "https://cert.gov.lk/report_incident",
+      "verified_on": null
+    },
+    {
+      "id": "cbsl",
+      "org": "CBSL Financial Consumer Relations Department",
+      "purposes": ["bank_unresolved", "pyramid"],
+      "phones": [],
+      "email": null,
+      "url": "https://reachus.cbsl.lk/",
+      "note": "Only after your bank has not resolved your complaint. Inquiry hotline 1935 is not yet verified, so it is not listed.",
+      "source": "https://www.cbsl.gov.lk/fcrd",
+      "verified_on": null
+    }
+  ]
+}
