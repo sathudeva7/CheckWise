@@ -34,3 +34,13 @@ async def test_error_falls_back_to_rules_only() -> None:
 async def test_no_analyser_configured() -> None:
     result = await check_text(MEETING, analyser=None, timeout_s=1)
     assert result.verdict.source == VerdictSource.RULES_ONLY
+
+
+async def test_versions_recorded_only_when_gemini_answered() -> None:
+    fake = FakeAnalyser(gemini(transcript=MEETING, scam_type="OTP", risk="High"))
+    fake.model_name = "flash-x"  # type: ignore[attr-defined]
+    fake.prompt_version = "abc123"  # type: ignore[attr-defined]
+    ok = await check_text(MEETING, analyser=fake, timeout_s=1)
+    assert (ok.model_version, ok.prompt_version) == ("flash-x", "abc123")
+    failed = await check_text(MEETING, analyser=FakeAnalyser(fail=True), timeout_s=1)
+    assert (failed.model_version, failed.prompt_version) == (None, None)

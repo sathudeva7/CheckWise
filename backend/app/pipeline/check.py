@@ -74,7 +74,13 @@ async def check_text(
         prior_user_acted=prior_user_acted,
     )
     latency_ms = int((time.perf_counter() - started) * 1000)
-    return CheckResult(verdict=verdict, redacted_text=redacted.text, latency_ms=latency_ms)
+    return CheckResult(
+        verdict=verdict,
+        redacted_text=redacted.text,
+        latency_ms=latency_ms,
+        model_version=getattr(analyser, "model_name", None) if model else None,
+        prompt_version=getattr(analyser, "prompt_version", None) if model else None,
+    )
 
 
 # TODO(media): check_media(image/audio bytes) — Gemini returns the transcript, then

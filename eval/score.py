@@ -27,6 +27,9 @@ from app.pipeline.respond import build_reply  # noqa: E402
 from app.schemas import Risk, VerdictSource  # noqa: E402
 
 CAUGHT = {Risk.HIGH, Risk.CRITICAL}
+# Sample `lang` -> the language the reply must be in.
+# Spec 001: Singlish and Tanglish get Sinhala and Tamil script.
+REPLY_LANGUAGE = {"si": "si", "si-Latn": "si", "ta": "ta", "ta-Latn": "ta", "en": "en"}
 BASIC_LABEL = "Basic check (AI unavailable)"
 _NUMBER = re.compile(r"\+?\d[\d\s-]{1,}\d")
 
@@ -42,6 +45,8 @@ class Row:
     reply: str
     latency_ms: int
     problems: list[str]
+    expected_language: str
+    reply_language: str
 
 
 def load_samples() -> list[dict]:
@@ -107,6 +112,8 @@ async def run(gemini_off: bool) -> tuple[list[Row], int]:
                 reply=reply,
                 latency_ms=latency,
                 problems=problems,
+                expected_language=REPLY_LANGUAGE[s["lang"]],
+                reply_language=v.reply_language,
             )
         )
     return rows, skipped
@@ -117,6 +124,7 @@ def main() -> int:
     ap.add_argument("--gemini-off", action="store_true", help="test the rules-only fallback")
     ap.add_argument("--min-recall", type=float, default=0.9)
     ap.add_argument("--max-fpr", type=float, default=0.1)
+    ap.add_argument("--min-language", type=float, default=0.95, help="SC-004 reply-language rate")
     ap.add_argument(
         "--require-gemini",
         action="store_true",
@@ -143,6 +151,9 @@ def main() -> int:
     print(f"Mode: {'Gemini' if gemini_used else 'rules-only'}")
     print(f"Recall on scams:       {recall:.0%}  ({len(caught)}/{len(scams)})")
     print(f"False-alarm rate:      {fpr:.0%}  ({len(false_alarms)}/{len(genuine)})")
+    lang_ok = [r for r in rows if r.reply_language == r.expected_language]
+    lang_rate = len(lang_ok) / len(rows) if rows else 0.0
+    print(f"Reply language right:  {lang_rate:.0%}  ({len(lang_ok)}/{len(rows)})")
     for t, hits in sorted(per_class.items()):
         print(f"  {t:<5} recall {sum(hits)}/{len(hits)}")
     if latencies:
@@ -172,6 +183,15 @@ def main() -> int:
     failed = bool(problems)
     if args.require_gemini and not gemini_used:
         print("FAIL: --require-gemini set but no sample was analysed by Gemini")
+        failed = True
+    for r in rows:
+        if r.reply_language != r.expected_language:
+            print(
+                f"  WRONG LANGUAGE {r.id}: replied {r.reply_language}, "
+                f"expected {r.expected_language}"
+            )
+    if gemini_used and lang_rate < args.min_language:
+        print(f"FAIL: reply language {lang_rate:.0%} < {args.min_language:.0%}")
         failed = True
     if gemini_used:
         if recall < args.min_recall:

@@ -11,7 +11,9 @@ from app.workers.queue import Queue, redis_settings
 
 def get_analyser() -> Analyser | None:
     settings = get_settings()
-    return GeminiAnalyser(settings) if settings.gemini_api_key else None
+    if settings.gemini_api_key and settings.gemini_flash_model:
+        return GeminiAnalyser(settings)
+    return None
 
 
 def get_directory() -> tuple[Contact, ...]:

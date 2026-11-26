@@ -70,3 +70,9 @@ def test_telegram_webhook_fails_closed_without_configured_secret(queue: FakeQueu
         assert r.status_code == 503
     finally:
         app.dependency_overrides.clear()
+
+
+def test_analyse_returns_new_verdict_fields(client: TestClient) -> None:
+    body = client.post("/analyse", json={"text": "What's the weather?"}).json()
+    assert body["verdict"]["reply_language"] == "en"
+    assert body["verdict"]["off_topic"] is False  # rules-only checks never refuse

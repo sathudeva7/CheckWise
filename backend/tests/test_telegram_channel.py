@@ -69,3 +69,39 @@ async def test_send_typing() -> None:
     assert m is not None
     await send_typing(bot, m)
     assert bot.actions == [(1001, "typing")]
+
+
+# --- polling runner (research R4) ---
+
+from dataclasses import dataclass  # noqa: E402
+
+from app.channels.telegram_poll import poll_once  # noqa: E402
+from tests.fakes import FakeQueue  # noqa: E402
+
+
+@dataclass
+class _Update:
+    update_id: int
+
+    def to_dict(self) -> dict:
+        return {"update_id": self.update_id, "message": {"text": "x"}}
+
+
+class _PollingBot:
+    def __init__(self, batches: list[list[_Update]]) -> None:
+        self.batches = batches
+        self.calls: list[dict] = []
+
+    async def get_updates(self, **kwargs):
+        self.calls.append(kwargs)
+        return self.batches.pop(0)
+
+
+async def test_poll_once_enqueues_with_job_ids_and_advances_offset() -> None:
+    bot = _PollingBot([[_Update(5), _Update(6)], []])
+    queue = FakeQueue()
+    offset = await poll_once(bot, queue, None)
+    assert offset == 7
+    assert [kw["_job_id"] for _, _, kw in queue.jobs] == ["tg-5", "tg-6"]
+    assert bot.calls[0]["allowed_updates"] == ["message"]
+    assert await poll_once(bot, queue, offset) == 7  # empty batch keeps the offset
