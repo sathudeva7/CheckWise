@@ -128,9 +128,9 @@ into `main` when the milestone is done.
 
 **Independent test**: quickstart.md scenario C, plus the acted samples in the eval.
 
-- [ ] T040 [P] [US3] In backend/tests/test_ai_worker.py, add the three spec acceptance scenarios with a `FakeAnalyser`: High + `user_acted` → Critical reply whose bank step comes before the CERT and CID lines; Medium + `requested_action=pay` + `user_acted` → bank step first, not Critical; Low + `user_acted` → no emergency steps
-- [ ] T041 [US3] Add to part 3 of backend/app/prompts/analyse_system.md: set `user_acted` true only when the user says they themselves already clicked, shared a code, installed something or paid, in this message; a scam that merely asks them to act is false; give one English and one Singlish example
-- [ ] T042 [P] [US3] Add at least 3 single-message "already acted" samples (English, Sinhala, Singlish) with `expect.final_risk` and `expect.bank_first` to eval/samples/, and make eval/score.py check `final_risk` and `bank_first` for single-message samples when present
+- [X] T040 [P] [US3] In backend/tests/test_ai_worker.py, add the three spec acceptance scenarios with a `FakeAnalyser`: High + `user_acted` → Critical reply whose bank step comes before the CERT and CID lines; Medium + `requested_action=pay` + `user_acted` → bank step first, not Critical; Low + `user_acted` → no emergency steps
+- [X] T041 [US3] Add to part 3 of backend/app/prompts/analyse_system.md: set `user_acted` true only when the user says they themselves already clicked, shared a code, installed something or paid, in this message; a scam that merely asks them to act is false; give one English and one Singlish example
+- [X] T042 [P] [US3] Add at least 3 single-message "already acted" samples (English, Sinhala, Singlish) with `expect.final_risk` and `expect.bank_first` to eval/samples/, and make eval/score.py check `final_risk` and `bank_first` for single-message samples when present
 - [ ] T043 [US3] Run quickstart.md scenario C on Telegram with a real key and confirm Critical, bank first, then CERT and CID from the directory
 
 **Checkpoint**: all three stories work independently.
@@ -139,10 +139,10 @@ into `main` when the milestone is done.
 
 ## Phase 6: Polish & cross-cutting
 
-- [ ] T044 [P] Update AGENTS.md (commands table: polling runner and worker; remove `analyse.py` and `ai_worker.py` from "Stubs"; mention `USER_ID_SECRET`) and the "Run" and "Status" sections of README.md
+- [X] T044 [P] Update AGENTS.md (commands table: polling runner and worker; remove `analyse.py` and `ai_worker.py` from "Stubs"; mention `USER_ID_SECRET`) and the "Run" and "Status" sections of README.md
 - [ ] T045 [P] Verify the CERT and CID entries in backend/app/data/directory.json on their official sites and set `verified_on` (owner review; CODEOWNERS path)
-- [ ] T046 [P] Add any new AI tool used during this feature to AI_TOOLS.md
-- [ ] T047 Run all checks: `uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest` in backend/, `uv run alembic check`, and both eval modes from the repo root
+- [X] T046 [P] Add any new AI tool used during this feature to AI_TOOLS.md
+- [X] T047 Run all checks: `uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest` in backend/, `uv run alembic check`, and both eval modes from the repo root
 - [ ] T048 Run the full quickstart.md on Telegram; record median and p95 latency measured on the phone from send to reply (SC-001; `analyses.latency_ms` covers only the job, not queue time) and a 5-person hallway test (SC-006) under "Results" in specs/001-telegram-text-check/quickstart.md
 
 ---
