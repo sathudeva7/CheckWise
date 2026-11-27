@@ -222,6 +222,36 @@ What we looked for (27 Nov 2026), and what we chose:
 | Our own rules on the phone (chosen for MVP) | si / ta / en / Singlish via our keyword lists | Deterministic, explainable, tested, and the same patterns as the server |
 | Our own small classifier (pilot) | Trained on our labelled set; character n-grams handle Sinhala, Tamil and mixed script | Added after the rules to keep more genuine messages on the phone. It may keep back a message with only soft signals (for example, just a link) that it is confident is genuine, but never one with a hard rule hit (OTP or "code" request, APK, look-alike bank domain) |
 
+### Identity and sign-in
+
+Citizens never sign in; officers always do.
+
+| Who | How |
+| --- | --- |
+| App user | No account and no sign-in screen. On first run the app calls `POST /app/devices`, which creates one `users` row (channel `app`) and one `devices` row, and returns a device token. The phone keeps the token in Android's Keystore or iOS's Keychain and sends it with every request; the server stores only its hash. One install is one user. No phone number, name or email is asked for |
+| Telegram user | Telegram user ID hashed with `USER_ID_SECRET` (spec 001). App and bot identities are not linked |
+| Officer | Firebase Authentication with roles and MFA on the dashboard |
+
+Why there is no citizen sign-in:
+
+- **Protection starts at once.** Every sign-up step loses users like Kamala before the app has warned them of anything.
+- **No phone-OTP login, ever.** The app teaches "never type a code you received into anything". A sign-in that asks for an SMS code would teach the opposite, and a fake Suraksha-Pay APK could copy the screen.
+- **Less personal data on the server.** Nothing ties a check to a real name until the user files a report.
+
+**Details for a complaint.** A complaint goes in the victim's own name, so the report screen asks for name, NIC and phone number at that point, for that filing only, with explicit consent. The phone keeps them in secure storage so the user need not retype them; they reach the server only inside a referral the user has approved, and never on the `users` row.
+
+**Reinstall or new phone.** The token is lost, and "My reports" starts empty on the new install. For the MVP this is accepted: the app shows each case's reference number prominently, and the authority's own reference number is what matters for follow-up. Restoring history through an optional Google Sign-In link is a pilot.
+
+**Abuse of `/app/devices`.** Anyone can call it, so the MVP rate-limits checks per device token and new registrations per IP address. Pilot: Firebase App Check with Play Integrity (Android) and App Attest (iPhone), so only our real app gets a token; it also makes a fake APK useless against our backend.
+
+**"Delete my data".**
+
+| Where | What is deleted |
+| --- | --- |
+| Phone | Device token, settings, saved complaint details, the "stayed on the phone" counter |
+| Server | The `users` and `devices` rows, sessions, messages, analyses and stored media |
+| Cases already filed | The dashboard copy is anonymised: the link to the user and the complainant details are removed; the scam indicators (links, numbers) stay as intelligence. A complaint already sent to CERT, the CID or a bank cannot be withdrawn by us, and the delete screen says so before the user confirms |
+
 ## AI design
 
 The classifier combines deterministic rules with LLM reasoning. Rules catch the obvious, auditable signals, such as an OTP request or a look-alike bank domain. The LLM handles context, language mixing and new scripts, and must quote the evidence for each red flag it found. Gemini never outputs "Critical": code sets it when the risk is High and the user says they acted.
@@ -433,7 +463,7 @@ The main obligations of Sri Lanka's Personal Data Protection Act No. 9 of 2022 (
 | Reading every incoming message | The app can see all SMS and WhatsApp notifications, including private chats, OTPs and bank alerts | The user opts in after a plain-language disclosure and picks which apps to watch. The on-device filter keeps ordinary messages on the phone and keeps no copy. Only redacted messages that need a check are sent. The app shows a count of messages that stayed on the phone, and watching can be paused at any time |
 | Lawful basis and consent | Users send other people's numbers, names and screenshots | Analysis runs on legitimate interest (fraud prevention). Explicit opt-in before filing a report or sharing with any authority |
 | Data minimisation | Screenshots may show balances, NIC numbers, OTPs | Auto-redact OTPs, PINs, full card and NIC numbers before storing; keep raw media 30 days, structured indicators longer |
-| Data subject rights | Access, rectification, erasure, objection, review of automated decisions | "My data" and "Delete my data" in the app's settings; `/mydata` and `/delete` bot commands; officers can override any AI verdict |
+| Data subject rights | Access, rectification, erasure, objection, review of automated decisions | "My data" and "Delete my data" in the app's settings (see *Identity and sign-in* for what is deleted); `/mydata` and `/delete` bot commands; officers can override any AI verdict |
 | Breach notification | PDPA requires notifying the Authority and affected people | Incident runbook; encrypted storage; access logs |
 | Cross-border transfer | LLM, OCR and ASR APIs may process data outside Sri Lanka | Choose providers with no-training / zero-retention terms; document the transfer basis; redact before sending |
 | Officer access | Case data is sensitive | Role-based access (bank sees only its customers' referrals), MFA, audit log of every view and export |
@@ -443,7 +473,7 @@ The main obligations of Sri Lanka's Personal Data Protection Act No. 9 of 2022 (
 
 **Google Play policy.** The app does not request `READ_SMS` or `RECEIVE_SMS`, which Play limits to default SMS apps and a short list of exceptions. Notification access is a setting the user turns on in Android's own settings screen. Play's User Data policy still requires a prominent in-app disclosure before that step, saying what is read, what leaves the phone and why, plus a privacy policy. The hackathon demo installs the app from an APK, so a Play review is a pilot task.
 
-**Security of the app and bot:** verify webhook signatures (Meta `X-Hub-Signature-256`, Telegram secret token); give each app install its own token, stored in Android's Keystore and iOS's Keychain, and rate-limit per token; never put a Gemini key in the app; never open forwarded links from the server's own network without a sandbox; keep secrets in a vault.
+**Security of the app and bot:** verify webhook signatures (Meta `X-Hub-Signature-256`, Telegram secret token); give each app install its own token, stored in Android's Keystore and iOS's Keychain, and rate-limit per token (Firebase App Check is the pilot step); never ask the user for an OTP; never put a Gemini key in the app; never open forwarded links from the server's own network without a sandbox; keep secrets in a vault.
 
 ## Competitive landscape and prior art
 

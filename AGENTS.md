@@ -98,11 +98,14 @@ Built in spec 001: the Gemini call (`pipeline/analyse.py`) and the Telegram work
 3. The rows marked ASSUMPTION in `conversation/states.py`, and the missing "no" intent.
 4. App alerts: does `/app/check` return the verdict in the same request (8 s budget), or does the
    app get it later by push (Firebase Cloud Messaging)?
-5. App identity: how does a device token link to a `users` row, and what does "Delete my data" delete
-   on the phone and on the server?
 
 Settled (spec 001, 2026-11-27): Gemini gets 8 s, then the labelled basic check; one reply, no Pro
 retry. Singlish / Tanglish users get replies in Sinhala / Tamil script.
+
+Settled (app identity, 2026-11-27): citizens never sign in and are never asked for an OTP; one app
+install = one `users` row with a device token. Complaint details are asked for per filing. See
+"Identity and sign-in" in `docs/project-document.md` for reinstall, abuse limits and what
+"Delete my data" deletes.
 
 ## Workflow
 
