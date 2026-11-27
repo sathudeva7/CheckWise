@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suraksha-Pay prototype</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&amp;family=Noto+Sans+Sinhala:wght@400;600;700&amp;family=Noto+Sans+Tamil:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#E9EDF2}
+a{color:#0B4F9C}a:hover{color:#083B75}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;padding:14px 20px;border-radius:14px;border:0;font:inherit;font-size:18px;font-weight:700;line-height:1.3;cursor:pointer;box-sizing:border-box;text-align:center}
+.btn-primary{background:#0B4F9C;color:#FFFFFF}
+.btn-secondary{background:#FFFFFF;color:#0B4F9C;border:2px solid #0B4F9C}
+.btn-acted{background:#FFFFFF;color:#912018;border:2px solid #D92D20;justify-content:flex-start;font-size:17px}
+.btn-ghost{background:transparent;color:#0B4F9C;min-height:48px}
+.btn-danger{background:#B42318;color:#FFFFFF}
+.btn:focus-visible,.iconbtn:focus-visible,.switch:focus-visible,.pbtn:focus-visible,.rowbtn:focus-visible{outline:3px solid #F79009;outline-offset:2px}
+.card{background:#FFFFFF;border:1px solid #D0D5DD;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.h1{font-size:26px;line-height:1.35;font-weight:700;margin:0;color:#101828}
+.h2{font-size:19px;line-height:1.4;font-weight:700;margin:0;color:#101828}
+.lead{font-size:17px;line-height:1.6;color:#344054;margin:0}
+.small{font-size:14px;line-height:1.55;color:#475467;margin:0}
+.label{font-size:13px;font-weight:700;letter-spacing:.03em;color:#475467;margin:0}
+.screen{position:absolute;top:0;left:0;right:0;bottom:0;overflow-y:auto;display:flex;flex-direction:column;background:#F5F7FA}
+.body{display:flex;flex-direction:column;gap:16px;padding:8px 20px 24px}
+.foot{margin-top:auto;padding:12px 20px 28px;display:flex;flex-direction:column;gap:10px}
+.iconbtn{width:48px;height:48px;border-radius:24px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#101828;flex:none}
+.ic{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.row{display:flex;align-items:center;gap:12px}
+.switch{position:relative;width:52px;height:32px;border-radius:16px;border:0;padding:0;cursor:pointer;flex:none}
+.knob{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:12px;background:#FFFFFF;transition:transform .15s}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:16px;font-weight:600;color:#101828}
+.input{min-height:52px;border:1.5px solid #667085;border-radius:12px;padding:12px 14px;font:inherit;font-size:17px;background:#FFFFFF;color:#101828;box-sizing:border-box;width:100%}
+.num{width:32px;height:32px;border-radius:16px;background:#0B4F9C;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:700}
+.quote{background:#F2F4F7;border-radius:10px;padding:8px 12px;font-size:15px;line-height:1.5;color:#344054;margin:0}
+.rowbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 4px;border:0;background:transparent;font:inherit;font-size:17px;color:#101828;cursor:pointer;text-align:left}
+.pbtn{min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid #D0D5DD;background:#FFFFFF;font:inherit;font-size:14px;line-height:1.3;cursor:pointer;text-align:left;color:#101828}
+.pbtn-on{background:#101828;color:#FFFFFF;border-color:#101828}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin{animation:none}.knob{transition:none}}
+</style>
+</helmet>
+<div style="width: 870px; height: 924px; box-sizing: border-box; padding: 32px; display: flex; gap: 40px; background: #E9EDF2; font-family: 'Noto Sans', 'Noto Sans Sinhala', 'Noto Sans Tamil', system-ui, sans-serif; color: #101828">
+
+<div style="width: 406px; height: 860px; border-radius: 52px; background: #101828; padding: 8px; box-sizing: border-box; flex: none">
+<div lang="{{lang}}" style="position: relative; width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #F5F7FA; display: flex; flex-direction: column">
+
+<sc-if value="{{ bar.show }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; align-items: center; gap: 4px; padding: 20px 12px 4px; min-height: 56px; flex: none; background: #F5F7FA">
+<sc-if value="{{ bar.home }}" hint-placeholder-val="{{ false }}">
+<div class="row" style="gap: 10px; padding-left: 8px; color: #0B4F9C; flex: 1">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
+<span style="font-size: 20px; font-weight: 700; color: #101828">Suraksha-Pay</span>
+</div>
+<button class="iconbtn" aria-label="{{t.home_settings}}" onClick="{{ go.settings }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h4"></path><path d="M12 17h8"></path><circle cx="10" cy="17" r="2"></circle></svg></button>
+</sc-if>
+<sc-if value="{{ bar.notHome }}" hint-placeholder-val="{{ true }}">
+<sc-if value="{{ bar.hasBack }}" hint-placeholder-val="{{ true }}">
+<button class="iconbtn" aria-label="{{t.back}}" onClick="{{ bar.back }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+</sc-if>
+<span style="font-size: 16px; font-weight: 600; color: #475467">{{bar.title}}</span>
+</sc-if>
+</div>
+</sc-if>
+
+<div style="position: relative; flex: 1; min-height: 0">
+
+<sc-if value="{{ s.lang }}" hint-placeholder-val="{{ true }}">
+<div class="screen">
+<div class="body" style="padding-top: 72px; gap: 20px">
+<div class="row" style="gap: 10px; color: #0B4F9C">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 40px; height: 40px"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
+<span style="font-size: 24px; font-weight: 700; color: #101828">Suraksha-Pay</span>
+</div>
+<h1 class="h1" style="margin-top: 24px">ඔබේ භාෂාව තෝරන්න<br>உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்<br>Choose your language</h1>
+<div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px">
+<sc-for list="{{ langs }}" as="l" hint-placeholder-count="3">
+<button class="btn btn-secondary" style="justify-content: space-between; min-height: 76px; font-size: 24px" onClick="{{ l.pick }}"><span>{{l.native}}</span><span style="font-size: 15px; font-weight: 600; color: #475467">{{l.latin}}</span></button>
+</sc-for>
+</div>
+<p class="small">You can change this later in Settings.</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.privacy }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.priv_title}}</h1>
+<p class="lead">{{t.priv_lead}}</p>
+<div class="card">
+<div class="row" style="align-items: flex-start"><div style="width: 44px; height: 44px; border-radius: 12px; background: #E8F0FB; color: #0B4F9C; display: flex; align-items: center; justify-content: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2z"></path><path d="M10 21h4"></path></svg></div><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.priv_1_t}}</p><p class="small" style="font-size: 16px">{{t.priv_1_b}}</p></div></div>
+<div class="row" style="align-items: flex-start"><div style="width: 44px; height: 44px; border-radius: 12px; background: #E8F0FB; color: #0B4F9C; display: flex; align-items: center; justify-content: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg></div><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.priv_2_t}}</p><p class="small" style="font-size: 16px">{{t.priv_2_b}}</p></div></div>
+<div class="row" style="align-items: flex-start"><div style="width: 44px; height: 44px; border-radius: 12px; background: #E8F0FB; color: #0B4F9C; display: flex; align-items: center; justify-content: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 1 1 17 18H7z"></path></svg></div><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.priv_3_t}}</p><p class="small" style="font-size: 16px">{{t.priv_3_b}}</p></div></div>
+</div>
+<div class="row" style="align-items: flex-start; background: #101828; color: #FFFFFF; border-radius: 16px; padding: 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><p style="margin: 0; font-size: 17px; line-height: 1.5; font-weight: 600">{{t.priv_never}}</p></div>
+<button class="btn btn-ghost" style="font-size: 16px; text-decoration: underline">{{t.priv_more}}</button>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.access }}">{{t.continue}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.access }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.acc_title}}</h1>
+<p class="lead">{{t.acc_body}}</p>
+<div class="card" style="gap: 16px">
+<div class="row"><span class="num">1</span><p class="lead" style="color: #101828">{{t.acc_step1}}</p></div>
+<div class="row"><span class="num">2</span><p class="lead" style="color: #101828">{{t.acc_step2}}</p></div>
+<div class="row"><span class="num">3</span><p class="lead" style="color: #101828">{{t.acc_step3}}</p></div>
+</div>
+<div class="row" style="align-items: flex-start; background: #E8F0FB; border-radius: 16px; padding: 16px; color: #0B4F9C"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><p class="small" style="font-size: 16px; color: #1D2939">{{t.acc_warn}}</p></div>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.apps }}">{{t.acc_btn}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.apps }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.apps_title}}</h1>
+<p class="lead">{{t.apps_sub}}</p>
+<div class="card" style="gap: 4px; padding: 8px 16px">
+<sc-for list="{{ apps }}" as="a" hint-placeholder-count="4">
+<div class="row" style="min-height: 60px; justify-content: space-between"><span style="font-size: 18px; font-weight: 600">{{a.label}}</span><button class="switch" role="switch" aria-checked="{{a.checked}}" aria-label="{{a.label}}" onClick="{{ a.toggle }}" style="background: {{a.track}}"><span class="knob" style="transform: {{a.knob}}"></span></button></div>
+</sc-for>
+</div>
+<p class="small">{{t.apps_note}}</p>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.battery }}">{{t.continue}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.battery }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<div style="width: 72px; height: 72px; border-radius: 20px; background: #E8F0FB; color: #0B4F9C; display: flex; align-items: center; justify-content: center; margin-top: 16px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 36px; height: 36px"><rect x="2" y="7" width="17" height="10" rx="2"></rect><path d="M22 11v2"></path><path d="M6 10v4"></path><path d="M10 10v4"></path><path d="M14 10v4"></path></svg></div>
+<h1 class="h1">{{t.bat_title}}</h1>
+<p class="lead">{{t.bat_body}}</p>
+<p class="small">{{t.bat_note}}</p>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.home }}">{{t.bat_btn}}</button><button class="btn btn-ghost" onClick="{{ go.home }}">{{t.skip}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.home }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<sc-if value="{{ home.watching }}" hint-placeholder-val="{{ true }}">
+<div class="row" style="background: #ECFDF3; border: 1px solid #ABEFC6; border-radius: 16px; padding: 16px; color: #067647"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 32px; height: 32px"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg><div style="display: flex; flex-direction: column; gap: 2px"><p class="h2" style="color: #054F31">{{t.home_on}}</p><p class="small" style="color: #085D3A; font-size: 15px">{{home.appNames}}</p></div></div>
+</sc-if>
+<sc-if value="{{ home.off }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FEF3F2; border: 1px solid #FECDCA; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px"><div class="row" style="align-items: flex-start; color: #B42318"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M12 3L2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg><div style="display: flex; flex-direction: column; gap: 2px"><p class="h2" style="color: #912018">{{t.home_off}}</p><p class="small" style="color: #7A271A; font-size: 15px">{{home.offSub}}</p></div></div><button class="btn btn-danger" style="min-height: 48px; font-size: 16px" onClick="{{ home.turnOn }}">{{t.home_off_btn}}</button></div>
+</sc-if>
+<div class="card" style="gap: 6px">
+<div class="row" style="align-items: baseline; gap: 10px"><span style="font-size: 40px; font-weight: 700; color: #101828; line-height: 1.1">128</span><span class="lead" style="color: #101828; font-weight: 600">{{t.home_stayed}}</span></div>
+<p class="small">{{t.home_stayed_sub}}</p>
+<div class="row" style="gap: 20px; margin-top: 6px; padding-top: 10px; border-top: 1px solid #EAECF0"><span class="small" style="font-size: 15px"><b style="color: #101828">{{home.checked}}</b> {{t.home_checked}}</span><span class="small" style="font-size: 15px"><b style="color: #101828">{{home.warned}}</b> {{t.home_warned}}</span></div>
+</div>
+<button class="btn btn-primary" style="min-height: 64px; font-size: 19px" onClick="{{ go.paste }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="12" height="17" rx="2"></rect><path d="M9 4h6v3H9z"></path></svg>{{t.home_check_btn}}</button>
+<p class="small" style="text-align: center; margin-top: -8px">{{t.home_check_sub}}</p>
+<p class="label" style="margin-top: 8px">{{t.home_recent}}</p>
+<div class="card" style="gap: 0; padding: 4px 12px">
+<sc-for list="{{ recent }}" as="r" hint-placeholder-count="2">
+<button class="rowbtn" style="border-bottom: 1px solid #EAECF0" onClick="{{ r.open }}"><span class="pill" style="background: {{r.pillBg}}; color: {{r.pillFg}}; flex: none">{{r.title}}</span><span class="small" style="flex: 1">{{r.sub}}</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #667085"><path d="M9 6l6 6-6 6"></path></svg></button>
+</sc-for>
+</div>
+<button class="btn btn-secondary" onClick="{{ go.reports }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6v18h12V7l-4-4z"></path><path d="M14 3v4h4"></path><path d="M9 13h6"></path><path d="M9 17h6"></path></svg>{{t.home_reports}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.paste }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.paste_title}}</h1>
+<div class="field"><label for="paste-box">{{t.paste_label}}</label><textarea id="paste-box" class="input" style="min-height: 180px; resize: none; line-height: 1.5" placeholder="{{t.paste_ph}}" value="{{pasteText}}" onChange="{{ onPaste }}"></textarea></div>
+<div class="row" style="color: #475467"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg><p class="small">{{t.paste_note}}</p></div>
+<div class="row" style="align-items: flex-start; background: #E8F0FB; border-radius: 16px; padding: 16px; color: #0B4F9C"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path><path d="M16 6l-4-4-4 4"></path><path d="M12 2v13"></path></svg><p class="small" style="font-size: 16px; color: #1D2939">{{t.paste_share}}</p></div>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.check }}">{{t.paste_btn}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.checking }}" hint-placeholder-val="{{ false }}">
+<div class="screen" style="align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center">
+<svg class="ic spin" viewBox="0 0 24 24" aria-hidden="true" style="width: 56px; height: 56px; color: #0B4F9C"><path d="M12 3a9 9 0 1 1-9 9"></path></svg>
+<h1 class="h1" role="status">{{t.chk_title}}</h1>
+<p class="lead">{{t.chk_sub}}</p>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.verdict }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<sc-if value="{{ basic }}" hint-placeholder-val="{{ false }}">
+<div class="row" style="align-items: flex-start; background: #F2F4F7; border: 1.5px dashed #667085; border-radius: 12px; padding: 12px; color: #344054"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><p class="small" style="font-size: 15px; color: #1D2939; font-weight: 600">{{t.v_basic}}</p></div>
+</sc-if>
+<div style="background: {{v.bg}}; color: {{v.fg}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 40px; height: 40px"><path d="M12 3L2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+<h1 class="h1" style="color: {{v.fg}}; font-size: 28px">{{v.title}}</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.5; font-weight: 600">{{v.sub}}</p>
+<p style="margin: 4px 0 0; font-size: 15px; line-height: 1.5">{{v.typeText}}</p>
+</div>
+<div class="card">
+<p class="label">{{t.v_msg}} · {{v.app}}</p>
+<sc-if value="{{ v.showFrom }}" hint-placeholder-val="{{ true }}"><p class="small">{{t.v_from}}: <b style="color: #101828">{{v.from}}</b></p></sc-if>
+<p style="margin: 0; font-size: 16px; line-height: 1.6; color: #101828" lang="en"><sc-for list="{{ v.parts }}" as="p" hint-placeholder-count="1"><sc-if value="{{ p.red }}" hint-placeholder-val="{{ false }}"><span class="pill" style="background: #101828; color: #FFFFFF; font-size: 13px">{{p.s}}</span></sc-if><sc-if value="{{ p.plain }}" hint-placeholder-val="{{ true }}"><span>{{p.s}}</span></sc-if></sc-for></p>
+</div>
+<sc-if value="{{ v.hasFlags }}" hint-placeholder-val="{{ true }}">
+<div class="card">
+<p class="h2">{{t.v_flags}}</p>
+<sc-for list="{{ v.flags }}" as="f" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 6px"><div class="row" style="align-items: flex-start; gap: 10px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #B42318; width: 22px; height: 22px; margin-top: 2px"><path d="M12 3L2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg><p class="lead" style="color: #101828; font-size: 16px">{{f.text}}</p></div><p class="quote" lang="en">“{{f.quote}}”</p></div>
+</sc-for>
+</div>
+</sc-if>
+<div class="card">
+<p class="h2">{{t.v_todo}}</p>
+<sc-if value="{{ v.notLow }}" hint-placeholder-val="{{ true }}"><div class="row" style="align-items: flex-start"><span class="num">1</span><p class="lead" style="color: #101828; font-size: 16px">{{t.v_todo_1}}</p></div></sc-if>
+<div class="row" style="align-items: flex-start"><span class="num">{{v.verifyNum}}</span><p class="lead" style="color: #101828; font-size: 16px">{{t.v_todo_2}}</p></div>
+<p class="small" style="font-weight: 600; color: #101828; padding-top: 10px; border-top: 1px solid #EAECF0">{{t.v_rule}}</p>
+</div>
+<sc-if value="{{ v.notLow }}" hint-placeholder-val="{{ true }}">
+<p class="label" style="margin-top: 4px">{{t.v_acted}}</p>
+<button class="btn btn-acted" onClick="{{ act.clicked }}">{{t.v_clicked}}</button>
+<button class="btn btn-acted" onClick="{{ act.shared }}">{{t.v_shared}}</button>
+<button class="btn btn-acted" onClick="{{ act.paid }}">{{t.v_paid}}</button>
+</sc-if>
+</div>
+<div class="foot">
+<sc-if value="{{ v.isHigh }}" hint-placeholder-val="{{ true }}"><button class="btn btn-primary" onClick="{{ go.reportFromVerdict }}">{{t.v_report}}</button></sc-if>
+<button class="btn btn-ghost" onClick="{{ go.home }}">{{t.done}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.emergency }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<div style="background: #7A271A; color: #FFFFFF; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 8px">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 40px; height: 40px"><path d="M12 3L2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg>
+<h1 class="h1" style="color: #FFFFFF; font-size: 30px">{{t.em_title}}</h1>
+<p style="margin: 0; font-size: 17px; line-height: 1.5">{{t.em_sub}}</p>
+</div>
+<div class="card" style="border: 2px solid #B42318">
+<div class="row" style="align-items: flex-start"><span class="num" style="background: #B42318">1</span><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.em_s1}}</p><p class="small" style="font-size: 16px">{{t.em_s1_b}}</p></div></div>
+<button class="btn btn-danger" style="min-height: 64px; font-size: 19px"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg>{{t.em_call}}</button>
+<p class="small" style="text-align: center">{{t.em_call_note}}</p>
+<div class="row" style="justify-content: space-between; min-height: 52px; border-top: 1px solid #EAECF0; padding-top: 8px"><span style="font-size: 17px; font-weight: 600">{{t.em_called}}</span><button class="switch" role="switch" aria-checked="{{called.checked}}" aria-label="{{t.em_called}}" onClick="{{ called.toggle }}" style="background: {{called.track}}"><span class="knob" style="transform: {{called.knob}}"></span></button></div>
+</div>
+<div class="card">
+<div class="row" style="align-items: flex-start"><span class="num">2</span><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.em_s2}}</p><p class="small" style="font-size: 16px">{{t.em_s2_b}}</p></div></div>
+<button class="btn btn-primary" onClick="{{ go.reportFromEmergency }}">{{t.em_report}}</button>
+</div>
+<div class="card">
+<div class="row" style="align-items: flex-start"><span class="num">3</span><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.em_s3}}</p><p class="small" style="font-size: 16px">{{t.em_s3_b}}</p></div></div>
+</div>
+<p class="small" style="font-weight: 600; color: #101828">{{t.v_rule}}</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.details }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.det_title}}</h1>
+<p class="lead">{{t.det_sub}}</p>
+<div class="field"><label for="f-name">{{t.det_name}}</label><input id="f-name" class="input" type="text" autocomplete="name" value="{{name}}" onChange="{{ onName }}"></div>
+<div class="field"><label for="f-nic">{{t.det_nic}}</label><input id="f-nic" class="input" type="text" value="{{nic}}" onChange="{{ onNic }}"></div>
+<div class="field"><label for="f-phone">{{t.det_phone}}</label><input id="f-phone" class="input" type="tel" autocomplete="tel" value="{{phone}}" onChange="{{ onPhone }}"></div>
+<div class="row" style="justify-content: space-between; min-height: 56px"><span style="font-size: 16px; font-weight: 600; flex: 1">{{t.det_keep}}</span><button class="switch" role="switch" aria-checked="{{keep.checked}}" aria-label="{{t.det_keep}}" onClick="{{ keep.toggle }}" style="background: {{keep.track}}"><span class="knob" style="transform: {{keep.knob}}"></span></button></div>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.draft }}">{{t.det_btn}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.draft }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.dr_title}}</h1>
+<span class="pill" style="background: #E8F0FB; color: #0B4F9C; align-self: flex-start; font-size: 15px">{{t.dr_to}}</span>
+<p class="lead">{{t.dr_sub}}</p>
+<div class="card"><p class="small">{{t.dr_lang}}</p><p lang="en" style="margin: 0; font-size: 15px; line-height: 1.6; color: #101828; white-space: pre-line">{{draftBody}}</p></div>
+</div>
+<div class="foot"><button class="btn btn-primary" onClick="{{ go.approve }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{t.dr_approve}}</button><button class="btn btn-secondary" onClick="{{ go.details }}">{{t.dr_edit}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.reports }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.rep_title}}</h1>
+<sc-for list="{{ reports }}" as="r" hint-placeholder-count="1">
+<div class="card" style="gap: 8px">
+<div class="row" style="justify-content: space-between"><span class="label">{{t.rep_ref}}</span><span class="small">{{r.date}}</span></div>
+<p style="margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .02em; color: #101828" lang="en">{{r.ref}}</p>
+<p class="small" style="font-size: 16px; color: #101828">{{r.to}}</p>
+<span class="pill" style="background: {{r.pillBg}}; color: {{r.pillFg}}; align-self: flex-start">{{r.status}}</span>
+</div>
+</sc-for>
+<div class="row" style="align-items: flex-start; background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 16px; padding: 16px; color: #93370D"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg><p class="small" style="font-size: 15px; color: #7A2E0E">{{t.rep_note}}</p></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.settings }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<p class="label">{{t.set_watch}}</p>
+<div class="card" style="gap: 4px; padding: 8px 16px">
+<sc-for list="{{ apps }}" as="a" hint-placeholder-count="4">
+<div class="row" style="min-height: 56px; justify-content: space-between"><span style="font-size: 17px; font-weight: 600">{{a.label}}</span><button class="switch" role="switch" aria-checked="{{a.checked}}" aria-label="{{a.label}}" onClick="{{ a.toggle }}" style="background: {{a.track}}"><span class="knob" style="transform: {{a.knob}}"></span></button></div>
+</sc-for>
+</div>
+<div class="card" style="gap: 6px">
+<div class="row" style="justify-content: space-between; min-height: 52px"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 17px; font-weight: 600">{{t.set_pause}}</span><span class="small">{{t.set_pause_sub}}</span></div><button class="switch" role="switch" aria-checked="{{pause.checked}}" aria-label="{{t.set_pause}}" onClick="{{ pause.toggle }}" style="background: {{pause.track}}"><span class="knob" style="transform: {{pause.knob}}"></span></button></div>
+<p class="small" style="padding-top: 8px; border-top: 1px solid #EAECF0">{{t.set_stayed}}: <b style="color: #101828">128</b></p>
+</div>
+<p class="label">{{t.set_lang}}</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ langBtns }}" as="l" hint-placeholder-count="3">
+<button class="{{l.cls}}" style="min-height: 52px; text-align: center; font-size: 16px" aria-pressed="{{l.pressed}}" onClick="{{ l.pick }}">{{l.native}}</button>
+</sc-for>
+</div>
+<div class="card" style="gap: 0; padding: 4px 12px">
+<button class="rowbtn" style="border-bottom: 1px solid #EAECF0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #475467"><path d="M14 3H6v18h12V7l-4-4z"></path><path d="M14 3v4h4"></path></svg><span style="flex: 1">{{t.set_data}}</span></button>
+<button class="rowbtn" style="color: #B42318; font-weight: 600" onClick="{{ go.delete }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"></path><path d="M9 7V4h6v3"></path><path d="M6 7l1 14h10l1-14"></path></svg><span style="flex: 1">{{t.set_delete}}</span></button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.delete }}" hint-placeholder-val="{{ false }}">
+<div class="screen">
+<div class="body">
+<h1 class="h1">{{t.del_title}}</h1>
+<div class="card"><div class="row" style="align-items: flex-start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #475467; margin-top: 2px"><rect x="7" y="2" width="10" height="20" rx="2"></rect><path d="M11 18h2"></path></svg><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.del_phone}}</p><p class="small" style="font-size: 16px">{{t.del_phone_b}}</p></div></div></div>
+<div class="card"><div class="row" style="align-items: flex-start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #475467; margin-top: 2px"><path d="M7 18a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.5A4 4 0 1 1 17 18H7z"></path></svg><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2">{{t.del_server}}</p><p class="small" style="font-size: 16px">{{t.del_server_b}}</p></div></div></div>
+<div class="card" style="background: #FFFAEB; border-color: #FEDF89"><div class="row" style="align-items: flex-start"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="color: #B54708; margin-top: 2px"><path d="M14 3H6v18h12V7l-4-4z"></path><path d="M14 3v4h4"></path></svg><div style="display: flex; flex-direction: column; gap: 4px"><p class="h2" style="color: #7A2E0E">{{t.del_filed}}</p><p class="small" style="font-size: 16px; color: #7A2E0E">{{t.del_filed_b}}</p></div></div></div>
+</div>
+<div class="foot"><button class="btn btn-danger" onClick="{{ go.deleted }}">{{t.del_btn}}</button><button class="btn btn-secondary" onClick="{{ go.settings }}">{{t.del_cancel}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ s.deleted }}" hint-placeholder-val="{{ false }}">
+<div class="screen" style="align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center">
+<div style="width: 72px; height: 72px; border-radius: 36px; background: #101828; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 36px; height: 36px"><path d="M5 12l5 5 9-10"></path></svg></div>
+<h1 class="h1" role="status">{{t.del_done}}</h1>
+<div style="width: 100%"><button class="btn btn-secondary" onClick="{{ restart }}">{{t.del_restart}}</button></div>
+</div>
+</sc-if>
+
+<sc-if value="{{ notifOn }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ notif.open }}" style="position: absolute; top: 4px; left: 10px; right: 10px; display: flex; gap: 12px; align-items: flex-start; text-align: left; background: #FFFFFF; border: 1px solid #D0D5DD; border-radius: 22px; padding: 14px; box-shadow: 0 12px 32px rgba(16, 24, 40, .22); font: inherit; color: #101828; cursor: pointer; z-index: 5">
+<span style="width: 40px; height: 40px; border-radius: 20px; background: {{notif.iconBg}}; color: {{notif.iconFg}}; display: flex; align-items: center; justify-content: center; flex: none"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20L12 3z"></path><path d="M12 10v5"></path><path d="M12 18h.01"></path></svg></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; color: #475467">{{t.notif_app}}</span><span style="font-size: 16px; font-weight: 700; line-height: 1.4">{{notif.title}}</span><span style="font-size: 15px; line-height: 1.45; color: #344054">{{notif.body}}</span></span>
+</button>
+</sc-if>
+
+</div>
+</div>
+</div>
+
+<div style="width: 344px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; padding-right: 4px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p class="label">PROTOTYPE CONTROLS</p>
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3">Suraksha-Pay · Android</h2>
+<p class="small">Press Play, then tap through the phone. These controls are for testing and are not part of the app.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="label">LANGUAGE</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ langBtns }}" as="l" hint-placeholder-count="3">
+<button class="{{l.cls}}" style="text-align: center" aria-pressed="{{l.pressed}}" onClick="{{ l.pick }}">{{l.native}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="label">SIMULATE</p>
+<button class="pbtn" onClick="{{ sim.high }}">Scam SMS arrives (High, heads-up alert)</button>
+<button class="pbtn" onClick="{{ sim.medium }}">WhatsApp job offer (Medium, quiet)</button>
+<button class="{{sim.basicCls}}" aria-pressed="{{sim.basicPressed}}" onClick="{{ sim.basic }}">AI unavailable: basic check label</button>
+<button class="{{sim.offCls}}" aria-pressed="{{sim.offPressed}}" onClick="{{ sim.off }}">Notification access turned off</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p class="label">JUMP TO SCREEN</p>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ jumps }}" as="j" hint-placeholder-count="14">
+<button class="{{j.cls}}" onClick="{{ j.go }}">{{j.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="background: #FFFAEB; border: 1px solid #FEDF89; border-radius: 12px; padding: 12px">
+<p class="small" style="color: #7A2E0E"><b>Draft translations.</b> The Sinhala and Tamil text was written by Claude and must be reviewed by a native speaker before user testing. Banks, links and messages are fictional.</p>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"startLang":{"editor":"enum","options":["en","si","ta"],"default":"en"},"$preview":{"width":870,"height":924}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.initial();
+    this.timer = null;
+  }
+
+  initial() {
+    return {
+      screen: 'lang', lang: null, notif: null, scen: 'high', basic: false, accessOff: false,
+      paused: false, seenHigh: false, acted: null, called: false, reportFrom: 'verdict',
+      filed: false, name: '', nic: '', phone: '', keep: true,
+      apps: { sms: true, wa: true, wab: false, viber: false },
+      pasteText: 'Hi, I added you to our family meeting on Zoom. Please send me the 6-digit code you just got: 482913'
+    };
+  }
+
+  componentWillUnmount() { clearTimeout(this.timer); }
+
+  nav(screen, extra) {
+    clearTimeout(this.timer);
+    this.setState(Object.assign({ screen: screen, notif: null }, extra || {}));
+  }
+
+  check() {
+    this.nav('checking');
+    this.timer = setTimeout(() => this.setState({ screen: 'verdict', scen: 'paste' }), 1400);
+  }
+
+  dict() {
+    return {
+      en: {
+        continue: 'Continue', back: 'Back', skip: 'Not now', done: 'Done',
+        step: 'Step {n} of 4',
+        priv_title: 'Before we start',
+        priv_lead: 'Suraksha-Pay warns you when a new SMS or WhatsApp message looks like a scam.',
+        priv_1_t: 'What it reads',
+        priv_1_b: 'New notifications from the apps you choose, such as Messages and WhatsApp. Not your old chats.',
+        priv_2_t: 'What stays on your phone',
+        priv_2_b: 'Ordinary messages are checked on your phone and never leave it. We keep no copy.',
+        priv_3_t: 'What is checked online',
+        priv_3_b: 'Only messages with a link, a number, money or code words. OTPs, PINs and card numbers are removed first.',
+        priv_never: 'Suraksha-Pay will never ask for your OTP, PIN or bank password.',
+        priv_more: 'Read the privacy policy',
+        acc_title: 'Turn on Notification access',
+        acc_body: 'Android will open its settings. Find Suraksha-Pay in the list and switch it on.',
+        acc_step1: 'Tap “Open settings”',
+        acc_step2: 'Tap Suraksha-Pay',
+        acc_step3: 'Switch on “Allow notification access”',
+        acc_warn: 'Android will warn that the app can read notifications. That is expected: this is how Suraksha-Pay sees new messages.',
+        acc_btn: 'Open settings',
+        apps_title: 'Which apps should we watch?',
+        apps_sub: 'We only read notifications from the apps you switch on.',
+        apps_note: 'You can change this at any time in Settings.',
+        bat_title: 'Keep the warnings working',
+        bat_body: 'Some phones stop apps in the background to save battery. Then you would not get warnings.',
+        bat_btn: 'Allow Suraksha-Pay to run',
+        bat_note: 'This uses very little battery.',
+        home_on: 'Watching for scams',
+        home_off: 'Warnings are off',
+        home_off_sub: 'Notification access was turned off. Turn it on again to get warnings.',
+        home_paused_sub: 'You paused warnings.',
+        home_off_btn: 'Turn on again',
+        home_stayed: 'messages stayed on your phone',
+        home_stayed_sub: 'This week. They were not sent anywhere.',
+        home_checked: 'checked', home_warned: 'warnings',
+        home_check_btn: 'Check a message',
+        home_check_sub: 'Paste or share a message you are not sure about',
+        home_recent: 'Recent checks',
+        home_reports: 'My reports',
+        home_settings: 'Settings',
+        notif_app: 'Suraksha-Pay · now',
+        notif_high_t: 'Likely scam in Messages',
+        notif_high_b: 'Don’t click, reply or pay. Tap to see why.',
+        notif_med_t: 'Be careful with this WhatsApp message',
+        notif_med_b: 'It has a warning sign. Tap to see why.',
+        paste_title: 'Check a message',
+        paste_label: 'Paste the message here',
+        paste_ph: 'Press and hold here, then choose Paste',
+        paste_btn: 'Check',
+        paste_share: 'You can also share a message or screenshot from any app: tap Share, then Suraksha-Pay.',
+        paste_note: 'OTPs, PINs and card numbers are removed before checking.',
+        chk_title: 'Checking…', chk_sub: 'This takes a few seconds.',
+        v_high: 'Very likely a scam', v_high_sub: 'Do not reply, click or pay.',
+        v_med: 'Be careful', v_med_sub: 'This message has a warning sign.',
+        v_low: 'No obvious scam signs', v_low_sub: 'That does not prove it is genuine.',
+        v_basic: 'Basic check (AI unavailable): this answer uses simple pattern checks only.',
+        v_msg: 'The message', v_from: 'From', pasted: 'Pasted', unknown_number: 'Unknown number',
+        v_flags: 'Warning signs we found',
+        v_todo: 'What to do',
+        v_todo_1: 'Do not tap the link or call any number in the message.',
+        v_todo_2: 'Contact the organisation using the number on its official website or on the back of your card, not any number or link in the message.',
+        v_rule: 'Remember: no bank, police officer or CBSL will ever ask for your OTP, PIN or CVV.',
+        v_acted: 'Already did something?',
+        v_clicked: 'I clicked the link', v_shared: 'I shared a code', v_paid: 'I paid money',
+        v_report: 'Report this scam',
+        v_removed: 'code removed',
+        type_BNK: 'Type: fake bank message or link (phishing)',
+        type_JOB: 'Type: fake job or task offer',
+        type_OTP: 'Type: account takeover (OTP or code scam)',
+        type_OK: 'Type: looks like a normal message',
+        flag_lookalike: 'The link imitates the official site {official}',
+        flag_urgency: 'Pressures you to act immediately',
+        flag_easy_money: 'Offers easy money for simple online tasks',
+        flag_meeting_code: 'Asks for a code to “join a meeting”: this is how WhatsApp accounts are hijacked',
+        flag_credential: 'Asks you to share an OTP, PIN, CVV or password',
+        r_today: 'Today', r_yest: 'Yesterday',
+        em_title: 'Act now',
+        em_sub: 'You may already be affected. Do these in order.',
+        em_s1: 'Call your bank now',
+        em_s1_b: 'Ask them to block your card or online banking and give you a reference number.',
+        em_call: 'Call your bank',
+        em_call_note: '24-hour line from Suraksha-Pay’s checked list',
+        em_called: 'I have called my bank',
+        em_s2: 'Then report it',
+        em_s2_b: 'We prepare a complaint to Sri Lanka CERT and the Police CID. You check it before anything is sent.',
+        em_report: 'Prepare my report',
+        em_s3: 'Secure your accounts',
+        em_s3_b: 'Change your online banking password in your bank’s official app.',
+        det_title: 'Your details for this complaint',
+        det_sub: 'Complaints go in your own name. These are sent only with this complaint, and only after you approve it.',
+        det_name: 'Full name', det_nic: 'NIC number', det_phone: 'Phone number',
+        det_keep: 'Keep on this phone for next time',
+        det_btn: 'Prepare the complaint',
+        dr_title: 'Check your complaint',
+        dr_to: 'To: Sri Lanka CERT',
+        dr_sub: 'Nothing is sent until you approve. You can change any part.',
+        dr_lang: 'The complaint is written in English.',
+        dr_edit: 'Change details', dr_approve: 'Approve and send',
+        rep_title: 'My reports', rep_ref: 'Reference',
+        rep_sent: 'Sent · waiting for reply', rep_recv: 'Received by CERT',
+        rep_note: 'Write down your reference numbers. If you reinstall the app, this list starts empty.',
+        set_title: 'Settings', set_watch: 'Apps we watch',
+        set_pause: 'Pause warnings', set_pause_sub: 'Turn back on at any time',
+        set_stayed: 'Messages that stayed on your phone this week',
+        set_lang: 'Language', set_data: 'My data', set_delete: 'Delete my data',
+        del_title: 'Delete my data?',
+        del_phone: 'From this phone', del_phone_b: 'Your settings, saved complaint details and counters.',
+        del_server: 'From our server', del_server_b: 'Messages you checked, the results and your app record.',
+        del_filed: 'Complaints already sent',
+        del_filed_b: 'We remove your name and details from our copy. We cannot take back a complaint already sent to CERT, the Police or a bank.',
+        del_btn: 'Delete my data', del_cancel: 'Keep my data',
+        del_done: 'Your data is deleted', del_restart: 'Start again'
+      },
+      si: {
+        continue: 'ඉදිරියට', back: 'ආපසු', skip: 'දැන් නොවේ', done: 'හරි',
+        step: 'පියවර {n} / 4',
+        priv_title: 'ආරම්භ කිරීමට පෙර',
+        priv_lead: 'අලුත් SMS හෝ WhatsApp පණිවිඩයක් වංචාවක් ලෙස පෙනේ නම් Suraksha-Pay ඔබට අනතුරු අඟවයි.',
+        priv_1_t: 'කියවන්නේ කුමක්ද',
+        priv_1_b: 'ඔබ තෝරන යෙදුම්වලින් (Messages, WhatsApp වැනි) එන අලුත් දැනුම්දීම් පමණි. ඔබේ පැරණි චැට් නොවේ.',
+        priv_2_t: 'ඔබේ දුරකථනයේම රැඳෙන දේ',
+        priv_2_b: 'සාමාන්‍ය පණිවිඩ ඔබේ දුරකථනයේම පරීක්ෂා කෙරේ; ඒවා කොහේවත් යවන්නේ නැත. අපි පිටපතක් තබා නොගනිමු.',
+        priv_3_t: 'අන්තර්ජාලයෙන් පරීක්ෂා කරන දේ',
+        priv_3_b: 'සබැඳියක්, අංකයක්, මුදල් හෝ කේත ගැන සඳහන් පණිවිඩ පමණි. OTP, PIN සහ කාඩ්පත් අංක මුලින්ම ඉවත් කෙරේ.',
+        priv_never: 'Suraksha-Pay කිසිදා ඔබේ OTP, PIN හෝ බැංකු මුරපදය ඉල්ලන්නේ නැත.',
+        priv_more: 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය කියවන්න',
+        acc_title: 'දැනුම්දීම් ප්‍රවේශය සක්‍රිය කරන්න',
+        acc_body: 'Android සැකසුම් විවෘත වේ. ලැයිස්තුවේ Suraksha-Pay සොයා එය සක්‍රිය කරන්න.',
+        acc_step1: '“සැකසුම් විවෘත කරන්න” ඔබන්න',
+        acc_step2: 'Suraksha-Pay ඔබන්න',
+        acc_step3: '“දැනුම්දීම් ප්‍රවේශයට ඉඩ දෙන්න” සක්‍රිය කරන්න',
+        acc_warn: 'යෙදුමට දැනුම්දීම් කියවිය හැකි බවට Android අනතුරු ඇඟවීමක් පෙන්වයි. එය සාමාන්‍යයි: Suraksha-Pay අලුත් පණිවිඩ දකින්නේ මේ ආකාරයටයි.',
+        acc_btn: 'සැකසුම් විවෘත කරන්න',
+        apps_title: 'අප නිරීක්ෂණය කළ යුතු යෙදුම් මොනවාද?',
+        apps_sub: 'ඔබ සක්‍රිය කරන යෙදුම්වල දැනුම්දීම් පමණක් අපි කියවමු.',
+        apps_note: 'සැකසුම් තුළ ඕනෑම වේලාවක මෙය වෙනස් කළ හැක.',
+        bat_title: 'අනතුරු ඇඟවීම් නොනවත්වා තබාගන්න',
+        bat_body: 'සමහර දුරකථන බැටරිය ඉතිරි කිරීමට පසුබිමේ යෙදුම් නවත්වයි. එවිට ඔබට අනතුරු ඇඟවීම් නොලැබේ.',
+        bat_btn: 'Suraksha-Pay ක්‍රියාත්මක වීමට ඉඩ දෙන්න',
+        bat_note: 'මෙය භාවිත කරන්නේ ඉතා සුළු බැටරි ප්‍රමාණයකි.',
+        home_on: 'වංචා සඳහා නිරීක්ෂණය කරමින්',
+        home_off: 'අනතුරු ඇඟවීම් අක්‍රියයි',
+        home_off_sub: 'දැනුම්දීම් ප්‍රවේශය අක්‍රිය කර ඇත. අනතුරු ඇඟවීම් ලබා ගැනීමට එය නැවත සක්‍රිය කරන්න.',
+        home_paused_sub: 'ඔබ අනතුරු ඇඟවීම් නවතා ඇත.',
+        home_off_btn: 'නැවත සක්‍රිය කරන්න',
+        home_stayed: 'පණිවිඩ ඔබේ දුරකථනයේම රැඳුණි',
+        home_stayed_sub: 'මෙම සතියේ. ඒවා කොහේවත් යැවූයේ නැත.',
+        home_checked: 'පරීක්ෂා කළා', home_warned: 'අනතුරු ඇඟවීම්',
+        home_check_btn: 'පණිවිඩයක් පරීක්ෂා කරන්න',
+        home_check_sub: 'ඔබට සැක ඇති පණිවිඩයක් අලවන්න හෝ බෙදාගන්න',
+        home_recent: 'මෑත පරීක්ෂා',
+        home_reports: 'මගේ පැමිණිලි',
+        home_settings: 'සැකසුම්',
+        notif_app: 'Suraksha-Pay · දැන්',
+        notif_high_t: 'Messages හි වංචාවක් විය හැක',
+        notif_high_b: 'ක්ලික් කරන්න, පිළිතුරු දෙන්න හෝ ගෙවන්න එපා. හේතුව බැලීමට ඔබන්න.',
+        notif_med_t: 'මෙම WhatsApp පණිවිඩය ගැන ප්‍රවේසම් වන්න',
+        notif_med_b: 'එහි අනතුරු ලකුණක් ඇත. හේතුව බැලීමට ඔබන්න.',
+        paste_title: 'පණිවිඩයක් පරීක්ෂා කරන්න',
+        paste_label: 'පණිවිඩය මෙහි අලවන්න',
+        paste_ph: 'මෙතැන ඔබාගෙන සිට Paste තෝරන්න',
+        paste_btn: 'පරීක්ෂා කරන්න',
+        paste_share: 'ඕනෑම යෙදුමකින් පණිවිඩයක් හෝ තිර රුවක් බෙදාගත හැක: Share ඔබා Suraksha-Pay තෝරන්න.',
+        paste_note: 'පරීක්ෂා කිරීමට පෙර OTP, PIN සහ කාඩ්පත් අංක ඉවත් කෙරේ.',
+        chk_title: 'පරීක්ෂා කරමින්…', chk_sub: 'මේ සඳහා තත්පර කිහිපයක් ගතවේ.',
+        v_high: 'බොහෝ විට වංචාවකි', v_high_sub: 'පිළිතුරු දෙන්න, ක්ලික් කරන්න හෝ ගෙවන්න එපා.',
+        v_med: 'ප්‍රවේසම් වන්න', v_med_sub: 'මෙම පණිවිඩයේ අනතුරු ලකුණක් ඇත.',
+        v_low: 'පැහැදිලි වංචා ලකුණු හමු නොවීය', v_low_sub: 'එයින් එය සැබෑ බව ඔප්පු නොවේ.',
+        v_basic: 'මූලික පරීක්ෂාව (AI නොමැත): මෙම පිළිතුර සරල රටා පරීක්ෂා පමණක් භාවිත කරයි.',
+        v_msg: 'පණිවිඩය', v_from: 'එවූයේ', pasted: 'ඇලවූ පණිවිඩය', unknown_number: 'නොදන්නා අංකයක්',
+        v_flags: 'අප සොයාගත් අනතුරු ලකුණු',
+        v_todo: 'කළ යුතු දේ',
+        v_todo_1: 'පණිවිඩයේ ඇති සබැඳිය ඔබන්න හෝ එහි ඇති අංකයකට අමතන්න එපා.',
+        v_todo_2: 'ආයතනයේ නිල වෙබ් අඩවියේ හෝ ඔබේ කාඩ්පතේ පිටුපස ඇති අංකයෙන් ඔවුන්ට කතා කරන්න; පණිවිඩයේ ඇති අංකයකින් හෝ සබැඳියකින් නොවේ.',
+        v_rule: 'මතක තබාගන්න: කිසිදු බැංකුවක්, පොලිස් නිලධාරියෙක් හෝ මහ බැංකුව ඔබේ OTP, PIN හෝ CVV කිසිදා ඉල්ලන්නේ නැත.',
+        v_acted: 'දැනටමත් යමක් කළාද?',
+        v_clicked: 'මම සබැඳිය ඔබුවා', v_shared: 'මම කේතයක් දුන්නා', v_paid: 'මම මුදල් ගෙව්වා',
+        v_report: 'මෙම වංචාව වාර්තා කරන්න',
+        v_removed: 'කේතය ඉවත් කළා',
+        type_BNK: 'වර්ගය: ව්‍යාජ බැංකු පණිවිඩයක් හෝ සබැඳියක් (phishing)',
+        type_JOB: 'වර්ගය: ව්‍යාජ රැකියා හෝ කාර්ය දීමනාවක්',
+        type_OTP: 'වර්ගය: ගිණුම් පැහැරගැනීම (OTP හෝ කේත වංචාව)',
+        type_OK: 'වර්ගය: සාමාන්‍ය පණිවිඩයක් ලෙස පෙනේ',
+        flag_lookalike: 'සබැඳිය නිල වෙබ් අඩවිය {official} අනුකරණය කරයි',
+        flag_urgency: 'වහාම ක්‍රියා කිරීමට බලපෑම් කරයි',
+        flag_easy_money: 'සරල ඔන්ලයින් කාර්ය සඳහා පහසු මුදල් පොරොන්දු වෙයි',
+        flag_meeting_code: '“රැස්වීමකට සම්බන්ධ වීමට” කේතයක් ඉල්ලයි: WhatsApp ගිණුම් පැහැරගන්නේ මේ ආකාරයටයි',
+        flag_credential: 'OTP, PIN, CVV හෝ මුරපදයක් ලබා දෙන ලෙස ඉල්ලයි',
+        r_today: 'අද', r_yest: 'ඊයේ',
+        em_title: 'දැන්ම ක්‍රියා කරන්න',
+        em_sub: 'ඔබට දැනටමත් බලපෑම් ඇති විය හැක. මේවා පිළිවෙලින් කරන්න.',
+        em_s1: 'දැන්ම ඔබේ බැංකුවට අමතන්න',
+        em_s1_b: 'ඔබේ කාඩ්පත හෝ ඔන්ලයින් බැංකුකරණය අවහිර කර, යොමු අංකයක් දෙන ලෙස ඉල්ලන්න.',
+        em_call: 'ඔබේ බැංකුවට අමතන්න',
+        em_call_note: 'Suraksha-Pay පරීක්ෂා කළ ලැයිස්තුවේ ඇති පැය 24 අංකය',
+        em_called: 'මම බැංකුවට ඇමතුවා',
+        em_s2: 'ඉන්පසු වාර්තා කරන්න',
+        em_s2_b: 'ශ්‍රී ලංකා CERT සහ පොලිස් CID වෙත පැමිණිල්ලක් අපි සකස් කරමු. කිසිවක් යැවීමට පෙර ඔබ එය පරීක්ෂා කරයි.',
+        em_report: 'මගේ පැමිණිල්ල සකස් කරන්න',
+        em_s3: 'ඔබේ ගිණුම් ආරක්ෂා කරන්න',
+        em_s3_b: 'බැංකුවේ නිල යෙදුමෙන් ඔබේ ඔන්ලයින් බැංකු මුරපදය වෙනස් කරන්න.',
+        det_title: 'මෙම පැමිණිල්ල සඳහා ඔබේ විස්තර',
+        det_sub: 'පැමිණිලි ඉදිරිපත් වන්නේ ඔබේම නමින්. මේවා යවන්නේ මෙම පැමිණිල්ල සමඟ පමණි, ඔබ එය අනුමත කළ පසු පමණි.',
+        det_name: 'සම්පූර්ණ නම', det_nic: 'ජාතික හැඳුනුම්පත් අංකය', det_phone: 'දුරකථන අංකය',
+        det_keep: 'ඊළඟ වතාවට මෙම දුරකථනයේ තබාගන්න',
+        det_btn: 'පැමිණිල්ල සකස් කරන්න',
+        dr_title: 'ඔබේ පැමිණිල්ල පරීක්ෂා කරන්න',
+        dr_to: 'වෙත: ශ්‍රී ලංකා CERT',
+        dr_sub: 'ඔබ අනුමත කරන තුරු කිසිවක් යවන්නේ නැත. ඕනෑම කොටසක් වෙනස් කළ හැක.',
+        dr_lang: 'පැමිණිල්ල ඉංග්‍රීසියෙන් ලියා ඇත.',
+        dr_edit: 'විස්තර වෙනස් කරන්න', dr_approve: 'අනුමත කර යවන්න',
+        rep_title: 'මගේ පැමිණිලි', rep_ref: 'යොමු අංකය',
+        rep_sent: 'යැව්වා · පිළිතුරක් බලාපොරොත්තුවෙන්', rep_recv: 'CERT වෙත ලැබුණි',
+        rep_note: 'ඔබේ යොමු අංක ලියා තබාගන්න. යෙදුම නැවත ස්ථාපනය කළහොත් මෙම ලැයිස්තුව හිස් වේ.',
+        set_title: 'සැකසුම්', set_watch: 'අප නිරීක්ෂණය කරන යෙදුම්',
+        set_pause: 'අනතුරු ඇඟවීම් නවත්වන්න', set_pause_sub: 'ඕනෑම වේලාවක නැවත සක්‍රිය කළ හැක',
+        set_stayed: 'මෙම සතියේ ඔබේ දුරකථනයේම රැඳුණු පණිවිඩ',
+        set_lang: 'භාෂාව', set_data: 'මගේ දත්ත', set_delete: 'මගේ දත්ත මකන්න',
+        del_title: 'ඔබේ දත්ත මකන්නද?',
+        del_phone: 'මෙම දුරකථනයෙන්', del_phone_b: 'ඔබේ සැකසුම්, සුරැකි පැමිණිලි විස්තර සහ ගණන් කිරීම්.',
+        del_server: 'අපගේ සේවාදායකයෙන්', del_server_b: 'ඔබ පරීක්ෂා කළ පණිවිඩ, ප්‍රතිඵල සහ ඔබේ යෙදුම් වාර්තාව.',
+        del_filed: 'දැනටමත් යැවූ පැමිණිලි',
+        del_filed_b: 'අපගේ පිටපතෙන් ඔබේ නම සහ විස්තර ඉවත් කරමු. CERT, පොලිසිය හෝ බැංකුවකට දැනටමත් යැවූ පැමිණිල්ලක් අපට ආපසු ගත නොහැක.',
+        del_btn: 'මගේ දත්ත මකන්න', del_cancel: 'මගේ දත්ත තබාගන්න',
+        del_done: 'ඔබේ දත්ත මකා දැමුණි', del_restart: 'නැවත ආරම්භ කරන්න'
+      },
+      ta: {
+        continue: 'தொடரவும்', back: 'பின்செல்', skip: 'இப்போது வேண்டாம்', done: 'சரி',
+        step: 'படி {n} / 4',
+        priv_title: 'தொடங்கும் முன்',
+        priv_lead: 'புதிய SMS அல்லது WhatsApp செய்தி மோசடி போலத் தெரிந்தால் Suraksha-Pay உங்களை எச்சரிக்கும்.',
+        priv_1_t: 'எதைப் படிக்கிறது',
+        priv_1_b: 'நீங்கள் தேர்ந்தெடுக்கும் செயலிகளின் (Messages, WhatsApp போன்றவை) புதிய அறிவிப்புகள் மட்டும். உங்கள் பழைய உரையாடல்கள் அல்ல.',
+        priv_2_t: 'உங்கள் போனிலேயே இருப்பவை',
+        priv_2_b: 'சாதாரண செய்திகள் உங்கள் போனிலேயே சரிபார்க்கப்படும்; அவை வெளியே அனுப்பப்படாது. நாங்கள் எந்த நகலையும் வைத்திருப்பதில்லை.',
+        priv_3_t: 'இணையத்தில் சரிபார்க்கப்படுபவை',
+        priv_3_b: 'இணைப்பு, எண், பணம் அல்லது குறியீடு பற்றிய சொற்கள் உள்ள செய்திகள் மட்டும். OTP, PIN, அட்டை எண்கள் முதலில் நீக்கப்படும்.',
+        priv_never: 'Suraksha-Pay ஒருபோதும் உங்கள் OTP, PIN அல்லது வங்கிக் கடவுச்சொல்லைக் கேட்காது.',
+        priv_more: 'தனியுரிமைக் கொள்கையைப் படிக்கவும்',
+        acc_title: 'அறிவிப்பு அணுகலை இயக்கவும்',
+        acc_body: 'Android அமைப்புகள் திறக்கும். பட்டியலில் Suraksha-Pay ஐக் கண்டுபிடித்து இயக்கவும்.',
+        acc_step1: '“அமைப்புகளைத் திற” என்பதைத் தட்டவும்',
+        acc_step2: 'Suraksha-Pay ஐத் தட்டவும்',
+        acc_step3: '“அறிவிப்பு அணுகலை அனுமதி” என்பதை இயக்கவும்',
+        acc_warn: 'இந்தச் செயலி அறிவிப்புகளைப் படிக்கலாம் என்று Android எச்சரிக்கும். இது இயல்பானது: புதிய செய்திகளை Suraksha-Pay பார்ப்பது இப்படித்தான்.',
+        acc_btn: 'அமைப்புகளைத் திற',
+        apps_title: 'எந்தச் செயலிகளைக் கண்காணிக்க வேண்டும்?',
+        apps_sub: 'நீங்கள் இயக்கும் செயலிகளின் அறிவிப்புகளை மட்டுமே படிப்போம்.',
+        apps_note: 'இதை எப்போது வேண்டுமானாலும் அமைப்புகளில் மாற்றலாம்.',
+        bat_title: 'எச்சரிக்கைகள் தொடர்ந்து வேலை செய்யட்டும்',
+        bat_body: 'சில போன்கள் பேட்டரியைச் சேமிக்கப் பின்னணிச் செயலிகளை நிறுத்துகின்றன. அப்போது உங்களுக்கு எச்சரிக்கைகள் வராது.',
+        bat_btn: 'Suraksha-Pay இயங்க அனுமதி',
+        bat_note: 'இது மிகக் குறைந்த பேட்டரியையே பயன்படுத்தும்.',
+        home_on: 'மோசடிகளைக் கண்காணிக்கிறது',
+        home_off: 'எச்சரிக்கைகள் நிறுத்தப்பட்டுள்ளன',
+        home_off_sub: 'அறிவிப்பு அணுகல் நிறுத்தப்பட்டுள்ளது. எச்சரிக்கைகளைப் பெற மீண்டும் இயக்கவும்.',
+        home_paused_sub: 'நீங்கள் எச்சரிக்கைகளை இடைநிறுத்தியுள்ளீர்கள்.',
+        home_off_btn: 'மீண்டும் இயக்கு',
+        home_stayed: 'செய்திகள் உங்கள் போனிலேயே இருந்தன',
+        home_stayed_sub: 'இந்த வாரம். அவை எங்கும் அனுப்பப்படவில்லை.',
+        home_checked: 'சரிபார்க்கப்பட்டவை', home_warned: 'எச்சரிக்கைகள்',
+        home_check_btn: 'ஒரு செய்தியைச் சரிபார்க்கவும்',
+        home_check_sub: 'சந்தேகமான செய்தியை ஒட்டவும் அல்லது பகிரவும்',
+        home_recent: 'சமீபத்திய சரிபார்ப்புகள்',
+        home_reports: 'என் புகார்கள்',
+        home_settings: 'அமைப்புகள்',
+        notif_app: 'Suraksha-Pay · இப்போது',
+        notif_high_t: 'Messages இல் மோசடியாக இருக்கலாம்',
+        notif_high_b: 'கிளிக் செய்யவோ, பதில் அனுப்பவோ, பணம் செலுத்தவோ வேண்டாம். காரணத்தைப் பார்க்கத் தட்டவும்.',
+        notif_med_t: 'இந்த WhatsApp செய்தியில் கவனமாக இருங்கள்',
+        notif_med_b: 'இதில் ஒரு எச்சரிக்கை அறிகுறி உள்ளது. காரணத்தைப் பார்க்கத் தட்டவும்.',
+        paste_title: 'ஒரு செய்தியைச் சரிபார்க்கவும்',
+        paste_label: 'செய்தியை இங்கே ஒட்டவும்',
+        paste_ph: 'இங்கே அழுத்திப் பிடித்து Paste ஐத் தேர்ந்தெடுக்கவும்',
+        paste_btn: 'சரிபார்',
+        paste_share: 'எந்தச் செயலியிலிருந்தும் ஒரு செய்தியையோ திரைப்பிடிப்பையோ பகிரலாம்: Share ஐத் தட்டி, Suraksha-Pay ஐத் தேர்ந்தெடுக்கவும்.',
+        paste_note: 'சரிபார்க்கும் முன் OTP, PIN, அட்டை எண்கள் நீக்கப்படும்.',
+        chk_title: 'சரிபார்க்கிறது…', chk_sub: 'இதற்குச் சில வினாடிகள் ஆகும்.',
+        v_high: 'பெரும்பாலும் மோசடி', v_high_sub: 'பதில் அனுப்பவோ, கிளிக் செய்யவோ, பணம் செலுத்தவோ வேண்டாம்.',
+        v_med: 'கவனமாக இருங்கள்', v_med_sub: 'இந்தச் செய்தியில் ஒரு எச்சரிக்கை அறிகுறி உள்ளது.',
+        v_low: 'வெளிப்படையான மோசடி அறிகுறிகள் இல்லை', v_low_sub: 'இது உண்மையானது என்பதற்கு இது சான்று அல்ல.',
+        v_basic: 'அடிப்படைச் சரிபார்ப்பு (AI கிடைக்கவில்லை): இந்தப் பதில் எளிய முறைச் சோதனைகளை மட்டுமே பயன்படுத்துகிறது.',
+        v_msg: 'செய்தி', v_from: 'அனுப்பியவர்', pasted: 'ஒட்டப்பட்டது', unknown_number: 'தெரியாத எண்',
+        v_flags: 'நாங்கள் கண்ட எச்சரிக்கை அறிகுறிகள்',
+        v_todo: 'என்ன செய்ய வேண்டும்',
+        v_todo_1: 'செய்தியில் உள்ள இணைப்பைத் தட்டவோ, அதிலுள்ள எண்ணை அழைக்கவோ வேண்டாம்.',
+        v_todo_2: 'நிறுவனத்தின் அதிகாரப்பூர்வ இணையதளத்தில் அல்லது உங்கள் அட்டையின் பின்புறத்தில் உள்ள எண்ணில் தொடர்பு கொள்ளுங்கள்; செய்தியில் உள்ள எண் அல்லது இணைப்பில் அல்ல.',
+        v_rule: 'நினைவில் கொள்ளுங்கள்: எந்த வங்கியும், காவல்துறை அதிகாரியும், மத்திய வங்கியும் உங்கள் OTP, PIN அல்லது CVV ஐ ஒருபோதும் கேட்காது.',
+        v_acted: 'ஏற்கனவே ஏதாவது செய்துவிட்டீர்களா?',
+        v_clicked: 'இணைப்பைத் தட்டினேன்', v_shared: 'ஒரு குறியீட்டைக் கொடுத்தேன்', v_paid: 'பணம் செலுத்தினேன்',
+        v_report: 'இந்த மோசடியைப் புகாரளி',
+        v_removed: 'குறியீடு நீக்கப்பட்டது',
+        type_BNK: 'வகை: போலி வங்கிச் செய்தி அல்லது இணைப்பு (phishing)',
+        type_JOB: 'வகை: போலி வேலை அல்லது பணி வாய்ப்பு',
+        type_OTP: 'வகை: கணக்கு அபகரிப்பு (OTP அல்லது குறியீடு மோசடி)',
+        type_OK: 'வகை: சாதாரண செய்தி போலத் தெரிகிறது',
+        flag_lookalike: 'இணைப்பு அதிகாரப்பூர்வ இணையதளம் {official} போல நடிக்கிறது',
+        flag_urgency: 'உடனே செயல்படும்படி அழுத்தம் தருகிறது',
+        flag_easy_money: 'எளிய இணையப் பணிகளுக்கு எளிதான பணம் தருவதாகக் கூறுகிறது',
+        flag_meeting_code: '“கூட்டத்தில் சேர” ஒரு குறியீட்டைக் கேட்கிறது: WhatsApp கணக்குகள் அபகரிக்கப்படுவது இப்படித்தான்',
+        flag_credential: 'OTP, PIN, CVV அல்லது கடவுச்சொல்லைப் பகிரும்படி கேட்கிறது',
+        r_today: 'இன்று', r_yest: 'நேற்று',
+        em_title: 'இப்போதே செயல்படுங்கள்',
+        em_sub: 'நீங்கள் ஏற்கனவே பாதிக்கப்பட்டிருக்கலாம். இவற்றை வரிசையாகச் செய்யுங்கள்.',
+        em_s1: 'இப்போதே உங்கள் வங்கியை அழையுங்கள்',
+        em_s1_b: 'உங்கள் அட்டை அல்லது இணைய வங்கியைத் தடுத்து, ஒரு குறிப்பு எண் தரும்படி கேளுங்கள்.',
+        em_call: 'உங்கள் வங்கியை அழை',
+        em_call_note: 'Suraksha-Pay சரிபார்த்த பட்டியலில் உள்ள 24 மணி நேர எண்',
+        em_called: 'வங்கியை அழைத்துவிட்டேன்',
+        em_s2: 'பிறகு புகாரளியுங்கள்',
+        em_s2_b: 'இலங்கை CERT மற்றும் காவல்துறை CID க்கான புகாரை நாங்கள் தயாரிப்போம். எதுவும் அனுப்பப்படும் முன் நீங்கள் அதைச் சரிபார்ப்பீர்கள்.',
+        em_report: 'என் புகாரைத் தயார் செய்',
+        em_s3: 'உங்கள் கணக்குகளைப் பாதுகாக்கவும்',
+        em_s3_b: 'வங்கியின் அதிகாரப்பூர்வ செயலியில் உங்கள் இணைய வங்கிக் கடவுச்சொல்லை மாற்றுங்கள்.',
+        det_title: 'இந்தப் புகாருக்கான உங்கள் விவரங்கள்',
+        det_sub: 'புகார்கள் உங்கள் சொந்தப் பெயரில் செல்லும். இவை இந்தப் புகாருடன் மட்டும், நீங்கள் ஒப்புதல் அளித்த பிறகே அனுப்பப்படும்.',
+        det_name: 'முழுப் பெயர்', det_nic: 'தேசிய அடையாள அட்டை எண்', det_phone: 'தொலைபேசி எண்',
+        det_keep: 'அடுத்த முறைக்காக இந்தப் போனில் வைத்திரு',
+        det_btn: 'புகாரைத் தயார் செய்',
+        dr_title: 'உங்கள் புகாரைச் சரிபாருங்கள்',
+        dr_to: 'பெறுநர்: இலங்கை CERT',
+        dr_sub: 'நீங்கள் ஒப்புதல் அளிக்கும் வரை எதுவும் அனுப்பப்படாது. எந்தப் பகுதியையும் மாற்றலாம்.',
+        dr_lang: 'புகார் ஆங்கிலத்தில் எழுதப்பட்டுள்ளது.',
+        dr_edit: 'விவரங்களை மாற்று', dr_approve: 'ஒப்புதல் அளித்து அனுப்பு',
+        rep_title: 'என் புகார்கள்', rep_ref: 'குறிப்பு எண்',
+        rep_sent: 'அனுப்பப்பட்டது · பதிலுக்குக் காத்திருக்கிறது', rep_recv: 'CERT பெற்றுக்கொண்டது',
+        rep_note: 'உங்கள் குறிப்பு எண்களை எழுதி வையுங்கள். செயலியை மீண்டும் நிறுவினால் இந்தப் பட்டியல் காலியாகும்.',
+        set_title: 'அமைப்புகள்', set_watch: 'நாங்கள் கண்காணிக்கும் செயலிகள்',
+        set_pause: 'எச்சரிக்கைகளை இடைநிறுத்து', set_pause_sub: 'எப்போது வேண்டுமானாலும் மீண்டும் இயக்கலாம்',
+        set_stayed: 'இந்த வாரம் உங்கள் போனிலேயே இருந்த செய்திகள்',
+        set_lang: 'மொழி', set_data: 'என் தரவு', set_delete: 'என் தரவை நீக்கு',
+        del_title: 'உங்கள் தரவை நீக்கவா?',
+        del_phone: 'இந்தப் போனிலிருந்து', del_phone_b: 'உங்கள் அமைப்புகள், சேமித்த புகார் விவரங்கள், எண்ணிக்கைகள்.',
+        del_server: 'எங்கள் சர்வரிலிருந்து', del_server_b: 'நீங்கள் சரிபார்த்த செய்திகள், முடிவுகள், உங்கள் செயலிப் பதிவு.',
+        del_filed: 'ஏற்கனவே அனுப்பிய புகார்கள்',
+        del_filed_b: 'எங்கள் நகலிலிருந்து உங்கள் பெயரையும் விவரங்களையும் நீக்குவோம். CERT, காவல்துறை அல்லது வங்கிக்கு ஏற்கனவே அனுப்பிய புகாரை எங்களால் திரும்பப் பெற முடியாது.',
+        del_btn: 'என் தரவை நீக்கு', del_cancel: 'என் தரவை வைத்திரு',
+        del_done: 'உங்கள் தரவு நீக்கப்பட்டது', del_restart: 'மீண்டும் தொடங்கு'
+      }
+    };
+  }
+
+  scenario(key, t) {
+    const S = {
+      high: {
+        risk: 'high', app: 'Messages', from: 'LNK-BANK', time: '9:41',
+        parts: [{ s: 'Dear customer, your account is on hold. Verify within 2 hours or it will be closed: lankabank-secure.top/verify' }],
+        typeText: t.type_BNK,
+        flags: [
+          { text: t.flag_lookalike.replace('{official}', 'lankabank.lk'), quote: 'lankabank-secure.top' },
+          { text: t.flag_urgency, quote: 'Verify within 2 hours or it will be closed' }
+        ],
+        kind: 'suspected phishing SMS',
+        summary: 'an SMS from "LNK-BANK" saying my account was on hold and asking me to verify at lankabank-secure.top/verify within 2 hours. The link imitates the official site lankabank.lk.'
+      },
+      medium: {
+        risk: 'medium', app: 'WhatsApp', from: t.unknown_number, time: t.r_yest,
+        parts: [{ s: 'Part-time job from home! Earn Rs 5,000 a day by liking YouTube videos. Message our HR team on Telegram to start today.' }],
+        typeText: t.type_JOB,
+        flags: [{ text: t.flag_easy_money, quote: 'Earn Rs 5,000 a day by liking YouTube videos' }],
+        kind: 'suspected fake job offer on WhatsApp',
+        summary: 'a WhatsApp message from an unknown number offering Rs 5,000 a day for liking YouTube videos.'
+      },
+      low: {
+        risk: 'low', app: 'Messages', from: 'LankaBank', time: t.r_yest,
+        parts: [{ s: 'Rs 2,500.00 debited from A/C ****1234 at CITY SUPER on 26/11. Not you? Call the number on the back of your card.' }],
+        typeText: t.type_OK, flags: [], kind: '', summary: ''
+      },
+      paste: {
+        risk: 'high', app: t.pasted, from: '', time: '9:44',
+        parts: [
+          { s: 'Hi, I added you to our family meeting on Zoom. Please send me the 6-digit code you just got: ' },
+          { s: t.v_removed, red: true }
+        ],
+        typeText: t.type_OTP,
+        flags: [
+          { text: t.flag_meeting_code, quote: 'Please send me the 6-digit code you just got' },
+          { text: t.flag_credential, quote: '6-digit code' }
+        ],
+        kind: 'WhatsApp account takeover attempt (request for a code)',
+        summary: 'a WhatsApp message saying I was added to a "family meeting on Zoom" and asking me to send the 6-digit code I had just received.'
+      }
+    };
+    return S[key] || S.high;
+  }
+
+  sw(on, toggle) {
+    return {
+      checked: on ? 'true' : 'false', track: on ? '#0B4F9C' : '#98A2B3',
+      knob: on ? 'translateX(20px)' : 'translateX(0px)', toggle: toggle
+    };
+  }
+
+  renderVals() {
+    const st = this.state;
+    const lang = st.lang || this.props.startLang || 'en';
+    const D = this.dict();
+    const t = Object.assign({}, D.en, D[lang] || {});
+    const sc = st.screen;
+
+    const names = ['lang', 'privacy', 'access', 'apps', 'battery', 'home', 'paste', 'checking', 'verdict',
+      'emergency', 'details', 'draft', 'reports', 'settings', 'delete', 'deleted'];
+    const s = {};
+    names.forEach((k) => { s[k] = sc === k; });
+
+    const go = {};
+    names.forEach((k) => { go[k] = () => this.nav(k); });
+    go.check = () => this.check();
+    go.reportFromVerdict = () => this.nav('details', { reportFrom: 'verdict' });
+    go.reportFromEmergency = () => this.nav('details', { reportFrom: 'emergency' });
+    go.approve = () => this.nav('reports', { filed: true });
+
+    const steps = { privacy: 1, access: 2, apps: 3, battery: 4 };
+    const back = { privacy: 'lang', access: 'privacy', apps: 'access', battery: 'apps', paste: 'home',
+      verdict: 'home', emergency: 'verdict', details: st.reportFrom, draft: 'details', reports: 'home',
+      settings: 'home', delete: 'settings' };
+    const titles = { settings: t.set_title };
+    const bar = {
+      show: ['lang', 'checking', 'deleted'].indexOf(sc) < 0,
+      home: sc === 'home', notHome: sc !== 'home',
+      hasBack: !!back[sc], back: () => this.nav(back[sc]),
+      title: steps[sc] ? t.step.replace('{n}', String(steps[sc])) : (titles[sc] || '')
+    };
+
+    const A = [['sms', 'Messages (SMS)', 'Messages'], ['wa', 'WhatsApp', 'WhatsApp'],
+      ['wab', 'WhatsApp Business', 'WhatsApp Business'], ['viber', 'Viber', 'Viber']];
+    const apps = A.map((a) => Object.assign({ label: a[1] }, this.sw(st.apps[a[0]], () => {
+      const next = Object.assign({}, this.state.apps);
+      next[a[0]] = !next[a[0]];
+      this.setState({ apps: next });
+    })));
+
+    const L = [['si', 'සිංහල', 'Sinhala'], ['ta', 'தமிழ்', 'Tamil'], ['en', 'English', '']];
+    const langs = L.map((l) => ({ native: l[1], latin: l[2], pick: () => this.nav('privacy', { lang: l[0] }) }));
+    const langBtns = L.map((l) => ({
+      native: l[1], pressed: lang === l[0] ? 'true' : 'false',
+      cls: lang === l[0] ? 'pbtn pbtn-on' : 'pbtn', pick: () => this.setState({ lang: l[0] })
+    }));
+
+    const R = {
+      high: { bg: '#B42318', fg: '#FFFFFF', pillBg: '#FEE4E2', pillFg: '#912018', title: t.v_high, sub: t.v_high_sub },
+      medium: { bg: '#FEF0C7', fg: '#7A2E0E', pillBg: '#FEF0C7', pillFg: '#7A2E0E', title: t.v_med, sub: t.v_med_sub },
+      low: { bg: '#EAECF0', fg: '#344054', pillBg: '#EAECF0', pillFg: '#344054', title: t.v_low, sub: t.v_low_sub }
+    };
+    const sd = this.scenario(st.scen, t);
+    const v = Object.assign({}, sd, R[sd.risk], {
+      parts: sd.parts.map((p) => ({ s: p.s, red: !!p.red, plain: !p.red })),
+      showFrom: !!sd.from, hasFlags: sd.flags.length > 0,
+      isHigh: sd.risk === 'high', notLow: sd.risk !== 'low', verifyNum: sd.risk === 'low' ? '1' : '2'
+    });
+
+    const recentKeys = (st.seenHigh ? ['high'] : []).concat(['medium', 'low']);
+    const recent = recentKeys.map((k) => {
+      const d = this.scenario(k, t);
+      return {
+        title: R[d.risk].title, pillBg: R[d.risk].pillBg, pillFg: R[d.risk].pillFg,
+        sub: d.app + ' · ' + (k === 'high' ? t.r_today : d.time),
+        open: () => this.nav('verdict', { scen: k })
+      };
+    });
+
+    const watching = !st.accessOff && !st.paused;
+    const home = {
+      watching: watching, off: !watching,
+      offSub: st.paused && !st.accessOff ? t.home_paused_sub : t.home_off_sub,
+      turnOn: () => this.setState({ accessOff: false, paused: false }),
+      appNames: A.filter((a) => st.apps[a[0]]).map((a) => a[2]).join(', '),
+      checked: st.seenHigh ? 4 : 3, warned: st.seenHigh ? 2 : 1
+    };
+
+    const notifOn = !!st.notif && sc === 'home';
+    const nh = st.notif === 'high';
+    const notif = {
+      title: nh ? t.notif_high_t : t.notif_med_t, body: nh ? t.notif_high_b : t.notif_med_b,
+      iconBg: nh ? '#B42318' : '#FEF0C7', iconFg: nh ? '#FFFFFF' : '#93370D',
+      open: () => this.nav('verdict', { scen: st.notif, seenHigh: st.seenHigh || nh })
+    };
+
+    const act = {};
+    ['clicked', 'shared', 'paid'].forEach((k) => { act[k] = () => this.nav('emergency', { acted: k }); });
+
+    const actedText = { clicked: 'clicked the link', shared: 'shared a code', paid: 'paid money' }[st.acted];
+    const draftSd = this.scenario(st.scen === 'low' ? 'high' : st.scen, D.en);
+    const draftBody = 'Incident report: ' + draftSd.kind + '\n\n' +
+      'On 27 Nov 2026 at ' + (st.scen === 'paste' ? '9:44' : '9:41') + ' I received ' + draftSd.summary +
+      (st.reportFrom === 'emergency' && actedText
+        ? '\n\nBefore I knew it was a scam, I ' + actedText + '.' + (st.called ? ' I have called my bank.' : '')
+        : '') +
+      '\n\nName: ' + (st.name || '[Your name]') +
+      '\nNIC: ' + (st.nic || '[Your NIC number]') +
+      '\nPhone: ' + (st.phone || '[Your phone number]') +
+      '\n\nSuraksha-Pay case: SP-2026-000123';
+
+    const reports = (st.filed ? [{ ref: 'SP-2026-000123', to: 'Sri Lanka CERT', date: t.r_today, status: t.rep_sent, pillBg: '#E8F0FB', pillFg: '#0B4F9C' }] : [])
+      .concat([{ ref: 'SP-2026-000098', to: 'Sri Lanka CERT', date: '12 Nov', status: t.rep_recv, pillBg: '#ECFDF3', pillFg: '#085D3A' }]);
+
+    const J = [['Language', 'lang'], ['Privacy', 'privacy'], ['Notification access', 'access'], ['Choose apps', 'apps'],
+      ['Battery', 'battery'], ['Home', 'home'], ['Paste check', 'paste'], ['Verdict', 'verdict'],
+      ['Emergency', 'emergency'], ['Complaint details', 'details'], ['Complaint draft', 'draft'],
+      ['My reports', 'reports'], ['Settings', 'settings'], ['Delete my data', 'delete']];
+    const jumps = J.map((j) => ({ label: j[0], cls: sc === j[1] ? 'pbtn pbtn-on' : 'pbtn', go: () => this.nav(j[1]) }));
+
+    const sim = {
+      high: () => this.setState({ screen: 'home', notif: 'high', scen: 'high' }),
+      medium: () => this.setState({ screen: 'home', notif: 'medium', scen: 'medium' }),
+      basic: () => this.setState({ basic: !st.basic }),
+      off: () => this.setState({ accessOff: !st.accessOff, screen: 'home', notif: null }),
+      basicCls: st.basic ? 'pbtn pbtn-on' : 'pbtn', basicPressed: st.basic ? 'true' : 'false',
+      offCls: st.accessOff ? 'pbtn pbtn-on' : 'pbtn', offPressed: st.accessOff ? 'true' : 'false'
+    };
+
+    return {
+      t: t, lang: lang, s: s, go: go, bar: bar, apps: apps, langs: langs, langBtns: langBtns,
+      v: v, basic: st.basic, recent: recent, home: home, notifOn: notifOn, notif: notif, act: act,
+      called: this.sw(st.called, () => this.setState({ called: !this.state.called })),
+      keep: this.sw(st.keep, () => this.setState({ keep: !this.state.keep })),
+      pause: this.sw(st.paused, () => this.setState({ paused: !this.state.paused })),
+      name: st.name, nic: st.nic, phone: st.phone,
+      onName: (e) => this.setState({ name: e.target.value }),
+      onNic: (e) => this.setState({ nic: e.target.value }),
+      onPhone: (e) => this.setState({ phone: e.target.value }),
+      pasteText: st.pasteText, onPaste: (e) => this.setState({ pasteText: e.target.value }),
+      draftBody: draftBody, reports: reports, jumps: jumps, sim: sim,
+      restart: () => { clearTimeout(this.timer); this.setState(this.initial()); }
+    };
+  }
+}
+</script>
+</body>
+</html>
