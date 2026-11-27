@@ -2,17 +2,19 @@
 
 AI-powered bank & WhatsApp scam responder for Sri Lanka
 
-Nov 26, 2026 · @Sabiq
+Nov 26, 2026 · @Sabiq · revised Nov 27, 2026: mobile app with automatic alerts
 
 ## Executive summary
 
-Suraksha-Pay is a WhatsApp and Telegram assistant that tells a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, whether a message is a scam and exactly what to do next. People forward the suspicious text, screenshot or voice note to the bot. An AI pipeline pulls out the text, links, phone numbers and account numbers. It then classifies the scam type and returns a risk level (Low / Medium / High / Critical) with step-by-step guidance.
+Suraksha-Pay is a mobile app that warns a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, when an SMS or WhatsApp message they just received is a scam, and tells them exactly what to do next. They don't have to forward anything. On Android the app reads each new SMS and WhatsApp notification. A filter on the phone sets aside ordinary messages, and those never leave the device. Suspicious ones are redacted on the phone, then checked by Gemini. If a message is a scam, the app shows its own alert ("⚠️ This looks like a scam. Don't click the link.") before the person acts on it.
 
-If the person has already shared an OTP, card details or sent money, the bot switches to an emergency flow. It tells them to call their bank's 24-hour hotline to block the card or account, then report to Sri Lanka CERT, the Police CID and, where relevant, CBSL. It also writes a ready-to-send incident summary for them.
+An AI pipeline pulls out the text, links, phone numbers and account numbers. It then classifies the scam type and returns a risk level (Low / Medium / High / Critical) with step-by-step guidance. People can also paste or share a message into the app, which is the main path on iPhone, where apps cannot read WhatsApp. The existing Telegram bot stays as a second channel for screenshots and voice notes, and for people who don't install the app.
+
+If the person has already shared an OTP, card details or sent money, the app switches to an emergency flow. It tells them to call their bank's 24-hour hotline to block the card or account, then report to Sri Lanka CERT, the Police CID and, where relevant, CBSL. It also writes a ready-to-send incident summary for them, and the person can follow each complaint's status in the app.
 
 Every report also becomes a structured case in an officer dashboard. Authorised staff at a bank's fraud desk, CERT or the police can triage cases, read AI summaries, follow referrals and spot campaigns early, such as one phishing domain hitting 200 people in a day.
 
-**Why it wins:** it meets people on the app they already use, in their own language, at the moment of doubt. The scam data that is scattered today becomes intelligence that authorities can act on.
+**Why it wins:** it warns people before they click, without them having to suspect anything first, in their own language. Ordinary messages never leave the phone. The scam data that is scattered today becomes intelligence that authorities can act on.
 
 ## Fit with DevFest AI Kasthiram
 
@@ -22,9 +24,9 @@ Suraksha-Pay is built for [DevFest AI Kasthiram](https://hack.devfest.lk/), the 
 | --- | --- |
 | At least one Google AI product at the core (Gemini API, AI Studio, Vertex AI, Gemma, ADK) | Gemini API classifies every message, reads screenshots and voice notes, and drafts the reply in Sinhala, Tamil or English |
 | Team of 2 to 4, locked Dec 5, 2026 | Four roles, set out in the implementation roadmap |
-| Submission template, demo video and code by Dec 10, 2026, 11:59 PM | Demo video of the three scenarios plus the dashboard; public repo; template filled from this document |
+| Submission template, demo video and code by Dec 10, 2026, 11:59 PM | Demo video of the three scenarios (a scam SMS and a WhatsApp message arriving on a real Android phone, plus a voice note to the Telegram bot) and the dashboard; public repo; template filled from this document |
 | List every AI tool used and how it helped | Gemini API and Google AI Studio, plus any coding assistant the team uses (including Claude, used to research this document) |
-| No Google Cloud hosting needed; a demo video is enough | Prototype on the Google AI Studio free tier; Telegram bot runs locally or on Cloud Run |
+| No Google Cloud hosting needed; a demo video is enough | Prototype on the Google AI Studio free tier; backend runs locally or on Cloud Run; the Android app is installed from an APK |
 | 8 to 10 finalists, announced 21 Dec, present on Jan 3, 2027 at Monarch Imperial | The four-minute demo script below |
 
 Open question: the four tracks went live on 21 Nov but were not on the public page when checked. Pick the track closest to fintech safety or social good once confirmed in the participant dashboard.
@@ -51,18 +53,21 @@ Online scam complaints to Sri Lanka Police doubled in one year, from 1,528 in 20
 
 **The gaps Suraksha-Pay fills**
 
-1. **Speed.** Money moved through OTP fraud is often gone within hours. Victims lose that window looking up whom to call.
-2. **Language.** Warnings come out mostly as English press releases, while many targets read Sinhala or Tamil first.
-3. **Fragmented reporting.** CERT, the CID, CBSL and each bank collect separate reports. Nobody sees a campaign forming across all of them.
-4. **Shame and uncertainty.** Victims under-report because they don't know whether what happened "counts".
+1. **Timing.** Most people only ask "is this a scam?" after they have clicked. A warning has to arrive with the message, not after the victim thinks to check.
+2. **Speed.** Money moved through OTP fraud is often gone within hours. Victims lose that window looking up whom to call.
+3. **Language.** Warnings come out mostly as English press releases, while many targets read Sinhala or Tamil first.
+4. **Fragmented reporting.** CERT, the CID, CBSL and each bank collect separate reports. Nobody sees a campaign forming across all of them.
+5. **Shame and uncertainty.** Victims under-report because they don't know whether what happened "counts".
 
 ## Objectives and success metrics
 
-The MVP succeeds if a judge can forward a real Sri Lankan scam in any of the three languages and get a correct, actionable verdict in under 10 seconds.
+The MVP succeeds if a judge sends a real Sri Lankan scam by SMS or WhatsApp to an Android phone running the app, in any of the three languages, and a correct, actionable alert appears in under 10 seconds without the phone's owner doing anything.
 
 | Objective | Metric | Hackathon target | Pilot target |
 | --- | --- | --- | --- |
-| Fast verdict | Median time from message to verdict | < 10 s for text, < 20 s for image or voice | < 8 s / < 15 s |
+| Fast verdict | Median time from message to verdict (app: notification received → alert shown) | < 10 s for text, < 20 s for image or voice | < 8 s / < 15 s |
+| Nothing missed on the phone | Share of scam messages in the test set that the on-device filter passes on to the AI check | ≥ 98% | ≥ 99% |
+| Private by default | Share of genuine messages in the test set that the on-device filter keeps on the phone | ≥ 70% | ≥ 85% |
 | Accurate detection | Recall on scam class (test set) | ≥ 90% on 100 curated samples | ≥ 95% on 1,000+ labelled samples |
 | Low false alarms | False-positive rate on genuine bank SMS | ≤ 10% | ≤ 3% |
 | Multilingual | Languages fully supported end to end | Sinhala, Tamil, English (incl. Singlish / Tanglish) | Same, with human-reviewed copy |
@@ -73,17 +78,34 @@ The MVP succeeds if a judge can forward a real Sri Lankan scam in any of the thr
 
 | Persona | Context | Main need from Suraksha-Pay |
 | --- | --- | --- |
-| **Kamala, 58, retired teacher, Kurunegala** | Sinhala-first, uses WhatsApp daily, gets "bank" and "lottery" messages | Voice-note in Sinhala and a plain yes/no answer she trusts |
-| **Ravi, 34, three-wheeler driver, Jaffna** | Tamil-first, Android phone, looking for overseas jobs | Checks job-offer screenshots and APK links before installing |
-| **Nethmi, 24, university student, Colombo** | English/Singlish, online shopping and part-time "task" job offers | Quick link and number check; how to recover a hijacked WhatsApp |
+| **Kamala, 58, retired teacher, Kurunegala** | Sinhala-first, Android phone, uses WhatsApp daily, gets "bank" and "lottery" messages; would not think to check a message | An automatic warning in Sinhala, a plain yes/no answer she trusts, no setup after the first day |
+| **Ravi, 34, three-wheeler driver, Jaffna** | Tamil-first, Android phone, looking for overseas jobs | A warning when a job offer or APK link arrives; shares job-offer screenshots into the app before installing |
+| **Nethmi, 24, university student, Colombo** | English/Singlish, iPhone, online shopping and part-time "task" job offers | Quick paste-in link and number check; how to recover a hijacked WhatsApp; track her complaint |
 | **Already-victim** (any of the above) | Has shared an OTP or sent money in the last few hours | Calm, ordered steps: call the bank first, then report, with a pre-written summary |
 | **Officer** (bank fraud desk, CERT analyst, CID cyber unit) | Handles many complaints with incomplete details | Structured cases, evidence attached, deduplicated campaigns, referral status |
 
 ## Scope and features
 
-The MVP builds the citizen bot end to end and a thin officer dashboard. Everything marked *Pilot* is designed for but not built during the hackathon.
+The MVP builds the Android app end to end, keeps the Telegram bot built in spec 001, and adds a thin officer dashboard. Everything marked *Pilot* is designed for but not built during the hackathon.
 
-**Citizen assistant (WhatsApp + Telegram)**
+**Citizen mobile app (React Native; Android first)**
+
+| Feature | What it does | Phase |
+| --- | --- | --- |
+| Automatic SMS + WhatsApp watch (Android) | With the user's permission ("Notification access"), reads each new notification from the SMS and WhatsApp apps the user turned on | MVP |
+| On-device filter | Rules on the phone decide whether a message needs checking (link, phone number, account number, money, OTP or "code" words, APK, urgency). Messages that need no check never leave the phone | MVP |
+| Redact on the phone | Masks OTPs, PINs, passwords and full card or NIC numbers before anything is sent | MVP |
+| Scam alert | High: a heads-up notification "⚠️ Likely scam. Don't click, reply or pay." Medium: a quiet notification. Low: no alert | MVP |
+| Verdict screen | Risk, scam type, the 2–3 red flags with the quoted evidence, and what to do, in Sinhala, Tamil or English | MVP |
+| "I clicked / I shared the code / I paid" buttons | Turns a High verdict into Critical and opens the emergency flow (bank first) | MVP |
+| Paste or share a message | Paste text, or use Android's / iPhone's share sheet to send a message or screenshot to the app. The main path on iPhone | MVP |
+| Report and track complaints | User consents, the filing agent drafts the complaint, the user approves it, and the app shows each complaint's reference number and status | MVP (status list) / Pilot (follow-up nudges) |
+| Offline basic check | No connection or Gemini down: the phone's rules give a verdict labelled "Basic check (AI unavailable)" | MVP |
+| Watch settings | Choose which apps to watch, pause watching, see how many messages stayed on the phone | MVP |
+| iPhone SMS filter | iOS Message Filter extension: SMS from unknown senders that look like scams go to the Junk folder (iOS allows no custom alert) | Pilot |
+| On-device classifier | A small model trained on our labelled set, added after the rules, to keep more genuine messages on the phone | Pilot |
+
+**Chat bot (Telegram, built in spec 001)**
 
 | Feature | What it does | Phase |
 | --- | --- | --- |
@@ -97,8 +119,11 @@ The MVP builds the citizen bot end to end and a thin officer dashboard. Everythi
 | Report to authorities | User consents; the case goes to the dashboard with a reference number, and the filing agent drafts the complaint to CERT, the CID or Tell IGP for the user to approve and submit | MVP (CERT form, CID email) / Pilot (Tell IGP, CBSL) |
 | Complaint follow-up | Tracks each filing's reference number, nudges after 3–5 days, drafts the CBSL escalation if the bank has not resolved it | Pilot |
 | WhatsApp hijack recovery guide | Step-by-step re-registration and two-step verification set-up | MVP |
-| Scam alerts broadcast | Opt-in weekly "top scams this week" in three languages | Pilot |
-| Follow-up nudges | "Did you reach your bank?" check-in after 30 min in emergency cases | Pilot |
+| Scam alerts broadcast | Opt-in weekly "top scams this week" in three languages (app and bot) | Pilot |
+| Follow-up nudges | "Did you reach your bank?" check-in after 30 min in emergency cases (app and bot) | Pilot |
+| WhatsApp bot | The same bot on the WhatsApp Cloud API through a partner | Pilot |
+
+The app and the bot share one backend pipeline, one set of reply templates and one directory, so a message gets the same verdict whichever way it arrives.
 
 **Officer dashboard (web)**
 
@@ -113,13 +138,27 @@ The MVP builds the citizen bot end to end and a thin officer dashboard. Everythi
 | Role-based access + audit log | Bank officers see only their bank's cases; every view is logged | MVP (roles) / Pilot (full audit) |
 | Indicator export | CSV / STIX export of bad URLs and numbers for banks and telcos | Pilot |
 
-**Out of scope:** recovering money, contacting scammers, investigating on the user's behalf, and reading any chat other than what the user forwards.
+**Out of scope:** recovering money, contacting scammers, investigating on the user's behalf, blocking or deleting messages, reading chat history or messages the user has already opened, reading notifications from apps the user did not turn on, and sending a message off the phone when the on-device filter found nothing to check.
 
 ## User flows
 
+**Automatic alert (Android app)**
+
+1. **First run.** The app explains, in the user's language, what it reads and what never leaves the phone, then asks the user to turn on Notification access and pick which apps to watch (SMS and WhatsApp by default). It also asks to be excluded from battery optimisation, so the phone does not stop it.
+2. **A message arrives.** The SMS or WhatsApp app shows its notification. Suraksha-Pay receives a copy of the notification's text and sender.
+3. **On-device filter.** Rules on the phone look for a link, phone number, account or card number, amount, OTP or "code" words, an `.apk`, or urgency and authority words, in Sinhala, Tamil, English and Singlish. Nothing found: the message is dropped and only a counter goes up. Nothing is stored or sent.
+4. **Redact and send.** Something found: the phone masks OTPs, PINs, passwords and full card or NIC numbers, then sends the redacted text, the source app and the rule hits to the backend.
+5. **Verdict.** The backend runs the same pipeline as the bot and returns a verdict. High posts an alert at once; Medium posts a quiet notification; Low posts nothing.
+6. **Alert tapped.** The verdict screen shows why, what to do, and three buttons: "I clicked the link", "I shared the code", "I paid". Any of them makes the verdict Critical and opens the emergency flow: call your bank first (tap to call), then report.
+7. **Report.** On consent, the filing agent drafts the complaint; the user reads and approves the final text in the app; the complaint then appears under "My reports" with its reference number and status.
+
+If the phone is offline or Gemini fails, step 5 uses the phone's rule hits alone and the alert says "Basic check (AI unavailable)".
+
+**Manual check (iPhone, Android and Telegram)**
+
 &#91;embedded content: citizen flow · 9 steps, 1 decision\]
 
-Every message gets a verdict in the user's language. Low and Medium end with advice, and High offers a report. Anyone who says they clicked, shared or paid goes to Critical, where the bank call always comes before CERT and the CID. Once the user consents to a report, the filing agent drafts the complaint and the user approves and submits it.
+The user pastes or shares a message into the app, or forwards it to the Telegram bot. Every message gets a verdict in the user's language. Low and Medium end with advice, and High offers a report. Anyone who says they clicked, shared or paid goes to Critical, where the bank call always comes before CERT and the CID. Once the user consents to a report, the filing agent drafts the complaint and the user approves and submits it.
 
 &#91;embedded content: officer case flow · 4 states, 4 referral targets\]
 
@@ -127,22 +166,61 @@ A filed report lands in the inbox as New with its AI summary. Cases that share a
 
 ## System architecture and tech stack
 
-The prototype is one API service plus two background workers: the AI pipeline and the filing agent. Gemini reads and judges each message. Rules, the indicator database and the hotline directory stay in our own code, so safety-critical advice never depends on the model alone.
+The prototype is a React Native app, one API service and two background workers: the AI pipeline and the filing agent. The app filters and redacts on the phone; Gemini reads and judges each message that needs checking. Rules, the indicator database and the hotline directory stay in our own code, so safety-critical advice never depends on the model alone.
 
-&#91;embedded content: system architecture · channels, API, 6-step pipeline, data, dashboard, filing agent\]
+![System architecture](architecture.png)
 
-Replies go back through the channel the message came in on. Step 4 is where Gemini does the core work the competition requires: one multimodal call that reads, transcribes and classifies. Gemini also routes each chat message and fills the reply templates. The filing agent also uses Gemini, to draft complaints and fill authority web forms, and it never submits without the user's approval.
+The diagram's source is `docs/architecture.svg`; edit that file and export the PNG again.
+
+Replies go back through the channel the message came in on: an app alert, or a Telegram message. Step 4 is where Gemini does the core work the competition requires: one multimodal call that reads, transcribes and classifies. Gemini also routes each Telegram chat message and fills the reply templates. The filing agent also uses Gemini, to draft complaints and fill authority web forms, and it never submits without the user's approval.
 
 | Layer | Hackathon choice | Why |
 | --- | --- | --- |
 | Core AI (the required Google AI product) | Gemini API via Google AI Studio, free tier; Flash by default, Pro for ambiguous cases | Reads text, screenshots and voice notes in one call; structured JSON output |
 | Fallback OCR and speech | Google Cloud Vision, Google Cloud Speech-to-Text | Used only if Gemini scores lower on our Sinhala and Tamil tests |
-| Chat channels | Telegram Bot API for the demo; WhatsApp Cloud API through a partner for the pilot | Telegram has no AI-bot restriction; WhatsApp is where users are |
-| Backend | Python FastAPI plus a background worker (for example a Redis queue) | Quick to build; webhooks answer fast while analysis runs |
+| Mobile app | React Native with Expo (development build, not Expo Go), TypeScript strict; Android first | One TypeScript codebase for Android and iPhone; shares types and lint set-up with the dashboard |
+| Reading notifications (Android) | A small local Expo module in Kotlin wrapping `NotificationListenerService` (about 100 lines), which passes each notification to JavaScript | The existing React Native libraries are out of date (see below); our own module keeps the native code small and under our control |
+| On-device filter | TypeScript rules on the phone, using the same patterns as `pipeline/rules.py`, exported to a JSON file at build time; redaction runs on the phone too | No library detects scams in Sinhala or Tamil (see below); shared patterns mean the phone and the server never disagree |
+| App alerts | Local notifications posted by the app itself; Firebase Cloud Messaging only if a verdict takes too long to return in the same request | A local notification needs no push server for the demo |
+| iPhone (pilot) | Paste and share-sheet checks in the same app; iOS Message Filter extension for SMS | iOS lets no app read WhatsApp or show its own alert for an SMS |
+| Chat channels | Telegram Bot API (built); WhatsApp Cloud API through a partner for the pilot | Second channel for voice notes, screenshots and people without the app |
+| Backend | Python FastAPI plus a background worker (Redis queue, arq) | Quick to build; webhooks answer fast while analysis runs |
 | Complaint filing agent | Gemini drafts the complaint; Gemini Computer Use model or Playwright fills web forms; email via the user's mail app or SMTP with the user in CC | No agency offers an API; the user approves and submits every filing |
 | Database | PostgreSQL (Cloud SQL or Supabase) | Relational cases and referrals; jsonb for red flags |
 | Dashboard | React with Firebase Authentication and Hosting | Role-based sign-in for officers with little set-up |
-| Hosting | Cloud Run, or a local run recorded for the demo video | The rules do not require Google Cloud hosting |
+| Hosting | Cloud Run, or a local run recorded for the demo video; the app is installed from an APK | The rules do not require Google Cloud hosting |
+
+### How the app sees messages
+
+| Source | Android | iPhone |
+| --- | --- | --- |
+| SMS | Automatic: the SMS app's notification, read through Notification access | Paste or share into the app. Pilot: Message Filter extension sorts scam SMS from unknown senders into Junk |
+| WhatsApp | Automatic: WhatsApp's notification, read through Notification access | Paste or share into the app, or forward to the Telegram bot. No iPhone app can read WhatsApp |
+| Screenshot, voice note | Share into the app, or send to the Telegram bot | Same |
+
+Reading notifications instead of the SMS inbox means the app needs no `READ_SMS` permission, which Google Play reserves for default SMS apps and a short list of exceptions. One listener covers SMS and WhatsApp.
+
+Known limits on Android, to state openly in the demo and the submission:
+
+- The app sees only what a notification shows. Muted chats, a chat that is already open, and images or voice notes ("📷 Photo") give no usable text. When WhatsApp groups several messages, the app reads the separate messages from the notification's `MessagingStyle` data; if a phone hides them, the text may be only "3 new messages".
+- The alert comes a second or two after the message arrives. It warns before the user taps a link; it does not block the message.
+- Some phone makers (Xiaomi, Oppo, Vivo, Samsung) stop background apps to save battery. First run asks to exclude the app, and the app's home screen shows a warning when Notification access has been turned off.
+
+**React Native libraries checked (27 Nov 2026).** `react-native-android-notification-listener` reads notifications in a headless JavaScript task, but its README only lists support for React Native 0.67 and older. `@maniac-tech/react-native-expo-read-sms` reads incoming SMS, but its latest release is an alpha tested on Expo SDK 44–50, and it needs the restricted SMS permissions. Neither is a safe base, so the app uses its own small Kotlin module. Expo modules make this a supported, documented path.
+
+### On-device filter
+
+The filter's only job is to decide **"needs a check"** or **"no check needed"**. It never tells the user a message is safe, and it never lowers a risk. It is tuned so that scams are almost never dropped: a missed scam gets no check at all, while a genuine message that is passed on only costs one Gemini call.
+
+What we looked for (27 Nov 2026), and what we chose:
+
+| Option | Languages | Verdict |
+| --- | --- | --- |
+| Ready-made SMS spam models (TFLite demos trained on the English "SMS Spam Collection") | English only | Spam ≠ scam, no Sinhala or Tamil. Not used |
+| Public Sinhala / Tamil scam datasets | Tamil spam set on IEEE DataPort (access-restricted); no public Sinhala set found | Nothing ready to use; we build our own from `eval/` |
+| Gemini Nano on the phone (ML Kit Prompt API) | Multilingual | Runs only on recent flagship phones, not on most phones used in Sri Lanka. Pilot option, not MVP |
+| Our own rules on the phone (chosen for MVP) | si / ta / en / Singlish via our keyword lists | Deterministic, explainable, tested, and the same patterns as the server |
+| Our own small classifier (pilot) | Trained on our labelled set; character n-grams handle Sinhala, Tamil and mixed script | Added after the rules to keep more genuine messages on the phone. It may keep back a message with only soft signals (for example, just a link) that it is confident is genuine, but never one with a hard rule hit (OTP or "code" request, APK, look-alike bank domain) |
 
 ## AI design
 
@@ -165,7 +243,7 @@ The classifier combines deterministic rules with LLM reasoning. Rules catch the 
 | FAM | Friend-in-need | Hijacked contact asks for urgent money |
 | OK | Not a scam / genuine | Real bank SMS alert, genuine OTP *you* requested |
 
-**Risk levels and what the bot says**
+**Risk levels and what the app and bot say**
 
 | Level | Rule of thumb | Bot response |
 | --- | --- | --- |
@@ -178,6 +256,7 @@ The classifier combines deterministic rules with LLM reasoning. Rules catch the 
 
 One multimodal Gemini call reads the input, transcribes it, detects the language, extracts indicators and classifies the message. Deterministic code runs before and after it, which keeps latency low and safety-critical decisions auditable.
 
+0. **On the phone (app only).** The on-device filter decides whether the message needs a check, and redaction masks secrets before the message leaves the phone. The server still runs step 1, in case the phone missed something.
 1. **Receive and redact.** Mask any OTP, PIN, password or full card number the user sent (keep the last 4 digits) before storing it or sending it to Gemini.
 2. **Pre-extract with regex.** URLs, domains, LK phone numbers (`+94 7x`), account and card numbers, amounts in LKR and `.apk` file names. Pattern rules flag the most dangerous scripts (a "meeting code" request, a "CID / CBSL officer" demanding payment, an APK file). These give a useful basic verdict even when Gemini is down.
 3. **Enrich.** Domain age (WHOIS / RDAP), look-alike check against an allow-list of official bank domains (edit distance + homoglyphs), Google Safe Browsing / VirusTotal for URLs, and whether the internal DB has already seen this number, account or URL. An indicator with 5 or more earlier reports is marked High at once, without a Pro call.
@@ -198,7 +277,7 @@ One multimodal Gemini call reads the input, transcribes it, detects the language
 ```
 
 5. **Check and override in code.** Reject values outside the allowed lists. Drop any red flag whose evidence quote is not in the transcript. Rules can raise the risk but never lower it. Set Critical when the risk is High and `user_acted` is true. Generate the reference number on the server. Missing facts stay empty and are never filled with defaults.
-6. **Respond** in the user's language from templated, pre-reviewed guidance blocks; Gemini fills only the lines explaining why. Hotline numbers come from the `directory` table. If Gemini fails or takes longer than 8 seconds, the reply is built from steps 2–3 alone and labelled "Basic check (AI unavailable)".
+6. **Respond** in the user's language from templated, pre-reviewed guidance blocks; Gemini fills only the lines explaining why. Hotline numbers come from the `directory` table. If Gemini fails or takes longer than 8 seconds, the reply is built from steps 2–3 alone and labelled "Basic check (AI unavailable)". The app receives the same verdict as structured data and renders it on its verdict screen with the same templates.
 
 **Prompt.** The system prompt has five parts:
 
@@ -209,6 +288,8 @@ One multimodal Gemini call reads the input, transcribes it, detects the language
 5. Six to ten short examples in si / ta / en / Singlish, including 2–3 genuine messages.
 
 **Conversation agent**
+
+The app needs no intent router: its buttons ("I clicked", "I shared the code", "I paid", "Report this", "Approve") map straight to the `i_acted`, `wants_report` and `approve` events below, and each alert is its own check. The Telegram bot keeps the router.
 
 Each chat has a session stored in PostgreSQL, so the next message can change the verdict. For example, "I already sent the code" after a High verdict turns it into Critical.
 
@@ -239,6 +320,8 @@ Regex handles commands (`/mydata`, `/delete`, `NEW`). Every other message goes t
 - Never fill a missing fact with a default. An amount, name or account the user did not give stays empty, and the bot asks for it.
 - If Gemini fails or times out, say so ("Basic check (AI unavailable)"). Never claim a report was filed when it was not.
 - When money or credentials are involved, the bank comes first, whatever the scam type.
+- A message the on-device filter skipped gets no verdict and no "safe" label. The app only ever speaks about messages it checked.
+- The app reads notifications only from apps the user turned on, keeps no copy of skipped messages, and shows how many messages stayed on the phone.
 - Uncertain cases (the rules and Gemini disagree, or Flash and Pro disagree) get "I'm not sure, here is how to verify" plus officer review. Gemini's self-reported confidence is not used.
 
 **Evaluation plan**
@@ -247,6 +330,7 @@ Regex handles commands (`/mydata`, `/delete`, `NEW`). Every other message goes t
 - Include hard negatives: genuine bank OTP SMS, real job adverts, legitimate promotions.
 - Add 15 two-message scenarios: forward a scam, then "I clicked", "I shared the code" or "I paid". It passes if the second reply is Critical and starts with the bank-first steps.
 - Run the test set with Gemini switched off. It passes if every reply is labelled as a basic check and contains no invented amounts, names or numbers.
+- Run the on-device filter over the same test set. It passes if it sends on at least 98% of scams and keeps at least 70% of genuine messages on the phone. The filter's patterns come from the same JSON file as the server's rules, so the eval runs it in Python without a phone.
 - Report per-class recall and precision, false-positive rate on genuine messages, and latency p50 / p95 per input type.
 
 ## Data model and API outline
@@ -255,8 +339,9 @@ Regex handles commands (`/mydata`, `/delete`, `NEW`). Every other message goes t
 
 | Table | Key fields |
 | --- | --- |
-| `users` | id, channel (wa / tg), channel\_user\_hash, preferred\_lang, consent\_report\_at, created\_at |
-| `messages` | id, user\_id, type (text / image / audio), raw\_ref (object storage key), extracted\_text, lang, created\_at |
+| `users` | id, channel (app / tg / wa), channel\_user\_hash, preferred\_lang, consent\_report\_at, created\_at |
+| `devices` | id, user\_id, platform (android / ios), app\_version, token\_hash, notification\_access, created\_at, last\_seen\_at |
+| `messages` | id, user\_id, type (text / image / audio), origin (auto\_sms / auto\_whatsapp / pasted / shared / bot), device\_rule\_hits (jsonb), raw\_ref (object storage key), extracted\_text, lang, created\_at |
 | `sessions` | id, user\_id, state, last\_analysis\_id, open\_case\_id, updated\_at |
 | `analyses` | id, message\_id, scam\_type, risk, red\_flags (jsonb), user\_acted, source (gemini / rules\_only), model\_version, latency\_ms |
 | `indicators` | id, kind (url / domain / phone / account / app), value\_normalised, first\_seen, report\_count, verdict |
@@ -274,6 +359,10 @@ Regex handles commands (`/mydata`, `/delete`, `NEW`). Every other message goes t
 | --- | --- | --- |
 | POST | `/webhooks/whatsapp` | Receive WhatsApp Cloud API events; verify signature; enqueue |
 | POST | `/webhooks/telegram` | Receive Telegram Bot API updates |
+| POST | `/app/devices` | Register an app install; returns a device token (no phone number or name needed) |
+| POST | `/app/check` | App: redacted text (or a shared image), origin, sender label and on-device rule hits in; verdict out, within the 8-second budget |
+| POST | `/app/checks/{id}/events` | App buttons: `i_acted`, `wants_report`, `approve` |
+| GET | `/app/reports` | The user's own complaints, with reference numbers and status |
 | POST | `/analyse` | Internal: run the pipeline on a message, return an analysis |
 | POST | `/cases` | Create a case from an analysis (after user consent) |
 | GET | `/cases?status=&risk=&type=&from=` | Dashboard inbox |
@@ -288,7 +377,7 @@ Regex handles commands (`/mydata`, `/delete`, `NEW`). Every other message goes t
 
 ## Escalation and reporting directory
 
-In an emergency the bot always says "call your bank first": only the bank can freeze an account or card in minutes. Reporting to CERT and the CID comes second. The bot reads these contacts from a `directory` table that the team checks before launch, never from the LLM.
+In an emergency the app and the bot always say "call your bank first": only the bank can freeze an account or card in minutes. Reporting to CERT and the CID comes second. Both read these contacts from a `directory` table that the team checks before launch, never from the LLM.
 
 | Order | Body | When to use | Contact (as published) | Source |
 | --- | --- | --- | --- | --- |
@@ -300,7 +389,7 @@ In an emergency the bot always says "call your bank first": only the bank can fr
 
 **Pre-launch task:** fill the `directory` table with each licensed commercial bank's 24-hour fraud line from its official website, recording `verified_on` dates. Re-check it monthly.
 
-**Note on CERT email:** CERT's FAQ mentions report@cert.gov.lk for social-media incidents, but its report-incident page says such cases must use the portal. The bot should link to the portal.
+**Note on CERT email:** CERT's FAQ mentions report@cert.gov.lk for social-media incidents, but its report-incident page says such cases must use the portal. The app and the bot should link to the portal.
 
 ## Automated complaint filing
 
@@ -321,7 +410,7 @@ Suraksha-Pay automates the complaint as well as the analysis. An agent picks the
 
 1. **Route.** Scam type and `user_acted` pick the targets: hijacked account or phishing site → CERT; money lost or authority impersonation → CID; pyramid scheme or unresolved bank dispute → CBSL. The bank call comes first whenever money or credentials are involved.
 2. **Build one complaint pack** from the analysis: timeline, extracted indicators, amounts, redacted screenshots. The user's name, NIC and phone number are collected only at this step.
-3. **Email routes.** Gemini drafts the email in the target's language and the user reviews it in chat. It goes out from the user's own mail app (a mailto link) or from Suraksha-Pay with the user in CC, only after explicit consent.
+3. **Email routes.** Gemini drafts the email in the target's language and the user reviews it in the app (or in the Telegram chat). It goes out from the user's own mail app (a mailto link) or from Suraksha-Pay with the user in CC, only after explicit consent.
 4. **Portal routes.** A browser agent (Gemini Computer Use model, or Playwright) opens the form, fills every field, uploads evidence and stops. The user solves any captcha or OTP and presses Submit. The agent never bypasses a captcha.
 5. **Track.** Each filing becomes a `referrals` row with its channel, external reference number and `sent_at`. A follow-up nudge goes out after 3–5 days; if the bank has not resolved it, the agent drafts the CBSL escalation.
 
@@ -341,21 +430,24 @@ The main obligations of Sri Lanka's Personal Data Protection Act No. 9 of 2022 (
 
 | Area | Requirement / risk | Design response |
 | --- | --- | --- |
+| Reading every incoming message | The app can see all SMS and WhatsApp notifications, including private chats, OTPs and bank alerts | The user opts in after a plain-language disclosure and picks which apps to watch. The on-device filter keeps ordinary messages on the phone and keeps no copy. Only redacted messages that need a check are sent. The app shows a count of messages that stayed on the phone, and watching can be paused at any time |
 | Lawful basis and consent | Users send other people's numbers, names and screenshots | Analysis runs on legitimate interest (fraud prevention). Explicit opt-in before filing a report or sharing with any authority |
 | Data minimisation | Screenshots may show balances, NIC numbers, OTPs | Auto-redact OTPs, PINs, full card and NIC numbers before storing; keep raw media 30 days, structured indicators longer |
-| Data subject rights | Access, rectification, erasure, objection, review of automated decisions | `/mydata` and `/delete` bot commands; officers can override any AI verdict |
+| Data subject rights | Access, rectification, erasure, objection, review of automated decisions | "My data" and "Delete my data" in the app's settings; `/mydata` and `/delete` bot commands; officers can override any AI verdict |
 | Breach notification | PDPA requires notifying the Authority and affected people | Incident runbook; encrypted storage; access logs |
 | Cross-border transfer | LLM, OCR and ASR APIs may process data outside Sri Lanka | Choose providers with no-training / zero-retention terms; document the transfer basis; redact before sending |
 | Officer access | Case data is sensitive | Role-based access (bank sees only its customers' referrals), MFA, audit log of every view and export |
 | Penalties | Up to Rs 10 million for a first breach, doubling after | DPO named; data-protection impact assessment before pilot |
 
-**WhatsApp platform policy.** From 15 January 2026, WhatsApp's Business Solution terms ban AI providers from offering *general-purpose* assistants. Businesses using AI to serve a specific purpose are still allowed ([TechCrunch, Oct 2025](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform)). Keep the bot narrowly about scam checking, refuse off-topic chat, and register it under a partner organisation (a bank, CERT or an NGO). Telegram has no such restriction, which makes it the safest channel for the hackathon demo.
+**WhatsApp platform policy.** From 15 January 2026, WhatsApp's Business Solution terms ban AI providers from offering *general-purpose* assistants. Businesses using AI to serve a specific purpose are still allowed ([TechCrunch, Oct 2025](https://techcrunch.com/2025/10/18/whatssapp-changes-its-terms-to-bar-general-purpose-chatbots-from-its-platform)). Keep the bot narrowly about scam checking, refuse off-topic chat, and register it under a partner organisation (a bank, CERT or an NGO). Telegram has no such restriction. The app does not use WhatsApp's Business platform at all: it reads the notifications WhatsApp shows on the user's own phone, with the user's permission, and sends nothing through WhatsApp.
 
-**Security of the bot itself:** verify webhook signatures (Meta `X-Hub-Signature-256`, Telegram secret token), rate-limit per number, never open forwarded links from the server's own network without a sandbox, and keep secrets in a vault.
+**Google Play policy.** The app does not request `READ_SMS` or `RECEIVE_SMS`, which Play limits to default SMS apps and a short list of exceptions. Notification access is a setting the user turns on in Android's own settings screen. Play's User Data policy still requires a prominent in-app disclosure before that step, saying what is read, what leaves the phone and why, plus a privacy policy. The hackathon demo installs the app from an APK, so a Play review is a pilot task.
+
+**Security of the app and bot:** verify webhook signatures (Meta `X-Hub-Signature-256`, Telegram secret token); give each app install its own token, stored in Android's Keystore and iOS's Keychain, and rate-limit per token; never put a Gemini key in the app; never open forwarded links from the server's own network without a sandbox; keep secrets in a vault.
 
 ## Competitive landscape and prior art
 
-Forward-to-a-bot scam checkers already work at national scale elsewhere in Asia. None that we found serves Sri Lanka, speaks Sinhala or Tamil, or adds an "I already paid" emergency path with a case dashboard.
+Forward-to-a-bot scam checkers already work at national scale elsewhere in Asia, and phone-level scam warnings exist for SMS on some phones. None that we found serves Sri Lanka, speaks Sinhala or Tamil, warns about WhatsApp messages automatically, or adds an "I already paid" emergency path with a case dashboard.
 
 | Product | Country / channel | What it does | What Suraksha-Pay adds |
 | --- | --- | --- | --- |
@@ -363,13 +455,14 @@ Forward-to-a-bot scam checkers already work at national scale elsewhere in Asia.
 | [CheckMate](https://github.com/bettersg/checkMate) | Singapore, WhatsApp (non-profit, volunteers + GenAI) | Explains scam giveaways and misinformation | Officer dashboard, referrals to banks and authorities |
 | [Cofacts](https://www.niemanlab.org/2018/08/line-is-another-chat-app-rife-with-spam-scams-and-bad-information-the-volunteer-supported-cofacts-is-fact-checking-them-in-the-open/) | Taiwan, LINE (open-source civic tech) | Shared hoax database, repeat messages answered instantly | Same "seen before" idea applied to scam indicators (URLs, numbers) |
 | [Chakshu / Sanchar Saathi](https://sancharsaathi.gov.in/sfc/) | India, web + app (telecom regulator) | Citizens report fraud calls and messages; numbers disconnected | Conversational guidance, not just a report form; banking focus |
-| Truecaller and similar | Global apps | Caller ID and spam labels | Works inside WhatsApp without installing an app; explains *why* |
+| Truecaller and similar | Global apps | Caller ID and SMS spam labels | Warns about WhatsApp messages too; explains *why* in Sinhala or Tamil; bank-first emergency steps |
+| [Kiwi Money](https://www.kiwi-money.com/) | Sri Lanka, Android + iPhone (expense tracker, not a scam tool) | Reads bank transaction SMS and filters them on the phone before anything leaves it | Shows that Sri Lankan users accept an app reading SMS when a local filter protects privacy; we apply the same pattern to scam detection |
 | Bank and CERT awareness posts | Sri Lanka, Facebook / press | One-way warnings | Two-way, personalised, at the moment of doubt |
 | [Samarthan](https://github.com/paripprabhu/samarthan-ai-triage) | India, web + WhatsApp simulator (3rd place, OpenAI × Varun Mayya hackathon) | Turns a victim's account of a fraud into a complaint draft, legal sections and helpline steps | Checks messages before any loss; a follow-up such as "I entered the OTP" escalates to Critical |
 
 Samarthan is the closest hackathon reference, but it only handles fraud that has already happened. In a test of its hosted demo on 26 Nov 2026, the question "is this a scam?" about a phishing SMS produced a filed complaint with an invented ₹45,000 loss, because its AI step was offline and the fallback fills in a default amount. A later "I already entered the OTP" was attached as a note, with no change in urgency.
 
-**Positioning:** "ScamShield for Sri Lanka, in Sinhala and Tamil, with a bank-first emergency path."
+**Positioning:** "A scam alarm on your phone for Sri Lanka: it warns you in Sinhala, Tamil or English before you click, and tells you to call your bank first if you already did."
 
 ## Implementation roadmap and team
 
@@ -381,23 +474,25 @@ The build window is 15 days. Phases after 3 Jan have no dates yet; set them with
 
 ### Build plan to 10 Dec (suggested dates)
 
-- [ ] Dec 1, 2026 Text flow end to end on Telegram: message in, Gemini verdict out in Sinhala, Tamil and English
-- [ ] Dec 4, 2026 Screenshots and voice notes through Gemini; emergency flow; hotline directory filled and checked
+- [x] Nov 27, 2026 Text flow end to end on Telegram: message in, Gemini verdict out in Sinhala, Tamil and English (spec 001)
+- [ ] Dec 1, 2026 App skeleton (Expo development build) on a real Android phone; Kotlin notification listener shows incoming SMS and WhatsApp text in the app; `/app/devices` and `/app/check` endpoints
+- [ ] Dec 3, 2026 On-device filter and redaction, using patterns exported from `rules.py`; alert notification and verdict screen in Sinhala, Tamil and English; paste and share-sheet check
+- [ ] Dec 4, 2026 Screenshots and voice notes through Gemini (bot, and shared into the app); emergency flow from the app's buttons and the bot; hotline directory filled and checked
 - [ ] Dec 5, 2026 Team of 2 to 4 confirmed on the hackathon dashboard (teams lock at 11:59 PM)
-- [ ] Dec 7, 2026 Dashboard inbox, case detail and trend chart; reports filed from the bot; filing agent drafts CERT and CID complaints and fills a team-hosted copy of the CERT form
-- [ ] Dec 9, 2026 100-sample test set scored; demo video recorded; AI-tools list written
+- [ ] Dec 7, 2026 Dashboard inbox, case detail and trend chart; reports filed from the app and the bot; "My reports" list in the app; filing agent drafts CERT and CID complaints and fills a team-hosted copy of the CERT form
+- [ ] Dec 9, 2026 100-sample test set scored, including the on-device filter; demo video recorded on a real phone; AI-tools list written
 - [ ] Dec 10, 2026 Submission template, demo video and code submitted by 11:59 PM
 
 ### Team roles (four people)
 
 | Role | Owns for the submission | Owns for the finals |
 | --- | --- | --- |
-| AI lead | Gemini prompts and JSON schema, rules engine, 100-sample test set, accuracy figures | Accuracy slide and known failure cases |
-| Bot and backend | Telegram bot, FastAPI service, worker, PostgreSQL, indicator lookups, filing agent and the CERT form copy | Live-demo stability, WhatsApp sandbox |
-| Dashboard | React dashboard, case workflow, trend charts, Firebase sign-in | Campaign grouping view |
-| Product, language and pitch | Sinhala and Tamil reply templates, hotline directory, demo video, submission template, AI-tools list | Pitch and partner outreach |
+| AI lead | Gemini prompts and JSON schema, rules engine and the on-device filter patterns, 100-sample test set, accuracy and filter figures | Accuracy slide and known failure cases |
+| Backend | FastAPI service including the `/app` endpoints, Telegram bot, worker, PostgreSQL, indicator lookups, filing agent and the CERT form copy | Live-demo stability, WhatsApp sandbox |
+| Mobile app and dashboard | React Native app (Kotlin notification module, filter, alerts, verdict and report screens); React dashboard kept to inbox, case detail and one trend chart | iPhone share-sheet path, campaign grouping view |
+| Product, language and pitch | Sinhala and Tamil reply templates and app text, hotline directory, first-run disclosure text, demo video, submission template, AI-tools list | Pitch and partner outreach |
 
-With three people, merge Dashboard into Bot and backend. With two, the AI lead also takes Product, language and pitch.
+The app and the dashboard share TypeScript, React and the types in `src/lib/types.ts`, so one person can own both. With three people, the dashboard moves to Backend. With two, the AI lead also takes Product, language and pitch.
 
 ## Risks and mitigations
 
@@ -409,10 +504,17 @@ With three people, merge Dashboard into Bot and backend. With two, the AI lead a
 | Poor Sinhala / Tamil speech recognition | Wrong verdict on voice notes | Echo the transcript back for confirmation; ask for a screenshot if the user says the transcript is wrong |
 | Gemini outage or timeout | A silent fallback gives wrong or invented details | Rules-only basic verdict, clearly labelled; no default values; 8-second timeout, then a Pro retry or the fallback; alert the team |
 | Prompt injection inside scam text | Bot gives attacker-chosen advice | Content treated as data; templated guidance; output schema validation |
-| Scammers impersonate Suraksha-Pay | A fake "Suraksha-Pay" asks for OTPs | Verified business badge; bot states "Suraksha-Pay will never ask for your OTP"; publish the official number via partners |
-| WhatsApp policy / account ban | Main channel lost | Narrow, purpose-specific bot; partner-owned WABA; Telegram + web fallback |
+| Scammers impersonate Suraksha-Pay | A fake "Suraksha-Pay" asks for OTPs | Verified business badge; the app and the bot state "Suraksha-Pay will never ask for your OTP"; publish the official number via partners |
+| On-device filter drops a real scam | The user gets no warning at all | Filter tuned for recall (≥ 98% of scams passed on, measured on the test set); the filter only decides "check or not" and never says "safe"; hard signals always pass |
+| Notification text missing or partial (muted chat, open chat, grouped messages, images) | Scam arrives with no alert | Read `MessagingStyle` messages when present; state the limit in the app and the demo; share-sheet check as the backup |
+| Phone maker's battery saver stops the listener | Alerts silently stop | First run asks for a battery-optimisation exception; home screen shows a red banner when Notification access or the listener is off |
+| Users see the app as spying | Low installs, bad press | Plain-language disclosure, per-app toggles, "stayed on your phone" counter, no copy of skipped messages, open-source filter |
+| Google Play rejects the app | No store listing for the pilot | No SMS permissions requested; prominent disclosure; privacy policy; APK install for the hackathon |
+| Fake "Suraksha-Pay" APK spread by scammers | Malware posing as a scam guard | Publish the official download link only through partners; the app never asks for OTPs, PINs or bank logins |
+| iPhone users get less protection | Uneven coverage | Paste / share check and the Telegram bot on iPhone; Message Filter extension in the pilot |
+| WhatsApp policy / account ban (bot pilot) | Bot channel lost | Narrow, purpose-specific bot; partner-owned WABA; Telegram and the app as fallbacks |
 | Privacy breach of case data | Legal (PDPA) and reputational harm | Redaction, encryption, RBAC, audit logs, retention limits |
-| Cost of LLM / OCR / ASR at scale | Unsustainable | Rules-first short-circuit; cache verdicts per indicator; Gemini Flash for triage, Gemini Pro only for ambiguous cases |
+| Cost of LLM / OCR / ASR at scale | Unsustainable | On-device filter keeps most messages away from Gemini; rules-first short-circuit; cache verdicts per indicator; Gemini Flash for triage, Gemini Pro only for ambiguous cases |
 | Authorities don't adopt the dashboard | Reports go nowhere | Start with one bank or CERT pilot; export to their existing systems (CSV / email digest) |
 | Government portal changes or adds a captcha | Filing agent cannot fill the form | Vision-based agent over fixed selectors; weekly form smoke test; fall back to a copy-ready complaint pack plus the portal link |
 | Authorities reject agent-prepared complaints | Victims' reports ignored | The victim submits under their own name; agree the complaint format with CERT and the CID during the pilot |
@@ -420,16 +522,16 @@ With three people, merge Dashboard into Bot and backend. With two, the AI lead a
 
 ## Demo script and pitch notes
 
-One script serves both the submission demo video (due 10 Dec) and the finalists' stage slot on 3 Jan: three citizen scenarios on a real phone, then the dashboard showing the cases just created. Timings assume four minutes; check the length the submission template allows.
+One script serves both the submission demo video (due 10 Dec) and the finalists' stage slot on 3 Jan: three citizen scenarios on a real Android phone with the app installed (its screen mirrored), then the dashboard showing the cases just created. Timings assume four minutes; check the length the submission template allows.
 
 1. **Hook (20 s).** "Last year online scam complaints to Sri Lanka Police doubled to 3,100. Most victims don't know whom to call in the first hour."
-2. **Scenario A, Sinhala text (40 s).** Forward a fake "BOC account suspended, click link" SMS. The bot replies in Sinhala: **High**, bank phishing, look-alike domain flagged, "do not click".
-3. **Scenario B, Tamil voice note (50 s).** "Someone from CID called saying my account is in a money-laundering case…" The bot shows the transcript and replies in Tamil: **High**, authority impersonation, "Police never ask for OTP".
-4. **Scenario C, emergency in English (60 s).** Screenshot of a WhatsApp "meeting code" chat, then the user types "I already sent the code". The verdict goes to **Critical** and the bot gives WhatsApp recovery steps, then the CERT portal and CID numbers, then asks "Shall I file a report?". The agent drafts the CERT complaint and fills the team-hosted copy of the CERT form on screen; the user checks it and presses Submit, and the bot returns reference SP-2026-000042.
+2. **Scenario A, Sinhala SMS, automatic (40 s).** A teammate sends a fake "BOC account suspended, click link" SMS to the demo phone. Nobody touches the phone. Within seconds a Suraksha-Pay alert appears in Sinhala: **High**, bank phishing, look-alike domain flagged, "do not click". Then a normal "see you at 6" SMS arrives, and no alert appears; the "stayed on your phone" counter goes up by one.
+3. **Scenario B, emergency on WhatsApp in English (60 s).** A WhatsApp message asks for the "6-digit code to join the meeting". The alert appears; the user opens it and taps "I shared the code". The verdict goes to **Critical**: call your bank first (tap to call), then WhatsApp recovery steps, then the CERT portal and CID numbers, then "Report this?". The agent drafts the CERT complaint and fills the team-hosted copy of the CERT form; the user checks it, approves it and presses Submit, and "My reports" shows reference SP-2026-000042.
+4. **Scenario C, Tamil voice note to the Telegram bot (50 s).** "Someone from CID called saying my account is in a money-laundering case…" Voice notes can't be read from notifications, so the user forwards it to the bot. The bot shows the transcript and replies in Tamil: **High**, authority impersonation, "Police never ask for OTP".
 5. **Dashboard (60 s).** The three new cases appear live, with an AI summary, extracted indicators and a trend chart. Two demo cases share a domain and are grouped as one campaign.
 6. **Close (30 s).** Impact, the pilot ask (one bank + CERT), and what is next.
 
-**Judge-proofing:** pre-load the three demo messages, have a recorded video backup, run the demo on Telegram if WhatsApp sandbox numbers are limited, and keep demo data synthetic.
+**Judge-proofing:** pre-load the three demo messages on a second phone, turn off battery optimisation for the app and keep the demo phone charging, have a recorded video backup, use the app's paste check if the venue's signal delays the SMS, and keep demo data synthetic.
 
 ## References
 
@@ -467,6 +569,18 @@ Pages cited in this document, grouped by what they support.
 - [Sri Lanka Police, Aug 2026](https://www.police.lk/?p=25590): 118.pubsec.gov.lk launched 3 Aug 2026
 - [Newsfirst, 28 Aug 2026](https://newsfirst.lk/2026/08/28/email-address-to-report-exploitative-social-media-groups-dir-cid-police-gov-lk): CID email dir.cid@police.gov.lk
 - [Ada Derana, 7 Feb 2026](https://www.adaderana.lk/news/118141/sri-lanka-police-to-set-up-dedicated-cybercrime-division-minister-): planned police cybercrime division
+
+**Mobile app and on-device detection** (checked 27 Nov 2026)
+
+- [react-native-android-notification-listener](https://github.com/leandrosimoes/react-native-android-notification-listener): notification payload fields; README lists support up to React Native 0.67
+- [@maniac-tech/react-native-expo-read-sms](https://www.npmjs.com/package/@maniac-tech/react-native-expo-read-sms): SMS listener; latest release is an alpha, tested on Expo SDK 44–50
+- [React Native Headless JS](https://reactnative.dev/docs/0.83/headless-js-android): running JavaScript from a background Android service
+- [ML Kit GenAI APIs](https://developers.google.com/ml-kit/genai): Gemini Nano on the phone and the devices that support it
+- [MediaPipe Text Classifier](https://developers.google.com/edge/mediapipe/solutions/text/text_classifier): custom on-device text models (pilot option)
+- [SMS spam TFLite model](https://github.com/didiergarcia/sms-spam-tflite-model): English spam-vs-ham example trained on the SMS Spam Collection
+- [Spam SMS in Dravidian Languages, IEEE DataPort](https://ieee-dataport.org/node/11268): Tamil spam data (access-restricted)
+- [Sinhala SMS phishing detection (2025 blog post)](https://pradeepbuddikawijerathna.blogspot.com/2025/05/sms-phishing-detection-in-sinhala.html): notes the lack of Sinhala phishing datasets
+- [Kiwi Money](https://www.kiwi-money.com/) and its [SMS privacy post](https://www.kiwi-money.com/blog/how-kiwi-money-handles-sms-data-privacy): Sri Lankan app that filters bank SMS on the phone
 
 **Law and platform policy**
 
