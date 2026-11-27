@@ -1,6 +1,14 @@
 <!--
 Sync Impact Report
-- Version: 1.0.0 -> 1.0.1 (PATCH, 2026-11-27): Development Workflow item 2 clarified — a branch and
+- Version: 1.0.1 -> 1.1.0 (MINOR, 2026-11-27): plan changed to a mobile app that alerts
+  automatically on scam SMS and WhatsApp messages, with the Telegram bot kept as a second channel
+  (docs/project-document.md, revised 27 Nov). Preamble reworded; III adds "a skipped message gets
+  no verdict"; V adds the on-device filter, on-phone redaction and notification-access consent;
+  VII adds the on-device filter recall gate; VIII names the app and the bot as demo channels;
+  Constraints add the React Native stack, app latency and Google Play policy.
+- Templates: no changes needed
+
+Previous: 1.0.0 -> 1.0.1 (PATCH, 2026-11-27): Development Workflow item 2 clarified — a branch and
   pull request may hold one task or a group of related tasks no bigger than one user story
   (raised by /speckit-analyze on spec 001, finding D1). No principle changed.
 - Templates: no changes needed
@@ -16,8 +24,10 @@ Previous: template -> 1.0.0 (initial ratification)
 
 # Suraksha-Pay Constitution
 
-Suraksha-Pay tells a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, whether a
-message is a scam and exactly what to do next. A wrong answer can cost someone their savings, so the
+Suraksha-Pay warns a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, when an
+SMS or WhatsApp message they receive is a scam, and tells them exactly what to do next. On Android
+the app alerts automatically; anyone can also paste or share a message into the app or forward it
+to the Telegram bot. A wrong answer can cost someone their savings, so the
 principles below put safety ahead of features. Source: `docs/project-document.md`.
 
 ## Core Principles
@@ -25,7 +35,7 @@ principles below put safety ahead of features. Source: `docs/project-document.md
 ### I. Gemini at the core (NON-NEGOTIABLE)
 
 The Gemini API does the core AI work: one multimodal call reads, transcribes and classifies each
-message, Gemini Flash routes chat intents, and Gemini fills only the "why" lines of a reply. This is
+message, Gemini Flash routes the Telegram bot's chat intents, and Gemini fills only the "why" lines of a reply. This is
 the DevFest AI Kasthiram entry rule. Other AI services are allowed only as fallbacks (Google Cloud
 Vision, Google Cloud Speech-to-Text). Model names come from configuration, never from code.
 
@@ -47,7 +57,10 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
   An indicator the model reports that is not in the message is dropped.
 - If Gemini fails or exceeds its timeout, the reply is built from rules alone and labelled
   "Basic check (AI unavailable)". Fallbacks are never silent.
-- The bot never claims a report was filed when it was not, and never calls a message "100% safe".
+- A message the app's on-device filter skipped gets no verdict and no "safe" label. The filter only
+  decides whether a message needs a check; it never lowers a risk.
+- The app and the bot never claim a report was filed when it was not, and never call a message
+  "100% safe".
   Every reply ends with: no bank, police officer or CBSL will ever ask for your OTP, PIN or CVV.
 
 ### IV. Bank first; contacts only from the directory
@@ -62,7 +75,13 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
 
 - Forwarded content is untrusted data. Instructions inside it are never followed.
 - OTPs, PINs, CVVs, passwords and full card numbers are masked before anything is stored or sent to
-  Gemini. The bot never asks a user for their own secrets.
+  Gemini. The app masks them on the phone before sending, and the server masks again. The app and
+  the bot never ask a user for their own secrets.
+- The app reads notifications only after an in-app disclosure, and only from apps the user turned
+  on. A message in which the on-device filter finds nothing never leaves the phone, and the app
+  keeps no copy of it.
+- The on-device filter uses the same patterns as `backend/app/pipeline/rules.py`, exported at build
+  time, never a hand-copied list.
 - Raw media is deleted after 30 days. Nothing goes to an authority without explicit consent for that
   filing (Personal Data Protection Act No. 9 of 2022).
 - Webhooks verify their signature or secret and fail closed when it is not configured.
@@ -78,20 +97,27 @@ demo uses a team-hosted copy of the CERT form, never a real government portal.
 - Every rule in principles II–VI has an automated test. Changes to safety-critical code are written
   test-first and need a CODEOWNERS review.
 - Accuracy is measured on the labelled test set (`eval/`). Hackathon gates: scam recall ≥ 90% and a
-  false-alarm rate ≤ 10% on genuine messages. The rules-only fallback check runs in CI on every PR.
+  false-alarm rate ≤ 10% on genuine messages. The on-device filter passes on ≥ 98% of scams in the
+  test set. The rules-only fallback check runs in CI on every PR.
 
 ### VIII. Simple and on time
 
 The submission is due 10 Dec 2026 and the finals are 3 Jan 2027. Build the smallest thing that
-demonstrates the three demo scenarios end to end. Telegram is the demo channel; WhatsApp, campaign
-clustering and referral tracking are pilot features. Stubs keep fixed contracts so work can proceed
+demonstrates the three demo scenarios end to end. The Android app (automatic alerts, paste and
+share) and the Telegram bot are the demo channels; the WhatsApp bot, the iPhone Message Filter
+extension, an on-device classifier, campaign clustering and referral tracking are pilot features. Stubs keep fixed contracts so work can proceed
 in parallel. Do not add abstractions, services or features a spec does not need.
 
 ## Constraints
 
 - **Stack:** Python 3.12, FastAPI, arq on Redis, PostgreSQL with Alembic migrations; React, Vite and
-  TypeScript for the dashboard, with Firebase Authentication; `google-genai` for Gemini.
-- **Latency:** median under 10 s for text and under 20 s for images or voice notes, end to end.
+  TypeScript for the dashboard, with Firebase Authentication; React Native with Expo (development
+  build) and TypeScript for the app, with one small Kotlin module for Android notification access;
+  `google-genai` for Gemini. The app never holds a Gemini key.
+- **Latency:** median under 10 s for text and under 20 s for images or voice notes, end to end (for
+  app alerts: from the notification arriving to the alert showing).
+- **Platform policy:** the app requests no SMS permissions; Notification access is asked for only
+  after a prominent in-app disclosure (Google Play User Data policy).
 - **Languages:** replies in Sinhala, Tamil and English come from pre-reviewed templates; Sinhala and
   Tamil copy is written or reviewed by a native speaker.
 - **Channel policy:** the bot stays narrowly about scam checking and politely refuses off-topic chat
@@ -115,4 +141,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.0.1 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
