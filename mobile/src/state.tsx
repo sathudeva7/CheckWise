@@ -1,5 +1,9 @@
-import { createContext, type ReactNode, useContext, useMemo, useReducer } from 'react';
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 
+import {
+  addNotificationListener,
+  type CapturedNotification,
+} from '../modules/notification-listener';
 import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
 
@@ -48,7 +52,15 @@ export type State = {
   phone: string;
   keep: boolean;
   pasteText: string;
+  /**
+   * Messages the listener read while the app was open, newest first. Held in memory only and
+   * not checked yet: the on-device filter and /app/check come with spec 002.
+   */
+  captured: CapturedNotification[];
 };
+
+/** How many captured messages to keep in memory. */
+const MAX_CAPTURED = 20;
 
 export const initialState: State = {
   screen: 'lang',
@@ -70,11 +82,13 @@ export const initialState: State = {
   phone: '',
   keep: true,
   pasteText: '',
+  captured: [],
 };
 
 type Action =
   | { type: 'go'; screen: ScreenName; patch?: Partial<State> }
   | { type: 'set'; patch: Partial<State> }
+  | { type: 'captured'; message: CapturedNotification }
   | { type: 'reset' };
 
 function reducer(state: State, action: Action): State {
@@ -84,6 +98,13 @@ function reducer(state: State, action: Action): State {
       return { ...state, ...action.patch, screen: action.screen, banner: action.patch?.banner ?? null };
     case 'set':
       return { ...state, ...action.patch };
+    case 'captured': {
+      // Android re-posts a notification when it is updated: keep the first row for the same key
+      // and text, so a re-post does not move an older message above newer ones.
+      const m = action.message;
+      if (state.captured.some((p) => p.key === m.key && p.text === m.text)) return state;
+      return { ...state, captured: [m, ...state.captured].slice(0, MAX_CAPTURED) };
+    }
     case 'reset':
       return { ...initialState };
   }
@@ -101,6 +122,13 @@ const AppContext = createContext<Ctx | null>(null);
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+
+  // One subscription for the whole app, so messages are caught on every screen while it is open.
+  useEffect(() => {
+    const sub = addNotificationListener((message) => dispatch({ type: 'captured', message }));
+    return () => sub.remove();
+  }, []);
+
   const value = useMemo<Ctx>(
     () => ({
       state,
@@ -134,3 +162,14 @@ export const APP_LABELS: Record<AppKey, { label: string; short: string }> = {
   wab: { label: 'WhatsApp Business', short: 'WhatsApp Business' },
   viber: { label: 'Viber', short: 'Viber' },
 };
+
+/** Short app name for a captured message's Android package, e.g. "Messages" or "WhatsApp". */
+export function appNameFor(packageName: string): string {
+  const key = (Object.keys(APP_PACKAGES) as AppKey[]).find((k) =>
+    APP_PACKAGES[k].includes(packageName)
+  );
+  if (key) return APP_LABELS[key].short;
+  // Development builds also read notifications posted with `adb shell cmd notification post`.
+  if (packageName === 'com.android.shell') return 'adb test';
+  return packageName;
+}

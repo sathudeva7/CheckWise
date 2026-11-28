@@ -19,9 +19,11 @@ No SMS permission is requested; the app sees only what a notification shows.
 
 **Real now:** Notification access (opens Android settings, detects when it is on), choosing apps
 and pausing (the listener reads only those apps, nothing while paused), battery settings, the app's
-own Android alerts and tapping them to open the verdict, the three languages.
+own Android alerts and tapping them to open the verdict, the three languages. Messages read while
+the app is open appear at the top of Home's recent checks as "Not checked yet" (in memory only,
+last 20; "Delete my data" clears them).
 
-**Sample for now:** verdicts, recent checks, the "128 messages stayed on your phone" counter, reports
+**Sample for now:** verdicts, the sample rows under recent checks, the "128 messages stayed on your phone" counter, reports
 and the complaint draft. Nothing is sent anywhere: the on-device filter, redaction, `/app/check`
 and the filing agent come next. In development builds, **Settings → Demo controls** posts a sample
 High or Medium alert, toggles the "AI unavailable" label, opens the listener test and restarts the
