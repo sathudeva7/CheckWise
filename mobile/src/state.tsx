@@ -1,0 +1,136 @@
+import { createContext, type ReactNode, useContext, useMemo, useReducer } from 'react';
+
+import type { Acted, ScenarioKey } from './data/samples';
+import { type Lang, type Strings, stringsFor } from './i18n';
+
+// App state, kept in memory for now (settings persistence comes with spec 002).
+
+export type ScreenName =
+  | 'lang'
+  | 'privacy'
+  | 'access'
+  | 'apps'
+  | 'battery'
+  | 'home'
+  | 'paste'
+  | 'checking'
+  | 'verdict'
+  | 'emergency'
+  | 'details'
+  | 'draft'
+  | 'reports'
+  | 'settings'
+  | 'delete'
+  | 'deleted'
+  | 'developer';
+
+export type AppKey = 'sms' | 'wa' | 'wab' | 'viber';
+
+export type State = {
+  screen: ScreenName;
+  lang: Lang;
+  onboarded: boolean;
+  scen: ScenarioKey;
+  /** Demo: show the "Basic check (AI unavailable)" label on verdicts. */
+  basic: boolean;
+  paused: boolean;
+  accessGranted: boolean;
+  /** In-app banner while the app is open (the Android alert is posted as well). */
+  banner: 'high' | 'medium' | null;
+  apps: Record<AppKey, boolean>;
+  seenHigh: boolean;
+  acted: Acted | null;
+  called: boolean;
+  reportFrom: 'verdict' | 'emergency';
+  filed: boolean;
+  name: string;
+  nic: string;
+  phone: string;
+  keep: boolean;
+  pasteText: string;
+};
+
+export const initialState: State = {
+  screen: 'lang',
+  lang: 'en',
+  onboarded: false,
+  scen: 'high',
+  basic: false,
+  paused: false,
+  accessGranted: false,
+  banner: null,
+  apps: { sms: true, wa: true, wab: false, viber: false },
+  seenHigh: false,
+  acted: null,
+  called: false,
+  reportFrom: 'verdict',
+  filed: false,
+  name: '',
+  nic: '',
+  phone: '',
+  keep: true,
+  pasteText: '',
+};
+
+type Action =
+  | { type: 'go'; screen: ScreenName; patch?: Partial<State> }
+  | { type: 'set'; patch: Partial<State> }
+  | { type: 'reset' };
+
+function reducer(state: State, action: Action): State {
+  switch (action.type) {
+    case 'go':
+      // Moving screen hides the in-app banner unless the move is the one that shows it.
+      return { ...state, ...action.patch, screen: action.screen, banner: action.patch?.banner ?? null };
+    case 'set':
+      return { ...state, ...action.patch };
+    case 'reset':
+      return { ...initialState };
+  }
+}
+
+type Ctx = {
+  state: State;
+  t: Strings;
+  go: (screen: ScreenName, patch?: Partial<State>) => void;
+  set: (patch: Partial<State>) => void;
+  reset: () => void;
+};
+
+const AppContext = createContext<Ctx | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [state, dispatch] = useReducer(reducer, initialState);
+  const value = useMemo<Ctx>(
+    () => ({
+      state,
+      t: stringsFor(state.lang),
+      go: (screen, patch) => dispatch({ type: 'go', screen, patch }),
+      set: (patch) => dispatch({ type: 'set', patch }),
+      reset: () => dispatch({ type: 'reset' }),
+    }),
+    [state]
+  );
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): Ctx {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
+
+/** Android packages for each app choice (prototype screen 5). */
+export const APP_PACKAGES: Record<AppKey, string[]> = {
+  sms: ['com.google.android.apps.messaging', 'com.samsung.android.messaging', 'com.android.mms'],
+  wa: ['com.whatsapp'],
+  wab: ['com.whatsapp.w4b'],
+  viber: ['com.viber.voip'],
+};
+
+export const APP_LABELS: Record<AppKey, { label: string; short: string }> = {
+  sms: { label: 'Messages (SMS)', short: 'Messages' },
+  wa: { label: 'WhatsApp', short: 'WhatsApp' },
+  wab: { label: 'WhatsApp Business', short: 'WhatsApp Business' },
+  viber: { label: 'Viber', short: 'Viber' },
+};
