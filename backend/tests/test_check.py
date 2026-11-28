@@ -53,3 +53,28 @@ async def test_late_answer_is_cancelled_and_never_used() -> None:
     assert slow.cancelled
     assert result.verdict.source == VerdictSource.RULES_ONLY
     assert result.verdict.scam_type != "OK"
+
+
+# --- spec 002: the app's chosen language (research R3) ---
+
+ENGLISH_SCAM = "Please send me the 6-digit code to join the Zoom meeting"
+
+
+async def test_reply_language_override_on_gemini_path() -> None:
+    fake = FakeAnalyser(gemini(transcript=ENGLISH_SCAM, scam_type="OTP", risk="High"))
+    result = await check_text(ENGLISH_SCAM, analyser=fake, timeout_s=1, reply_language="si")
+    assert fake.seen is not None and fake.seen.flag_language == "si"
+    assert result.verdict.reply_language == "si"
+
+
+async def test_reply_language_override_on_rules_only_path() -> None:
+    result = await check_text(ENGLISH_SCAM, analyser=None, timeout_s=1, reply_language="ta")
+    assert result.verdict.source == VerdictSource.RULES_ONLY
+    assert result.verdict.reply_language == "ta"
+
+
+async def test_without_override_spec_001_language_rule_holds() -> None:
+    fake = FakeAnalyser(gemini(transcript=ENGLISH_SCAM, scam_type="OTP", risk="High"))
+    result = await check_text(ENGLISH_SCAM, analyser=fake, timeout_s=1)
+    assert fake.seen is not None and fake.seen.flag_language is None
+    assert result.verdict.reply_language == "en"

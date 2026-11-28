@@ -48,7 +48,38 @@ async def save_check(
         .returning(User.id)
     )
     user_id = (await session.execute(stmt)).scalar_one()
+    return await _insert_message_and_analysis(
+        session, user_id=user_id, origin=None, result=result, latency_ms=latency_ms
+    )
 
+
+async def save_app_check(
+    session: AsyncSession,
+    *,
+    user_id: int,
+    origin: str,
+    result: CheckResult,
+    latency_ms: int,
+) -> int:
+    """Store one app check for an existing app user and return the message id (spec 002).
+
+    The sender label and on-device rule hits are never passed here, so they cannot be stored.
+    The caller commits.
+    """
+    return await _insert_message_and_analysis(
+        session, user_id=user_id, origin=origin, result=result, latency_ms=latency_ms
+    )
+
+
+async def _insert_message_and_analysis(
+    session: AsyncSession,
+    *,
+    user_id: int,
+    origin: str | None,
+    result: CheckResult,
+    latency_ms: int,
+) -> int:
+    verdict = result.verdict
     detected = verdict.language.value if verdict.language else script_language(result.redacted_text)
     message = Message(
         user_id=user_id,
@@ -56,6 +87,7 @@ async def save_check(
         raw_ref=None,
         extracted_text=result.redacted_text,
         lang=detected,
+        origin=origin,
     )
     session.add(message)
     await session.flush()

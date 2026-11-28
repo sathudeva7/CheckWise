@@ -1,11 +1,14 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { checkText } from '../api';
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, Label, Lead, Note, NumBadge, Screen, Small } from '../components/ui';
+import { MAX_TEXT_LENGTH } from '../config';
 import { SAMPLE_PASTE, scenario } from '../data/samples';
 import { useApp } from '../state';
 import { colors, riskStyle } from '../theme';
+import { type CheckOutcome, type CheckResponse, toVerdictView } from '../verdictView';
 
 /** Screen 14: paste a message (the main path on iPhone; share-sheet comes later). */
 export function PasteScreen() {
@@ -32,7 +35,9 @@ export function PasteScreen() {
           multiline
           textAlignVertical="top"
           style={[styles.input, { minHeight: 180, lineHeight: 25 }]}
+          maxLength={MAX_TEXT_LENGTH}
         />
+        {text.length >= MAX_TEXT_LENGTH ? <Small style={{ color: colors.noteText }}>{t.paste_limit}</Small> : null}
       </View>
       <View style={styles.row}>
         <Icon name="lock" size={20} color={colors.textMuted} />
@@ -43,26 +48,67 @@ export function PasteScreen() {
   );
 }
 
-/** Screen 15: checking. The verdict returns in the same request, within 8 seconds. */
+/** Screen 15: checking. Calls /app/check; the verdict returns in the same request (spec 002). */
 export function CheckingScreen() {
-  const { t, go } = useApp();
+  const { t, go, state, set } = useApp();
   const spin = useRef(new Animated.Value(0)).current;
-  const goRef = useRef(go);
-  goRef.current = go;
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState<Exclude<CheckOutcome, { kind: 'ok' }> | null>(null);
+  const latest = useRef({ go, set, state });
+  latest.current = { go, set, state };
 
   useEffect(() => {
     const loop = Animated.loop(
       Animated.timing(spin, { toValue: 1, duration: 1000, easing: Easing.linear, useNativeDriver: true })
     );
     loop.start();
-    // SAMPLE: shows the prototype's pasted-message verdict. The real check will mask the message on
-    // the phone and call /app/check (8 s budget, then the labelled basic check).
-    const timer = setTimeout(() => goRef.current('verdict', { scen: 'paste' }), 1400);
+    let live = true;
+    const { pasteText, lang } = latest.current.state;
+    void checkText(pasteText, lang).then((outcome) => {
+      if (!live) return;
+      if (outcome.kind === 'ok') {
+        const recent = latest.current.state.recentChecks;
+        latest.current.go('verdict', {
+          scen: 'server',
+          lastCheck: outcome.response,
+          recentChecks: [outcome.response, ...recent].slice(0, 10),
+        });
+      } else {
+        setFailed(outcome);
+      }
+    });
     return () => {
+      live = false;
       loop.stop();
-      clearTimeout(timer);
     };
-  }, [spin]);
+  }, [spin, attempt]);
+
+  if (failed) {
+    // Never a risk level here: nothing was decided about the message (FR-018).
+    return (
+      <Screen
+        footer={
+          <>
+            <Button
+              label={t.chk_retry}
+              onPress={() => {
+                setFailed(null);
+                setAttempt((n) => n + 1);
+              }}
+            />
+            <Button label={t.back} kind="ghost" onPress={() => go('paste')} />
+          </>
+        }
+      >
+        <View style={styles.failIcon}>
+          <Icon name="info" size={40} color={colors.textBody} />
+        </View>
+        <H1>{failed.kind === 'wait' ? t.chk_wait_title : t.chk_fail_title}</H1>
+        <Lead>{failed.kind === 'wait' ? failed.notice : t.chk_fail_sub}</Lead>
+        <Small style={styles.rule}>{t.v_rule}</Small>
+      </Screen>
+    );
+  }
 
   const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return (
@@ -78,8 +124,119 @@ export function CheckingScreen() {
 
 /** Screens 10–13 and 16: the verdict. Never says "safe". */
 export function VerdictScreen() {
+  const { state } = useApp();
+  if (state.scen === 'server' && state.lastCheck) return <ServerVerdict check={state.lastCheck} />;
+  return <SampleVerdict />;
+}
+
+/** A real verdict from /app/check. All verdict wording comes from the server (FR-017). */
+function ServerVerdict({ check }: { check: CheckResponse }) {
+  const { t, go } = useApp();
+  const v = toVerdictView(check, t.v_basic);
+  const rs = riskStyle[v.tone];
+  return (
+    <Screen
+      footer={
+        <>
+          {v.offerReport ? (
+            <Button label={t.v_report} onPress={() => go('details', { reportFrom: 'verdict' })} />
+          ) : null}
+          <Button label={t.done} kind="ghost" onPress={() => go('home')} />
+        </>
+      }
+    >
+      {v.basicLabel ? (
+        <View style={styles.basic}>
+          <Icon name="info" color={colors.textBody} />
+          <Small style={{ flex: 1, fontSize: 15, color: '#1D2939', fontWeight: '600' }}>{v.basicLabel}</Small>
+        </View>
+      ) : null}
+
+      {v.notice ? (
+        <Card>
+          <Lead style={{ color: colors.text }}>{v.notice}</Lead>
+        </Card>
+      ) : (
+        <View style={[styles.banner, { backgroundColor: rs.bg }]}>
+          <Icon name="warning" size={40} color={rs.fg} />
+          {v.headline ? <Text style={[styles.headline, { color: rs.fg }]}>{v.headline}</Text> : null}
+          {v.typeLabel ? <Text style={[styles.bannerType, { color: rs.fg }]}>{v.typeLabel}</Text> : null}
+        </View>
+      )}
+
+      {v.bankStep ? (
+        <Card style={{ borderWidth: 2, borderColor: colors.danger }}>
+          <View style={[styles.row, { alignItems: 'flex-start' }]}>
+            <NumBadge n={1} color={colors.danger} />
+            <Lead style={styles.todo}>{v.bankStep}</Lead>
+          </View>
+        </Card>
+      ) : null}
+
+      <Card>
+        <Label>
+          {t.v_msg} · {t.pasted}
+        </Label>
+        <Text style={styles.message}>{v.message}</Text>
+      </Card>
+
+      {v.flags.length > 0 ? (
+        <Card>
+          {v.flagsHeading ? <H2>{v.flagsHeading}</H2> : null}
+          {v.flags.map((f, i) => (
+            <View key={i} style={{ gap: 6 }}>
+              <View style={[styles.row, { alignItems: 'flex-start', gap: 10 }]}>
+                <View style={{ marginTop: 2 }}>
+                  <Icon name="warning" size={22} color={colors.danger} />
+                </View>
+                <Lead style={{ color: colors.text, fontSize: 16, lineHeight: 25, flex: 1 }}>{f.text}</Lead>
+              </View>
+              <Text style={styles.quote}>“{f.evidence}”</Text>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      {v.contacts.length > 0 ? (
+        <Card>
+          {v.reportHeading ? <H2>{v.reportHeading}</H2> : null}
+          {v.contacts.map((c) => (
+            <View key={c.org} style={{ gap: 2 }}>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: colors.text }}>{c.org}</Text>
+              {[...c.phones, c.url, c.email]
+                .filter((line): line is string => Boolean(line))
+                .map((line) => (
+                  <Small key={line} style={{ fontSize: 15 }}>
+                    {line}
+                  </Small>
+                ))}
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card>
+        {v.advice ? <Lead style={styles.todo}>{v.advice}</Lead> : null}
+        <Small style={[styles.rule, !v.advice && styles.ruleAlone]}>{v.universalRule}</Small>
+      </Card>
+
+      {v.showActed ? (
+        <>
+          {/* Opens the local emergency screen; the server is told from Dec 4 (FR-020). */}
+          <Label style={{ marginTop: 4 }}>{t.v_acted}</Label>
+          <Button kind="acted" label={t.v_clicked} onPress={() => go('emergency', { acted: 'clicked' })} />
+          <Button kind="acted" label={t.v_shared} onPress={() => go('emergency', { acted: 'shared' })} />
+          <Button kind="acted" label={t.v_paid} onPress={() => go('emergency', { acted: 'paid' })} />
+        </>
+      ) : null}
+    </Screen>
+  );
+}
+
+/** The design prototype's sample verdicts, used by the demo alerts (FR-019). */
+function SampleVerdict() {
   const { t, go, state } = useApp();
-  const sc = scenario(state.scen, t);
+  const sc = scenario(state.scen === 'server' ? 'paste' : state.scen, t);
   const rs = riskStyle[sc.risk];
   const title = sc.risk === 'high' ? t.v_high : sc.risk === 'medium' ? t.v_med : t.v_low;
   const sub = sc.risk === 'high' ? t.v_high_sub : sc.risk === 'medium' ? t.v_med_sub : t.v_low_sub;
@@ -99,7 +256,7 @@ export function VerdictScreen() {
       {__DEV__ ? (
         <View style={styles.sampleNote}>
           <Small style={{ color: colors.textMuted }}>
-            Development build: sample verdict from the design prototype. Not connected to the backend yet.
+            Development build: sample verdict from the design prototype (demo alert). Pasted messages get a real check.
           </Small>
         </View>
       ) : null}
@@ -227,6 +384,16 @@ const styles = StyleSheet.create({
   banner: { borderRadius: 20, padding: 20, gap: 8 },
   bannerSub: { fontSize: 18, lineHeight: 27, fontWeight: '600' },
   bannerType: { fontSize: 15, lineHeight: 22, marginTop: 4 },
+  headline: { fontSize: 24, lineHeight: 33, fontWeight: '700' },
+  ruleAlone: { borderTopWidth: 0, paddingTop: 0 },
+  failIcon: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: colors.quoteBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   message: { fontSize: 16, lineHeight: 26, color: colors.text },
   removed: {
     backgroundColor: colors.text,

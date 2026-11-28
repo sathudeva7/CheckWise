@@ -52,6 +52,7 @@ def _enum(cls: type[StrEnum], name: str) -> SAEnum:
 class Channel(StrEnum):
     WHATSAPP = "wa"
     TELEGRAM = "tg"
+    APP = "app"  # the mobile app (spec 002); one users row per install
 
 
 class MessageType(StrEnum):
@@ -96,6 +97,24 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class Device(Base):
+    """One app install's registration (spec 002, data-model.md "devices").
+
+    Only the SHA-256 of the device token is stored; the token itself never is.
+    """
+
+    __tablename__ = "devices"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    platform: Mapped[str] = mapped_column(String(16))  # "android" in the MVP
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_seen_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class Session(Base):
     __tablename__ = "sessions"
 
@@ -119,6 +138,7 @@ class Message(Base):
         String(256)
     )  # media store key; deleted after 30 days
     extracted_text: Mapped[str | None] = mapped_column(Text)  # always the REDACTED text
+    origin: Mapped[str | None] = mapped_column(String(16))  # app: paste | sms | whatsapp | share
     lang: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

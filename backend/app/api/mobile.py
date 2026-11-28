@@ -1,0 +1,265 @@
+"""The mobile app's API (spec 002; contracts: specs/002-app-check/contracts/app-api.md).
+
+POST /app/devices  register an install: no sign-in, no personal data; returns a device token
+POST /app/check    check one message and return the verdict with its wording, in one request
+
+The server keeps only a hash of each device token. Checks run the spec 001 pipeline (redact,
+rules, enrich, Gemini within the budget, guard); the wording comes from the same code as the
+bot's replies (`respond.build_reply_parts`), in the language the user chose in the app.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import time
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from redis.asyncio import Redis
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.deps import get_analyser, get_directory, get_redis, settings_dep
+from app.config import Settings
+from app.data import Contact
+from app.db import db_session
+from app.models import Device
+from app.pipeline.analyse import Analyser
+from app.pipeline.check import check_text
+from app.pipeline.respond import build_notice, build_reply_parts
+from app.schemas import IndicatorKind, ReplyLanguage, Risk, ScamType, VerdictSource
+from app.storage.checks import save_app_check
+from app.storage.devices import device_for_token, register_device, touch
+
+log = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/app", tags=["app"])
+
+CHECKS_PER_MINUTE = 10  # per device, same as the bot's per-user limit (spec 002 FR-015)
+REGISTRATIONS_PER_HOUR = 10  # per caller address
+MAX_TEXT = 4000
+
+Origin = Literal["paste", "sms", "whatsapp", "share"]
+
+
+# --- Request and response shapes -------------------------------------------------------------
+
+
+class RegisterRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # no field for a name, phone or email can sneak in
+
+    platform: Literal["android"]
+    lang: ReplyLanguage
+
+
+class RegisterResponse(BaseModel):
+    device_token: str
+
+
+class CheckRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_TEXT)
+    ]
+    origin: Origin
+    lang: ReplyLanguage
+    sender: Annotated[str, StringConstraints(max_length=100)] | None = None  # not stored or used
+    device_hits: list[Annotated[str, StringConstraints(max_length=64)]] = Field(
+        default_factory=list, max_length=20
+    )  # never lowers a risk; not stored
+
+
+class FlagOut(BaseModel):
+    text: str
+    evidence: str
+
+
+class ContactOut(BaseModel):
+    org: str
+    phones: list[str]
+    url: str | None
+    email: str | None
+    note: str | None
+
+    @classmethod
+    def of(cls, c: Contact) -> ContactOut:
+        return cls(org=c.org, phones=list(c.phones), url=c.url, email=c.email, note=c.note)
+
+
+class Wording(BaseModel):
+    basic_label: str | None
+    headline: str | None
+    type_label: str | None
+    bank_step: str | None
+    flags_heading: str | None
+    flags: list[FlagOut]
+    report_heading: str | None
+    contacts: list[ContactOut]
+    advice: str | None
+    offer_report: bool
+    universal_rule: str
+    notice: str | None
+
+
+class IndicatorOut(BaseModel):
+    kind: IndicatorKind
+    value: str
+
+
+class CheckResponse(BaseModel):
+    check_id: int | None
+    risk: Risk
+    source: VerdictSource
+    uncertain: bool
+    off_topic: bool
+    scam_type: ScamType | None
+    bank_first: bool
+    user_acted: bool
+    redacted_text: str
+    lang: ReplyLanguage
+    indicators: list[IndicatorOut]
+    wording: Wording
+
+
+class Notice(BaseModel):
+    notice: str
+
+
+# --- Helpers ---------------------------------------------------------------------------------
+
+
+async def _over_limit(redis: Redis, key: str, limit: int, window_s: int) -> bool:
+    count = await redis.incr(key)
+    if count == 1:
+        await redis.expire(key, window_s)
+    return count > limit
+
+
+def _slow_down(lang: ReplyLanguage) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+        content={"notice": build_notice("slow_down", lang)},
+    )
+
+
+async def current_device(
+    session: Annotated[AsyncSession, Depends(db_session)],
+    authorization: Annotated[str | None, Header()] = None,
+) -> Device:
+    """The device behind `Authorization: Bearer <token>`, or 401 (nothing is checked or stored)."""
+    scheme, _, token = (authorization or "").partition(" ")
+    device = None
+    if scheme.lower() == "bearer" and token.strip():
+        device = await device_for_token(session, token.strip())
+    if device is None:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "unknown device")
+    return device
+
+
+# --- Routes ----------------------------------------------------------------------------------
+
+
+@router.post(
+    "/devices",
+    status_code=status.HTTP_201_CREATED,
+    response_model=RegisterResponse,
+    responses={429: {"model": Notice}},
+)
+async def register(
+    body: RegisterRequest,
+    request: Request,
+    session: Annotated[AsyncSession, Depends(db_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
+) -> Any:
+    ip = request.client.host if request.client else "unknown"
+    ip_key = hashlib.sha256(ip.encode()).hexdigest()[:16]  # Redis never holds the address
+    hour = int(time.time() // 3600)
+    if await _over_limit(redis, f"rl:app:reg:{ip_key}:{hour}", REGISTRATIONS_PER_HOUR, 3600):
+        return _slow_down(body.lang)
+
+    reg = await register_device(session, platform=body.platform, lang=body.lang)
+    await session.commit()
+    log.info("registered app device %s", reg.device_id)
+    return RegisterResponse(device_token=reg.token)
+
+
+@router.post("/check", response_model=CheckResponse, responses={429: {"model": Notice}})
+async def check(
+    body: CheckRequest,
+    device: Annotated[Device, Depends(current_device)],
+    session: Annotated[AsyncSession, Depends(db_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
+    analyser: Annotated[Analyser | None, Depends(get_analyser)],
+    directory: Annotated[tuple[Contact, ...], Depends(get_directory)],
+    settings: Annotated[Settings, Depends(settings_dep)],
+) -> Any:
+    started = time.perf_counter()
+    minute = int(time.time() // 60)
+    if await _over_limit(redis, f"rl:app:dev:{device.id}:{minute}", CHECKS_PER_MINUTE, 60):
+        return _slow_down(body.lang)
+
+    result = await check_text(
+        body.text,
+        analyser=analyser,
+        timeout_s=settings.gemini_timeout_s,
+        reply_language=body.lang,
+    )
+    verdict = result.verdict
+    parts = build_reply_parts(verdict, directory=directory)
+
+    if body.device_hits:
+        server_rules = sum(1 for f in verdict.red_flags if f.origin == "rule")
+        log.info(
+            "app check: %d on-device hits, %d server rule flags",
+            len(body.device_hits),
+            server_rules,
+        )
+
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    check_id: int | None = None
+    try:
+        await touch(session, device, lang=body.lang)
+        check_id = await save_app_check(
+            session,
+            user_id=device.user_id,
+            origin=body.origin,
+            result=result,
+            latency_ms=latency_ms,
+        )
+        await session.commit()
+    except Exception:
+        # The user's answer comes first, as on the bot (research R7).
+        log.exception("could not store app check for device %s (verdict was returned)", device.id)
+        await session.rollback()
+        check_id = None
+
+    return CheckResponse(
+        check_id=check_id,
+        risk=verdict.risk,
+        source=verdict.source,
+        uncertain=verdict.uncertain,
+        off_topic=verdict.off_topic,
+        scam_type=verdict.scam_type,
+        bank_first=verdict.bank_first,
+        user_acted=verdict.user_acted,
+        redacted_text=result.redacted_text,
+        lang=verdict.reply_language,
+        indicators=[IndicatorOut(kind=i.kind, value=i.value) for i in verdict.indicators],
+        wording=Wording(
+            basic_label=parts.basic_label,
+            headline=parts.headline,
+            type_label=parts.type_label,
+            bank_step=parts.bank_step,
+            flags_heading=parts.flags_heading,
+            flags=[FlagOut(text=f.text, evidence=f.evidence) for f in parts.flags],
+            report_heading=parts.report_heading,
+            contacts=[ContactOut.of(c) for c in parts.contacts],
+            advice=parts.advice,
+            offer_report=parts.offer_report,
+            universal_rule=parts.universal_rule,
+            notice=parts.notice,
+        ),
+    )
