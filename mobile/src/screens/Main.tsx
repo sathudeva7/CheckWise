@@ -7,6 +7,7 @@ import { languages } from '../i18n';
 import { openAccessSettings, postAlert } from '../../modules/notification-listener';
 import { APP_LABELS, type AppKey, appNameFor, useApp } from '../state';
 import { colors, riskStyle, type } from '../theme';
+import { toVerdictView } from '../verdictView';
 import { AppSwitches } from './Onboarding';
 
 /** Screen 7 (and 22): watching status, messages kept on the phone, manual check, recent checks. */
@@ -23,6 +24,8 @@ export function HomeScreen() {
     return r === 'high' ? t.v_high : r === 'medium' ? t.v_med : t.v_low;
   };
   const recent: ScenarioKey[] = [...(state.seenHigh ? (['high'] as const) : []), 'medium', 'low'];
+  // Sample rows (prototype) only in development, and only until there is a real check.
+  const sampleRecent: ScenarioKey[] = __DEV__ && state.recentChecks.length === 0 ? recent : [];
 
   const turnOn = () => {
     if (!state.accessGranted) openAccessSettings();
@@ -73,49 +76,80 @@ export function HomeScreen() {
       <Button label={t.home_check_btn} icon="clipboard" onPress={() => go('paste')} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
       <Small style={{ textAlign: 'center', marginTop: -8 }}>{t.home_check_sub}</Small>
 
-      <Label style={{ marginTop: 8 }}>{t.home_recent}</Label>
-      <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
-        {/* Real messages read while the app was open. No verdict yet: never call them safe. */}
-        {state.captured.map((m) => (
-          <View key={`${m.key}-${m.postedAt}`} style={[styles.rowBtn, styles.rowDivider]}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Pill text={t.home_unchecked} bg={colors.primaryTint} fg={colors.primary} />
-              <Text style={styles.capSender} numberOfLines={1}>
-                {m.sender || t.home_unknown_sender}
-                {m.conversation ? ` · ${m.conversation}` : ''}
-              </Text>
-              <Text style={styles.capText} numberOfLines={2}>
-                {m.text}
-              </Text>
-              <Small>
-                {appNameFor(m.packageName)} ·{' '}
-                {new Date(m.postedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-              </Small>
-            </View>
-          </View>
-        ))}
-        {recent.map((k, i) => {
-          const sc = scenario(k, t);
-          const rs = riskStyle[sc.risk];
-          return (
-            <Pressable
-              key={k}
-              accessibilityRole="button"
-              onPress={() => go('verdict', { scen: k })}
-              style={[styles.rowBtn, i < recent.length - 1 && styles.rowDivider]}
-            >
-              {/* Label above, source below: Sinhala and Tamil labels are too long to sit side by side. */}
-              <View style={{ flex: 1, gap: 4 }}>
-                <Pill text={titleFor(k)} bg={rs.pillBg} fg={rs.pillFg} />
-                <Small>
-                  {sc.app} · {k === 'high' ? t.r_today : sc.time}
-                </Small>
-              </View>
-              <Icon name="chevron" color={colors.textFaint} />
-            </Pressable>
-          );
-        })}
-      </Card>
+      {state.captured.length + state.recentChecks.length + sampleRecent.length > 0 ? (
+        <>
+          <Label style={{ marginTop: 8 }}>{t.home_recent}</Label>
+          <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
+            {/* Messages read while the app was open. Not checked: never shown with a risk level. */}
+            {state.captured.map((m, i) => {
+              const last =
+                i === state.captured.length - 1 &&
+                state.recentChecks.length + sampleRecent.length === 0;
+              return (
+                <View key={`cap-${m.key}-${m.postedAt}`} style={[styles.rowBtn, !last && styles.rowDivider]}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Pill text={t.home_unchecked} bg={colors.primaryTint} fg={colors.primary} />
+                    <Text style={styles.capSender} numberOfLines={1}>
+                      {m.sender || t.home_unknown_sender}
+                      {m.conversation ? ` · ${m.conversation}` : ''}
+                    </Text>
+                    <Text style={styles.capText} numberOfLines={2}>
+                      {m.text}
+                    </Text>
+                    <Small>
+                      {appNameFor(m.packageName)} ·{' '}
+                      {new Date(m.postedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                    </Small>
+                  </View>
+                </View>
+              );
+            })}
+            {/* Real checks from this session (spec 002); not saved on the phone or the server yet. */}
+            {state.recentChecks.map((c, i) => {
+              const v = toVerdictView(c, t.v_basic);
+              const rs = riskStyle[v.tone];
+              const last = i === state.recentChecks.length - 1;
+              return (
+                <Pressable
+                  key={`check-${c.check_id ?? i}-${i}`}
+                  accessibilityRole="button"
+                  onPress={() => go('verdict', { scen: 'server', lastCheck: c })}
+                  style={[styles.rowBtn, !last && styles.rowDivider]}
+                >
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Pill text={v.typeLabel ?? v.notice ?? ''} bg={rs.pillBg} fg={rs.pillFg} />
+                    <Small>
+                      {t.pasted} · {t.r_today}
+                    </Small>
+                  </View>
+                  <Icon name="chevron" color={colors.textFaint} />
+                </Pressable>
+              );
+            })}
+            {sampleRecent.map((k, i) => {
+              const sc = scenario(k, t);
+              const rs = riskStyle[sc.risk];
+              return (
+                <Pressable
+                  key={k}
+                  accessibilityRole="button"
+                  onPress={() => go('verdict', { scen: k })}
+                  style={[styles.rowBtn, i < sampleRecent.length - 1 && styles.rowDivider]}
+                >
+                  {/* Label above, source below: Sinhala and Tamil labels are too long to sit side by side. */}
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Pill text={titleFor(k)} bg={rs.pillBg} fg={rs.pillFg} />
+                    <Small>
+                      {sc.app} · {k === 'high' ? t.r_today : sc.time}
+                    </Small>
+                  </View>
+                  <Icon name="chevron" color={colors.textFaint} />
+                </Pressable>
+              );
+            })}
+          </Card>
+        </>
+      ) : null}
 
       <Button label={t.home_reports} kind="secondary" icon="file" onPress={() => go('reports')} />
     </Screen>
@@ -125,15 +159,23 @@ export function HomeScreen() {
 /** Screen 20: complaints with reference numbers and status. */
 export function ReportsScreen() {
   const { t, state } = useApp();
+  // SAMPLE until the filing agent is built (Dec 7): nothing has been sent, and the screen says so
+  // (spec 002 FR-021).
   const reports = [
-    ...(state.filed
-      ? [{ ref: 'SP-2026-000123', date: t.r_today, status: t.rep_sent, bg: colors.primaryTint, fg: colors.primary }]
-      : []),
-    { ref: 'SP-2026-000098', date: '12 Nov', status: t.rep_recv, bg: colors.okBg, fg: colors.okSub },
+    ...(state.filed ? [{ ref: 'SP-2026-000123', date: t.r_today }] : []),
+    { ref: 'SP-2026-000098', date: '12 Nov' },
   ];
   return (
     <Screen>
       <H1>{t.rep_title}</H1>
+      <Note
+        icon="info"
+        text={t.demo_not_sent}
+        bg={colors.quoteBg}
+        border={colors.border}
+        iconColor={colors.textBody}
+        textColor={colors.text}
+      />
       {reports.map((r) => (
         <Card key={r.ref} style={{ gap: 8 }}>
           <View style={styles.spaceBetween}>
@@ -142,7 +184,7 @@ export function ReportsScreen() {
           </View>
           <Text style={styles.ref}>{r.ref}</Text>
           <Small style={{ fontSize: 16, color: colors.text }}>Sri Lanka CERT</Small>
-          <Pill text={r.status} bg={r.bg} fg={r.fg} />
+          <Pill text={t.rep_demo} bg={colors.quoteBg} fg={colors.textBody} />
         </Card>
       ))}
       <Note

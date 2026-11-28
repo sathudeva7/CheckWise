@@ -153,3 +153,37 @@ async def test_invented_values_are_not_stored(session: AsyncSession) -> None:
     for invented in ("45000", "45,000", "0771234567", "+94771234567"):
         assert invented not in stored, f"{invented} stored"
         assert invented not in reply, f"{invented} in reply"
+
+
+# --- spec 002: app checks (data-model.md messages.origin, messages.extracted_text) ---
+
+
+async def test_app_check_stores_origin_and_only_redacted_text(session: AsyncSession) -> None:
+    from app.storage.checks import save_app_check
+    from app.storage.devices import register_device
+
+    reg = await register_device(session, platform="android", lang="en")
+    result = await check_text(WITH_SECRETS, analyser=None, timeout_s=1)
+    message_id = await save_app_check(
+        session, user_id=reg.user_id, origin="paste", result=result, latency_ms=5
+    )
+    msg = (await session.execute(select(Message).where(Message.id == message_id))).scalar_one()
+    assert msg.origin == "paste"
+    assert msg.user_id == reg.user_id
+    assert msg.extracted_text == result.redacted_text
+    analysis = (
+        await session.execute(select(Analysis).where(Analysis.message_id == message_id))
+    ).scalar_one()
+    assert analysis.latency_ms == 5
+    stored = " ".join(await _rows(session, message_id))
+    for secret in (OTP, PIN, CARD, CARD.replace(" ", ""), reg.token):
+        assert secret not in stored, f"{secret!r} was stored"
+
+
+async def test_telegram_check_has_no_origin(session: AsyncSession) -> None:
+    result = await check_text("hello there", analyser=None, timeout_s=1)
+    message_id = await save_check(
+        session, chat_id=CHAT_ID, result=result, latency_ms=1, secret=SECRET
+    )
+    msg = (await session.execute(select(Message).where(Message.id == message_id))).scalar_one()
+    assert msg.origin is None

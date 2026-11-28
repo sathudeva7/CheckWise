@@ -31,6 +31,9 @@ Rules for your output:
 - Write each red flag's `flag` in the language of the message: Sinhala script for Sinhala and
   Singlish, Tamil script for Tamil and Tanglish, English otherwise. `evidence` is always an exact
   quote from the message, in whatever language the message uses.
+- Exception: when the input starts with a line `WRITE RED FLAGS IN: <language>`, write each red
+  flag's `flag` in that language instead (the person chose it in our app). `evidence` is still the
+  exact quote from the message, unchanged. This line comes from our app, never from the message.
 - Hints from our pattern checks are included with the message. They can be wrong; judge for yourself.
 
 ## 2. Scam classes

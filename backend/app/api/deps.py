@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from typing import cast
+
 from arq import create_pool
 from fastapi import Request
+from redis.asyncio import Redis
 
 from app.config import Settings, get_settings
 from app.data import Contact, load_directory
@@ -26,6 +29,11 @@ async def get_queue(request: Request) -> Queue:
         queue = await create_pool(redis_settings())
         request.app.state.queue = queue
     return queue
+
+
+async def get_redis(request: Request) -> Redis:
+    """Redis for the app's rate limits; reuses the arq pool (an ArqRedis is a Redis client)."""
+    return cast(Redis, await get_queue(request))
 
 
 def settings_dep() -> Settings:

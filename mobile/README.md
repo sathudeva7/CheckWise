@@ -1,13 +1,15 @@
-# Suraksha-Pay mobile app (scaffold)
+# Suraksha-Pay mobile app
 
 React Native with Expo SDK 58 (development build, not Expo Go), TypeScript strict, Android first.
-This is a scaffold made before spec 002: it proves the notification listener works. The screens in
-`docs/Suraksha-Pay-App-Prototype.pdf` are the design to build towards.
+The screens follow `docs/Suraksha-Pay-App-Prototype.pdf`. Spec 002 (`specs/002-app-check/`) connects
+the "Check a message" screen to the backend.
 
 ## What is here
 
 | Path | What |
 | --- | --- |
+| `src/api.ts`, `src/config.ts` | Calls to the backend: registers the install (no sign-in; token in secure storage), `POST /app/check`, 15 s timeout |
+| `src/verdictView.ts` | What the screen shows for a server verdict or a failed check (pure, tested with `pnpm test`) |
 | `App.tsx` | Screen routing, top bars, Android back button, in-app alert banner, alert links (`suraksha-pay://alert/…`) |
 | `src/screens/` | The prototype's screens: first run (`Onboarding`), Home, reports, settings, delete (`Main`), paste, checking, verdict (`Verdict`), emergency and complaint (`Report`), and a developer listener test (`Developer`) |
 | `src/i18n/strings.json` | All app text in English, Sinhala and Tamil, extracted from the prototype. **Sinhala and Tamil are drafts awaiting native review** |
@@ -17,15 +19,20 @@ This is a scaffold made before spec 002: it proves the notification listener wor
 
 No SMS permission is requested; the app sees only what a notification shows.
 
-**Real now:** Notification access (opens Android settings, detects when it is on), choosing apps
+**Real now (spec 002):** pasted messages are checked by the backend (`/app/check`: redaction, rules,
+Gemini within 8 s, the guard) and the verdict screen shows the server's verdict and wording in the
+app's language. If the server cannot be reached the app says it could not check, and shows no risk.
+The install registers itself the first time; the token is kept in Android's secure storage.
+
+**Also real:** Notification access (opens Android settings, detects when it is on), choosing apps
 and pausing (the listener reads only those apps, nothing while paused), battery settings, the app's
 own Android alerts and tapping them to open the verdict, the three languages. Messages read while
 the app is open appear at the top of Home's recent checks as "Not checked yet" (in memory only,
 last 20; "Delete my data" clears them).
 
-**Sample for now:** verdicts, the sample rows under recent checks, the "128 messages stayed on your phone" counter, reports
-and the complaint draft. Nothing is sent anywhere: the on-device filter, redaction, `/app/check`
-and the filing agent come next. In development builds, **Settings → Demo controls** posts a sample
+**Sample for now:** the demo alerts' verdicts, the "128 messages stayed on your phone" counter, and
+the complaint flow: the draft and My reports say "Demo: nothing is sent yet". Automatic checks of
+notifications, the on-device filter and the filing agent come next. In development builds, **Settings → Demo controls** posts a sample
 High or Medium alert, toggles the "AI unavailable" label, opens the listener test and restarts the
 first-run setup. Settings are kept in memory, so the app starts at language choice on each launch.
 
@@ -44,9 +51,22 @@ pnpm install
 pnpm android        # builds the native app, installs it on the emulator or phone (first build is slow)
 pnpm start          # after that, JavaScript-only changes just need the dev server
 pnpm typecheck
+pnpm test           # Node's built-in test runner on src/**/*.test.ts
 ```
 
-Rebuild with `pnpm android` after changing anything in `modules/` or `app.json`.
+The app calls the API at `EXPO_PUBLIC_API_URL` (default `http://localhost:8000`, see `.env.example`).
+Start the backend (`uv run uvicorn app.main:app` in `backend/`), then forward the ports so
+`localhost` on the emulator or a USB phone reaches your laptop:
+
+```sh
+adb reverse tcp:8000 tcp:8000   # the API
+adb reverse tcp:8081 tcp:8081   # the dev server
+```
+
+Debug builds allow plain HTTP to the laptop; a release build needs an HTTPS API.
+
+Rebuild with `pnpm android` after changing anything in `modules/` or `app.json`, or adding a native
+library (spec 002 added `expo-secure-store`).
 
 ## Test on the emulator
 

@@ -6,6 +6,7 @@ import {
 } from '../modules/notification-listener';
 import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
+import type { CheckResponse } from './verdictView';
 
 // App state, kept in memory for now (settings persistence comes with spec 002).
 
@@ -34,7 +35,8 @@ export type State = {
   screen: ScreenName;
   lang: Lang;
   onboarded: boolean;
-  scen: ScenarioKey;
+  /** Which verdict the verdict screen shows: a sample, or `server` for `lastCheck`. */
+  scen: ScenarioKey | 'server';
   /** Demo: show the "Basic check (AI unavailable)" label on verdicts. */
   basic: boolean;
   paused: boolean;
@@ -54,9 +56,15 @@ export type State = {
   pasteText: string;
   /**
    * Messages the listener read while the app was open, newest first. Held in memory only and
-   * not checked yet: the on-device filter and /app/check come with spec 002.
+   * not checked yet: automatic checks of notifications and the on-device filter come next.
    */
   captured: CapturedNotification[];
+  /** The server's verdict for the last pasted message (spec 002). */
+  lastCheck: CheckResponse | null;
+  /** Why the last check did not give a verdict: never shown with a risk level. */
+  checkError: { kind: 'could_not_check' } | { kind: 'wait'; notice: string } | null;
+  /** Real checks made since the app opened (not saved anywhere in spec 002). Newest first. */
+  recentChecks: CheckResponse[];
 };
 
 /** How many captured messages to keep in memory. */
@@ -83,6 +91,9 @@ export const initialState: State = {
   keep: true,
   pasteText: '',
   captured: [],
+  lastCheck: null,
+  checkError: null,
+  recentChecks: [],
 };
 
 type Action =
