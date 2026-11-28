@@ -26,7 +26,9 @@ The install registers itself the first time; the token is kept in Android's secu
 
 **Also real:** Notification access (opens Android settings, detects when it is on), choosing apps
 and pausing (the listener reads only those apps, nothing while paused), battery settings, the app's
-own Android alerts and tapping them to open the verdict, the three languages.
+own Android alerts and tapping them to open the verdict, the three languages. Messages read while
+the app is open appear at the top of Home's recent checks as "Not checked yet" (in memory only,
+last 20; "Delete my data" clears them).
 
 **Sample for now:** the demo alerts' verdicts, the "128 messages stayed on your phone" counter, and
 the complaint flow: the draft and My reports say "Demo: nothing is sent yet". Automatic checks of
