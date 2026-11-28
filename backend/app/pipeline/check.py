@@ -22,7 +22,7 @@ from app.pipeline.extract import extract
 from app.pipeline.guard import apply_guard
 from app.pipeline.redact import redact
 from app.pipeline.rules import run_rules
-from app.schemas import GeminiAnalysis, Verdict
+from app.schemas import GeminiAnalysis, ReplyLanguage, Verdict
 
 log = logging.getLogger(__name__)
 
@@ -42,7 +42,10 @@ async def check_text(
     analyser: Analyser | None,
     timeout_s: float,
     prior_user_acted: bool = False,
+    reply_language: ReplyLanguage | None = None,
 ) -> CheckResult:
+    """`reply_language` is the app user's chosen language (spec 002 research R3): the reply and
+    Gemini's warning signs use it. None keeps spec 001's rule (the message's language)."""
     started = time.perf_counter()
     redacted = redact(text)
     facts = extract(redacted.text)
@@ -58,6 +61,7 @@ async def check_text(
             facts=facts,
             rule_hits=hits,
             enrichment=enrichment,
+            flag_language=reply_language,
         )
         try:
             model = await asyncio.wait_for(analyser.analyse(inp), timeout=timeout_s)
@@ -73,6 +77,8 @@ async def check_text(
         enrichment=enrichment,
         prior_user_acted=prior_user_acted,
     )
+    if reply_language is not None:
+        verdict = verdict.model_copy(update={"reply_language": reply_language})
     latency_ms = int((time.perf_counter() - started) * 1000)
     return CheckResult(
         verdict=verdict,

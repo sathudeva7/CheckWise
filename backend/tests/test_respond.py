@@ -197,3 +197,86 @@ def test_rules_only_reply_uses_script_language(markers: None, text: str, lang: s
     reply = build_reply(v, directory=DIRECTORY)
     assert reply.startswith(f"[{lang}:basic_check_label]")
     assert f"[{'en' if lang != 'en' else 'si'}:" not in reply
+
+
+# --- spec 002: structured reply parts for the app (research R4, contracts/app-api.md) ---
+
+from app.pipeline.respond import ReplyParts, build_reply_parts  # noqa: E402
+
+PART_CASES = {
+    **CASES,
+    "off_topic": verdict(
+        "What's the weather tomorrow?",
+        gemini(transcript="What's the weather tomorrow?", is_received_message=False),
+    ),
+    "uncertain_medium": verdict("Click http://example.top now", gemini(risk="Low")),
+}
+
+
+def _joined(p: ReplyParts) -> str:
+    """How the bot joins the parts (the reply build_reply sends)."""
+    if p.notice is not None:
+        return "\n\n".join([p.notice, p.universal_rule])
+    lines = [x for x in (p.basic_label, p.transcript, p.headline, p.type_label, p.bank_step) if x]
+    if p.flags_heading:
+        lines.append(p.flags_heading)
+        lines.extend(f"• {f.text}" for f in p.flags)
+    if p.report_heading:
+        lines.append(p.report_heading)
+        lines.extend(p.contact_lines)
+    if p.offer_report:
+        lines.append(p.offer_report_text)
+    if p.advice:
+        lines.append(p.advice)
+    lines.append(p.universal_rule)
+    return "\n\n".join(lines)
+
+
+@pytest.mark.parametrize("name", PART_CASES)
+def test_parts_join_to_the_bot_reply(name: str) -> None:
+    v = PART_CASES[name]
+    parts = build_reply_parts(v, directory=DIRECTORY)
+    assert _joined(parts) == build_reply(v, directory=DIRECTORY)
+
+
+@pytest.mark.parametrize("name", PART_CASES)
+def test_parts_media_transcript_matches_bot(name: str) -> None:
+    v = PART_CASES[name]
+    parts = build_reply_parts(v, directory=DIRECTORY, is_media=True)
+    assert _joined(parts) == build_reply(v, directory=DIRECTORY, is_media=True)
+
+
+def test_parts_offer_report_is_a_flag_not_reply_yes_text() -> None:
+    parts = build_reply_parts(CASES["high"], directory=DIRECTORY)
+    assert parts.offer_report is True
+    fields = [parts.headline, parts.advice, parts.bank_step, parts.universal_rule]
+    assert all("Reply YES" not in (f or "") for f in fields)
+    assert build_reply_parts(CASES["low"], directory=DIRECTORY).offer_report is False
+
+
+def test_parts_rules_only_has_label_and_gemini_has_none() -> None:
+    assert build_reply_parts(CASES["rules_only"], directory=DIRECTORY).basic_label
+    assert build_reply_parts(CASES["high"], directory=DIRECTORY).basic_label is None
+
+
+def test_parts_contacts_only_from_directory_and_bank_step_first() -> None:
+    parts = build_reply_parts(CASES["critical"], directory=DIRECTORY)
+    assert parts.bank_step is not None
+    assert parts.contacts and all(c in DIRECTORY for c in parts.contacts)
+    assert all(c.id != "bank" for c in parts.contacts)
+
+
+def test_parts_low_has_no_flags_and_off_topic_only_notice() -> None:
+    low = build_reply_parts(CASES["low"], directory=DIRECTORY)
+    assert low.flags == () and low.flags_heading is None
+    off = build_reply_parts(PART_CASES["off_topic"], directory=DIRECTORY)
+    assert off.notice is not None
+    assert off.headline is None and off.flags == () and off.type_label is None
+
+
+def test_parts_flags_keep_evidence_quotes() -> None:
+    parts = build_reply_parts(CASES["high"], directory=DIRECTORY)
+    assert parts.flags
+    for f in parts.flags:
+        assert f.evidence and f.evidence in MEETING
+    assert len(parts.flags) <= 3

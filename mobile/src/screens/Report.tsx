@@ -1,7 +1,7 @@
 import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
-import { Button, Card, H1, H2, Lead, NumBadge, Pill, Screen, Small, Switch } from '../components/ui';
+import { Button, Card, H1, H2, Lead, Note, NumBadge, Pill, Screen, Small, Switch } from '../components/ui';
 import { draftComplaint, scenario } from '../data/samples';
 import { stringsFor } from '../i18n';
 import { useApp } from '../state';
@@ -113,7 +113,13 @@ function Field({
 export function DraftScreen() {
   const { t, go, state } = useApp();
   // The complaint is always written in English (for CERT and the CID).
-  const sc = scenario(state.scen === 'low' ? 'high' : state.scen, stringsFor('en'));
+  const key = state.scen === 'low' ? 'high' : state.scen === 'server' ? 'paste' : state.scen;
+  const sample = scenario(key, stringsFor('en'));
+  // After a real check, describe the message the user actually checked (already redacted).
+  const sc =
+    state.scen === 'server' && state.lastCheck
+      ? { ...sample, kind: 'Suspected scam message', summary: `this message: "${state.lastCheck.redacted_text}"` }
+      : sample;
   const body = draftComplaint({
     sc,
     fromEmergency: state.reportFrom === 'emergency',
@@ -134,6 +140,14 @@ export function DraftScreen() {
       }
     >
       <H1>{t.dr_title}</H1>
+      <Note
+        icon="info"
+        text={t.demo_not_sent}
+        bg={colors.quoteBg}
+        border={colors.border}
+        iconColor={colors.textBody}
+        textColor={colors.text}
+      />
       <Pill text={t.dr_to} bg={colors.primaryTint} fg={colors.primary} />
       <Lead>{t.dr_sub}</Lead>
       <Card>

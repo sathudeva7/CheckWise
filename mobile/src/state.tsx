@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useMemo, useReducer } from '
 
 import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
+import type { CheckResponse } from './verdictView';
 
 // App state, kept in memory for now (settings persistence comes with spec 002).
 
@@ -30,7 +31,8 @@ export type State = {
   screen: ScreenName;
   lang: Lang;
   onboarded: boolean;
-  scen: ScenarioKey;
+  /** Which verdict the verdict screen shows: a sample, or `server` for `lastCheck`. */
+  scen: ScenarioKey | 'server';
   /** Demo: show the "Basic check (AI unavailable)" label on verdicts. */
   basic: boolean;
   paused: boolean;
@@ -48,6 +50,12 @@ export type State = {
   phone: string;
   keep: boolean;
   pasteText: string;
+  /** The server's verdict for the last pasted message (spec 002). */
+  lastCheck: CheckResponse | null;
+  /** Why the last check did not give a verdict: never shown with a risk level. */
+  checkError: { kind: 'could_not_check' } | { kind: 'wait'; notice: string } | null;
+  /** Real checks made since the app opened (not saved anywhere in spec 002). Newest first. */
+  recentChecks: CheckResponse[];
 };
 
 export const initialState: State = {
@@ -70,6 +78,9 @@ export const initialState: State = {
   phone: '',
   keep: true,
   pasteText: '',
+  lastCheck: null,
+  checkError: null,
+  recentChecks: [],
 };
 
 type Action =

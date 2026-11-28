@@ -3,7 +3,8 @@
 Rules this module guarantees (tests/test_respond.py):
 - The reply is written entirely in `verdict.reply_language`: every block, including rule and
   enrichment warning signs (`flag.<key>`) and the bank note, comes from that language's
-  templates. Only Gemini's own warning signs are model text, written in the message's language.
+  templates. Only Gemini's own warning signs are model text, written in the message's language
+  (for app checks, in the language the user chose in the app: spec 002 research R3).
 - A rules-only verdict always carries the "Basic check (AI unavailable)" label.
 - Contacts and phone numbers come only from the directory, never from the model.
 - When the bank comes first, the bank step appears before any other contact.
@@ -15,10 +16,13 @@ Block order: contracts/telegram-bot.md, "Verdict reply structure".
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 from app.data import Contact, load_templates
 from app.schemas import ReplyLanguage, Risk, Verdict, VerdictFlag, VerdictSource
 
 MAX_RED_FLAGS_SHOWN = 3
+BLOCK_SEP = "\n\n"  # between reply blocks in the bot's message
 
 NOTICE_KEYS = ("welcome", "text_only", "off_topic", "slow_down", "group_redirect")
 
@@ -34,16 +38,107 @@ def _contact_line(c: Contact) -> str:
     return "• " + " — ".join(parts)
 
 
-def _flag_line(t: dict[str, str], f: VerdictFlag) -> str:
-    text = t[f"flag.{f.key}"].format(**f.params) if f.key else f.flag
-    return f"• {text}"
-
-
 def build_notice(key: str, lang: ReplyLanguage) -> str:
     """A fixed message that is not a verdict (welcome, text only, slow down, ...)."""
     if key not in NOTICE_KEYS:
         raise ValueError(f"unknown notice {key!r}")
     return load_templates(lang)[key]
+
+
+@dataclass(frozen=True)
+class FlagPart:
+    text: str  # in the reply language (template) or as Gemini wrote it
+    evidence: str  # exact quote from the message
+
+
+@dataclass(frozen=True)
+class ReplyParts:
+    """One verdict's reply, block by block (spec 002 research R4).
+
+    `build_reply` joins these for the bot; the app API returns them so the app can lay them
+    out. Both come from this one function, so the bot and the app never disagree.
+    """
+
+    universal_rule: str
+    notice: str | None = None  # off-topic refusal; when set, only it and the rule are shown
+    basic_label: str | None = None
+    transcript: str | None = None
+    headline: str | None = None
+    type_label: str | None = None
+    bank_step: str | None = None
+    flags_heading: str | None = None
+    flags: tuple[FlagPart, ...] = ()
+    report_heading: str | None = None
+    contacts: tuple[Contact, ...] = ()
+    contact_lines: tuple[str, ...] = ()
+    offer_report: bool = False
+    offer_report_text: str = ""  # the bot's wording ("Reply YES"); the app shows a button
+    advice: str | None = None
+
+
+def _flag_text(t: dict[str, str], f: VerdictFlag) -> str:
+    return t[f"flag.{f.key}"].format(**f.params) if f.key else f.flag
+
+
+def build_reply_parts(
+    verdict: Verdict,
+    *,
+    directory: tuple[Contact, ...],
+    is_media: bool = False,
+) -> ReplyParts:
+    t = load_templates(verdict.reply_language)
+
+    if verdict.off_topic:
+        return ReplyParts(universal_rule=t["universal_rule"], notice=t["off_topic"])
+
+    if verdict.risk == Risk.CRITICAL:
+        headline = t["verdict_critical"]
+    elif verdict.uncertain and verdict.risk.rank < Risk.HIGH.rank:
+        headline = t["verdict_uncertain"]
+    elif verdict.risk == Risk.HIGH:
+        headline = t["verdict_high"]
+    elif verdict.risk == Risk.MEDIUM:
+        headline = t["verdict_medium"]
+    else:
+        headline = t["verdict_low"]
+
+    flags = verdict.red_flags[:MAX_RED_FLAGS_SHOWN] if verdict.risk != Risk.LOW else []
+
+    contacts: tuple[Contact, ...] = ()
+    offer_report = False
+    advice: str | None = None
+    if verdict.risk == Risk.CRITICAL or verdict.bank_first:
+        # CBSL is an escalation for later (bank did not resolve it), not an emergency step.
+        # TODO: route by scam type (hijack/phishing -> CERT first, money lost -> CID first).
+        contacts = tuple(
+            c for c in directory if c.id != "bank" and "bank_unresolved" not in c.purposes
+        )
+        offer_report = True
+    elif verdict.risk == Risk.HIGH:
+        offer_report = True
+    elif verdict.risk == Risk.MEDIUM or verdict.uncertain:
+        advice = t["verify_steps"]
+
+    return ReplyParts(
+        universal_rule=t["universal_rule"],
+        basic_label=t["basic_check_label"] if verdict.source == VerdictSource.RULES_ONLY else None,
+        transcript=(
+            t["transcript_echo"].format(transcript=verdict.transcript)
+            if is_media and verdict.transcript
+            else None
+        ),
+        headline=headline,
+        type_label=t[f"type.{verdict.scam_type.value}" if verdict.scam_type else "type.unknown"],
+        bank_step=t["bank_first"].format(bank_note=t["bank_note"]) if verdict.bank_first else None,
+        flags_heading=t["red_flags_heading"] if flags else None,
+        flags=tuple(FlagPart(text=_flag_text(t, f), evidence=f.evidence) for f in flags),
+        report_heading=t["report_heading"] if contacts else None,
+        contacts=contacts,
+        contact_lines=tuple(_contact_line(c) for c in contacts),
+        offer_report=offer_report,
+        offer_report_text=t["offer_report"],
+        advice=advice,
+    )
 
 
 def build_reply(
@@ -52,50 +147,20 @@ def build_reply(
     directory: tuple[Contact, ...],
     is_media: bool = False,
 ) -> str:
-    t = load_templates(verdict.reply_language)
+    p = build_reply_parts(verdict, directory=directory, is_media=is_media)
+    if p.notice is not None:
+        return BLOCK_SEP.join([p.notice, p.universal_rule])
 
-    if verdict.off_topic:
-        return "\n\n".join([t["off_topic"], t["universal_rule"]])
-
-    lines: list[str] = []
-    if verdict.source == VerdictSource.RULES_ONLY:
-        lines.append(t["basic_check_label"])
-    if is_media and verdict.transcript:
-        lines.append(t["transcript_echo"].format(transcript=verdict.transcript))
-
-    if verdict.risk == Risk.CRITICAL:
-        lines.append(t["verdict_critical"])
-    elif verdict.uncertain and verdict.risk.rank < Risk.HIGH.rank:
-        lines.append(t["verdict_uncertain"])
-    elif verdict.risk == Risk.HIGH:
-        lines.append(t["verdict_high"])
-    elif verdict.risk == Risk.MEDIUM:
-        lines.append(t["verdict_medium"])
-    else:
-        lines.append(t["verdict_low"])
-
-    lines.append(t[f"type.{verdict.scam_type.value}" if verdict.scam_type else "type.unknown"])
-
-    if verdict.bank_first:
-        lines.append(t["bank_first"].format(bank_note=t["bank_note"]))
-
-    flags = verdict.red_flags[:MAX_RED_FLAGS_SHOWN]
-    if flags and verdict.risk != Risk.LOW:
-        lines.append(t["red_flags_heading"])
-        lines.extend(_flag_line(t, f) for f in flags)
-
-    if verdict.risk == Risk.CRITICAL or verdict.bank_first:
-        # CBSL is an escalation for later (bank did not resolve it), not an emergency step.
-        # TODO: route by scam type (hijack/phishing -> CERT first, money lost -> CID first).
-        report_to = [c for c in directory if c.id != "bank" and "bank_unresolved" not in c.purposes]
-        if report_to:
-            lines.append(t["report_heading"])
-            lines.extend(_contact_line(c) for c in report_to)
-        lines.append(t["offer_report"])
-    elif verdict.risk == Risk.HIGH:
-        lines.append(t["offer_report"])
-    elif verdict.risk == Risk.MEDIUM or verdict.uncertain:
-        lines.append(t["verify_steps"])
-
-    lines.append(t["universal_rule"])
-    return "\n\n".join(lines)
+    lines = [x for x in (p.basic_label, p.transcript, p.headline, p.type_label, p.bank_step) if x]
+    if p.flags_heading:
+        lines.append(p.flags_heading)
+        lines.extend(f"• {f.text}" for f in p.flags)
+    if p.report_heading:
+        lines.append(p.report_heading)
+        lines.extend(p.contact_lines)
+    if p.offer_report:
+        lines.append(p.offer_report_text)
+    if p.advice:
+        lines.append(p.advice)
+    lines.append(p.universal_rule)
+    return BLOCK_SEP.join(lines)

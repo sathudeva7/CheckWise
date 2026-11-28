@@ -30,7 +30,7 @@ specs/                     Spec Kit feature specs (created by /speckit-specify)
 
 ## Commands
 
-Run backend commands from `backend/`, dashboard commands from `dashboard/`.
+Run backend commands from `backend/`, dashboard commands from `dashboard/`, app commands from `mobile/`.
 
 | Task | Command |
 | --- | --- |
@@ -44,6 +44,10 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`.
 | Dashboard checks | `pnpm lint && pnpm format:check && pnpm build` |
 | New migration | `uv run alembic revision --autogenerate -m "..."`, then read it; `uv run alembic upgrade head` |
 | Eval | `uv run --project backend python eval/score.py [--gemini-off]` (repo root) |
+| App: build and install on the emulator or phone | `pnpm android` (from `mobile/`; again after changing `modules/`, `app.json` or a native library) |
+| App: dev server | `pnpm start` (not with `CI=1`, which turns off reloads) |
+| App: reach the local API | `adb reverse tcp:8000 tcp:8000` and `adb reverse tcp:8081 tcp:8081` |
+| App checks | `pnpm typecheck && pnpm test` |
 
 Before saying a task is done, run the tests and checks for what you changed and report the output.
 
@@ -76,7 +80,7 @@ Changing any path in `.github/CODEOWNERS` needs tests first and an owner review.
   schemas and must be kept in sync.
 - **Mobile app:** TypeScript strict, function components; native code only in the one Kotlin module
   for notification access. User-facing text comes from the backend templates; no Gemini key in the
-  app. Mobile commands are added to the table above by spec 002.
+  app. Mobile commands are in the table above (from `mobile/`).
 - Keep changes small and on one task. Do not refactor unrelated code.
 
 ## Stubs with fixed contracts

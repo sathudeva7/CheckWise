@@ -116,8 +116,6 @@
     "dr_approve": "Approve and send",
     "rep_title": "My reports",
     "rep_ref": "Reference",
-    "rep_sent": "Sent · waiting for reply",
-    "rep_recv": "Received by CERT",
     "rep_note": "Write down your reference numbers. If you reinstall the app, this list starts empty.",
     "set_title": "Settings",
     "set_watch": "Apps we watch",
@@ -137,7 +135,14 @@
     "del_btn": "Delete my data",
     "del_cancel": "Keep my data",
     "del_done": "Your data is deleted",
-    "del_restart": "Start again"
+    "del_restart": "Start again",
+    "chk_fail_title": "We could not check this message",
+    "chk_fail_sub": "Nothing was decided about it, so treat it with care. Check your internet connection and try again.",
+    "chk_retry": "Try again",
+    "chk_wait_title": "Please wait a moment",
+    "paste_limit": "Only the first 4,000 characters can be checked.",
+    "demo_not_sent": "Demo: nothing is sent yet. Sending complaints is still being built.",
+    "rep_demo": "Demo · not sent"
   },
   "si": {
     "continue": "ඉදිරියට",
@@ -256,8 +261,6 @@
     "dr_approve": "අනුමත කර යවන්න",
     "rep_title": "මගේ පැමිණිලි",
     "rep_ref": "යොමු අංකය",
-    "rep_sent": "යැව්වා · පිළිතුරක් බලාපොරොත්තුවෙන්",
-    "rep_recv": "CERT වෙත ලැබුණි",
     "rep_note": "ඔබේ යොමු අංක ලියා තබාගන්න. යෙදුම නැවත ස්ථාපනය කළහොත් මෙම ලැයිස්තුව හිස් වේ.",
     "set_title": "සැකසුම්",
     "set_watch": "අප නිරීක්ෂණය කරන යෙදුම්",
@@ -277,7 +280,14 @@
     "del_btn": "මගේ දත්ත මකන්න",
     "del_cancel": "මගේ දත්ත තබාගන්න",
     "del_done": "ඔබේ දත්ත මකා දැමුණි",
-    "del_restart": "නැවත ආරම්භ කරන්න"
+    "del_restart": "නැවත ආරම්භ කරන්න",
+    "chk_fail_title": "මෙම පණිවිඩය පරීක්ෂා කිරීමට නොහැකි විය",
+    "chk_fail_sub": "එය ගැන කිසිවක් තීරණය වී නැත, එබැවින් ප්‍රවේශමෙන් සලකන්න. ඔබගේ අන්තර්ජාල සම්බන්ධතාවය පරීක්ෂා කර නැවත උත්සාහ කරන්න.",
+    "chk_retry": "නැවත උත්සාහ කරන්න",
+    "chk_wait_title": "කරුණාකර මොහොතක් රැඳී සිටින්න",
+    "paste_limit": "පළමු අක්ෂර 4,000 පමණක් පරීක්ෂා කළ හැක.",
+    "demo_not_sent": "ආදර්ශනය: තවමත් කිසිවක් යවා නැත. පැමිණිලි යැවීම තවමත් ගොඩනඟමින් පවතී.",
+    "rep_demo": "ආදර්ශනය · යවා නැත"
   },
   "ta": {
     "continue": "தொடரவும்",
@@ -396,8 +406,6 @@
     "dr_approve": "ஒப்புதல் அளித்து அனுப்பு",
     "rep_title": "என் புகார்கள்",
     "rep_ref": "குறிப்பு எண்",
-    "rep_sent": "அனுப்பப்பட்டது · பதிலுக்குக் காத்திருக்கிறது",
-    "rep_recv": "CERT பெற்றுக்கொண்டது",
     "rep_note": "உங்கள் குறிப்பு எண்களை எழுதி வையுங்கள். செயலியை மீண்டும் நிறுவினால் இந்தப் பட்டியல் காலியாகும்.",
     "set_title": "அமைப்புகள்",
     "set_watch": "நாங்கள் கண்காணிக்கும் செயலிகள்",
@@ -417,6 +425,13 @@
     "del_btn": "என் தரவை நீக்கு",
     "del_cancel": "என் தரவை வைத்திரு",
     "del_done": "உங்கள் தரவு நீக்கப்பட்டது",
-    "del_restart": "மீண்டும் தொடங்கு"
+    "del_restart": "மீண்டும் தொடங்கு",
+    "chk_fail_title": "இந்தச் செய்தியைச் சரிபார்க்க முடியவில்லை",
+    "chk_fail_sub": "இதைப் பற்றி எதுவும் முடிவு செய்யப்படவில்லை, எனவே கவனமாக இருங்கள். இணைய இணைப்பைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+    "chk_retry": "மீண்டும் முயற்சிக்கவும்",
+    "chk_wait_title": "சிறிது நேரம் காத்திருக்கவும்",
+    "paste_limit": "முதல் 4,000 எழுத்துகள் மட்டுமே சரிபார்க்கப்படும்.",
+    "demo_not_sent": "மாதிரி: இன்னும் எதுவும் அனுப்பப்படவில்லை. புகார்களை அனுப்பும் வசதி இன்னும் உருவாக்கப்படுகிறது.",
+    "rep_demo": "மாதிரி · அனுப்பப்படவில்லை"
   }
 }
