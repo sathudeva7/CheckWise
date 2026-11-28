@@ -5,7 +5,7 @@ import { Button, Card, H1, H2, InfoRow, Label, Note, Pill, Screen, Small, Switch
 import { SAMPLE_STAYED, scenario, type ScenarioKey } from '../data/samples';
 import { languages } from '../i18n';
 import { openAccessSettings, postAlert } from '../../modules/notification-listener';
-import { APP_LABELS, type AppKey, useApp } from '../state';
+import { APP_LABELS, type AppKey, appNameFor, useApp } from '../state';
 import { colors, riskStyle, type } from '../theme';
 import { toVerdictView } from '../verdictView';
 import { AppSwitches } from './Onboarding';
@@ -76,10 +76,34 @@ export function HomeScreen() {
       <Button label={t.home_check_btn} icon="clipboard" onPress={() => go('paste')} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
       <Small style={{ textAlign: 'center', marginTop: -8 }}>{t.home_check_sub}</Small>
 
-      {state.recentChecks.length + sampleRecent.length > 0 ? (
+      {state.captured.length + state.recentChecks.length + sampleRecent.length > 0 ? (
         <>
           <Label style={{ marginTop: 8 }}>{t.home_recent}</Label>
           <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
+            {/* Messages read while the app was open. Not checked: never shown with a risk level. */}
+            {state.captured.map((m, i) => {
+              const last =
+                i === state.captured.length - 1 &&
+                state.recentChecks.length + sampleRecent.length === 0;
+              return (
+                <View key={`cap-${m.key}-${m.postedAt}`} style={[styles.rowBtn, !last && styles.rowDivider]}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Pill text={t.home_unchecked} bg={colors.primaryTint} fg={colors.primary} />
+                    <Text style={styles.capSender} numberOfLines={1}>
+                      {m.sender || t.home_unknown_sender}
+                      {m.conversation ? ` · ${m.conversation}` : ''}
+                    </Text>
+                    <Text style={styles.capText} numberOfLines={2}>
+                      {m.text}
+                    </Text>
+                    <Small>
+                      {appNameFor(m.packageName)} ·{' '}
+                      {new Date(m.postedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                    </Small>
+                  </View>
+                </View>
+              );
+            })}
             {/* Real checks from this session (spec 002); not saved on the phone or the server yet. */}
             {state.recentChecks.map((c, i) => {
               const v = toVerdictView(c, t.v_basic);
@@ -278,7 +302,7 @@ export function DeleteScreen() {
     <Screen
       footer={
         <>
-          <Button label={t.del_btn} kind="danger" onPress={() => go('deleted')} />
+          <Button label={t.del_btn} kind="danger" onPress={() => go('deleted', { captured: [] })} />
           <Button label={t.del_cancel} kind="secondary" onPress={() => go('settings')} />
         </>
       }
@@ -352,6 +376,8 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700', color: colors.text },
   rowBtn: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 12, paddingHorizontal: 4 },
   rowDivider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+  capSender: { fontSize: 15, fontWeight: '600', color: colors.text },
+  capText: { fontSize: 15, color: colors.text },
   rowText: { fontSize: 17, color: colors.text },
   spaceBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   ref: { fontSize: 22, fontWeight: '700', letterSpacing: 0.4, color: colors.text },
