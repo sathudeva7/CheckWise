@@ -1,0 +1,2 @@
+# React Native's C++ build (CMake/ninja) loops on Windows with pnpm's linked layout; use a flat node_modules.
+nodeLinker: hoisted

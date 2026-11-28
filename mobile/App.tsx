@@ -1,0 +1,255 @@
+import { StatusBar } from 'expo-status-bar';
+import { type JSX, useEffect, useRef } from 'react';
+import {
+  AppState,
+  BackHandler,
+  Keyboard,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+
+import {
+  isAccessGranted,
+  setWatchedPackages,
+} from './modules/notification-listener';
+import { Icon } from './src/components/Icon';
+import { TopBar } from './src/components/ui';
+import { fill } from './src/i18n';
+import { useInsets } from './src/insets';
+import { DeveloperScreen } from './src/screens/Developer';
+import {
+  DeleteScreen,
+  DeletedScreen,
+  HomeScreen,
+  ReportsScreen,
+  SettingsScreen,
+} from './src/screens/Main';
+import {
+  AccessScreen,
+  AppsScreen,
+  BatteryScreen,
+  LanguageScreen,
+  PrivacyScreen,
+} from './src/screens/Onboarding';
+import { DetailsScreen, DraftScreen, EmergencyScreen } from './src/screens/Report';
+import { CheckingScreen, PasteScreen, VerdictScreen } from './src/screens/Verdict';
+import { APP_PACKAGES, type AppKey, AppProvider, type ScreenName, type State, useApp } from './src/state';
+import { colors } from './src/theme';
+
+/** In development, also read test notifications posted with `adb shell cmd notification post`. */
+const DEV_PACKAGES = __DEV__ ? ['com.android.shell'] : [];
+
+export default function App() {
+  return (
+    <>
+      <AppProvider>
+        <Router />
+        <StatusBar style="dark" />
+      </AppProvider>
+    </>
+  );
+}
+
+const SCREENS: Record<ScreenName, () => JSX.Element> = {
+  lang: LanguageScreen,
+  privacy: PrivacyScreen,
+  access: AccessScreen,
+  apps: AppsScreen,
+  battery: BatteryScreen,
+  home: HomeScreen,
+  paste: PasteScreen,
+  checking: CheckingScreen,
+  verdict: VerdictScreen,
+  emergency: EmergencyScreen,
+  details: DetailsScreen,
+  draft: DraftScreen,
+  reports: ReportsScreen,
+  settings: SettingsScreen,
+  delete: DeleteScreen,
+  deleted: DeletedScreen,
+  developer: DeveloperScreen,
+};
+
+const ONBOARDING_STEP: Partial<Record<ScreenName, number>> = { privacy: 1, access: 2, apps: 3, battery: 4 };
+const NO_BAR: ScreenName[] = ['lang', 'checking', 'deleted'];
+
+function backTarget(state: State): ScreenName | null {
+  const back: Partial<Record<ScreenName, ScreenName>> = {
+    privacy: 'lang',
+    access: 'privacy',
+    apps: 'access',
+    battery: 'apps',
+    paste: 'home',
+    verdict: 'home',
+    emergency: 'verdict',
+    details: state.reportFrom,
+    draft: 'details',
+    reports: 'home',
+    settings: 'home',
+    delete: 'settings',
+    developer: 'settings',
+  };
+  return back[state.screen] ?? null;
+}
+
+function Router() {
+  const { state, t, go, set } = useApp();
+  const insets = useInsets();
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  // Notification access can change in Android settings while the app is in the background.
+  useEffect(() => {
+    set({ accessGranted: isAccessGranted() });
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') set({ accessGranted: isAccessGranted() });
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The listener reads only the apps switched on, and nothing while warnings are paused.
+  useEffect(() => {
+    const packages = state.paused
+      ? []
+      : [
+          ...(Object.keys(APP_PACKAGES) as AppKey[]).filter((k) => state.apps[k]).flatMap((k) => APP_PACKAGES[k]),
+          ...DEV_PACKAGES,
+        ];
+    setWatchedPackages(packages);
+  }, [state.apps, state.paused]);
+
+  // Tapping one of our alerts opens suraksha-pay://alert/<id>.
+  useEffect(() => {
+    const open = (url: string | null | undefined) => {
+      const match = url?.match(/^suraksha-pay:\/\/alert\/(?:demo-)?(high|medium)/);
+      if (!match) return;
+      const risk = match[1] as 'high' | 'medium';
+      go('verdict', { scen: risk, seenHigh: stateRef.current.seenHigh || risk === 'high' });
+    };
+    void Linking.getInitialURL().then(open);
+    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Android back button follows the same back path as the top bar.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // If the keyboard is still up, Back only hides it, so typed details are not lost.
+      if (Keyboard.isVisible()) {
+        Keyboard.dismiss();
+        return true;
+      }
+      const target = backTarget(stateRef.current);
+      if (!target) return false;
+      go(target);
+      return true;
+    });
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const Current = SCREENS[state.screen];
+  const step = ONBOARDING_STEP[state.screen];
+  const back = backTarget(state);
+  const title = step
+    ? fill(t.step, { n: step })
+    : state.screen === 'settings'
+      ? t.set_title
+      : state.screen === 'developer'
+        ? 'Developer'
+        : undefined;
+
+  return (
+    <View style={[styles.root, { paddingTop: insets.top }]}>
+      {NO_BAR.includes(state.screen) ? null : state.screen === 'home' ? (
+        <View style={styles.homeBar}>
+          <View style={styles.brand}>
+            <Icon name="shield" size={28} color={colors.primary} />
+            <Text style={styles.brandText}>Suraksha-Pay</Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t.home_settings}
+            onPress={() => go('settings')}
+            style={styles.iconBtn}
+            hitSlop={8}
+          >
+            <Icon name="settings" />
+          </Pressable>
+        </View>
+      ) : (
+        <TopBar title={title} backLabel={t.back} onBack={back ? () => go(back) : undefined} />
+      )}
+
+      <View style={{ flex: 1 }}>
+        <Current />
+        {state.banner && state.screen === 'home' ? <AlertBanner risk={state.banner} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** While the app is open, the alert also shows as a banner (prototype screens 8–9). */
+function AlertBanner({ risk }: { risk: 'high' | 'medium' }) {
+  const { t, go, state } = useApp();
+  const high = risk === 'high';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => go('verdict', { scen: risk, seenHigh: state.seenHigh || high })}
+      style={styles.banner}
+    >
+      <View style={[styles.bannerIcon, { backgroundColor: high ? colors.danger : '#FEF0C7' }]}>
+        <Icon name="warning" color={high ? colors.white : '#93370D'} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.bannerApp}>{t.notif_app}</Text>
+        <Text style={styles.bannerTitle}>{high ? t.notif_high_t : t.notif_med_t}</Text>
+        <Text style={styles.bannerBody}>{high ? t.notif_high_b : t.notif_med_b}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, backgroundColor: colors.bg },
+  homeBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingTop: 4,
+    minHeight: 56,
+  },
+  brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 8 },
+  brandText: { fontSize: 20, fontWeight: '700', color: colors.text },
+  iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  banner: {
+    position: 'absolute',
+    top: 4,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 22,
+    padding: 14,
+    elevation: 12,
+    shadowColor: colors.text,
+    shadowOpacity: 0.22,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 12 },
+  },
+  bannerIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  bannerApp: { fontSize: 13, color: colors.textMuted },
+  bannerTitle: { fontSize: 16, fontWeight: '700', lineHeight: 22, color: colors.text },
+  bannerBody: { fontSize: 15, lineHeight: 22, color: colors.textBody },
+});
