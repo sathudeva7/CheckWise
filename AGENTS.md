@@ -48,6 +48,7 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`, app 
 | App: dev server | `pnpm start` (not with `CI=1`, which turns off reloads) |
 | App: reach the local API | `adb reverse tcp:8000 tcp:8000` and `adb reverse tcp:8081 tcp:8081` |
 | App checks | `pnpm typecheck && pnpm test` |
+| Export the on-device filter patterns (after changing `rules.py`, `extract.py` or `redact.py`) | `uv run python scripts/export_mobile_patterns.py` (from `backend/`) |
 
 Before saying a task is done, run the tests and checks for what you changed and report the output.
 
@@ -59,7 +60,8 @@ Never:
 - fill a missing fact with a default value, or keep an indicator that is not in the message;
 - send content to Gemini or the database before `pipeline/redact.py` has run;
 - let the app send a message off the phone when its on-device filter found nothing, or keep a copy
-  of it; the filter's patterns come from `rules.py`, never a hand-copied list;
+  of it; the filter's patterns come from `rules.py`, `extract.py` and `redact.py` through
+  `scripts/export_mobile_patterns.py`, never a hand-copied list;
 - let the app or bot call a message "safe" because the filter skipped it;
 - hide a fallback: rules-only replies carry the "Basic check (AI unavailable)" label;
 - send anything to an authority without the user's approval of the final text;

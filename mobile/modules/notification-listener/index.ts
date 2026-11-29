@@ -39,6 +39,16 @@ export function postAlert(id: string, title: string, body: string, high: boolean
   NotificationListenerModule.postAlert(id, title, body, high);
 }
 
+/** Removes an alert or notice that is still showing. */
+export function cancelAlert(id: string): void {
+  NotificationListenerModule.cancelAlert(id);
+}
+
+/** False when the user blocked the app's notifications: alerts cannot appear. */
+export function areAlertsAllowed(): boolean {
+  return NotificationListenerModule.areAlertsAllowed();
+}
+
 export type Subscription = ReturnType<typeof NotificationListenerModule.addListener>;
 
 export function addNotificationListener(

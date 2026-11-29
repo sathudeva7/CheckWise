@@ -1,16 +1,21 @@
-import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, InfoRow, Label, Note, Pill, Screen, Small, SwitchRow } from '../components/ui';
-import { SAMPLE_STAYED, scenario, type ScenarioKey } from '../data/samples';
+import { appStore } from '../alerts/appStore';
+import { deleteAll } from '../alerts/store';
+import { scenario, type ScenarioKey } from '../data/samples';
 import { languages } from '../i18n';
-import { openAccessSettings, postAlert } from '../../modules/notification-listener';
+import { areAlertsAllowed, openAccessSettings, postAlert } from '../../modules/notification-listener';
 import { APP_LABELS, type AppKey, appNameFor, useApp } from '../state';
 import { colors, riskStyle, type } from '../theme';
 import { toVerdictView } from '../verdictView';
 import { AppSwitches } from './Onboarding';
 
-/** Screen 7 (and 22): watching status, messages kept on the phone, manual check, recent checks. */
+/**
+ * Screen 7 (and 22): watching status, messages kept on the phone, manual check, and the scam
+ * messages found (spec 003). Messages that were not found to be scams are never listed here.
+ */
 export function HomeScreen() {
   const { t, go, state, set } = useApp();
   const watching = state.accessGranted && !state.paused;
@@ -24,8 +29,11 @@ export function HomeScreen() {
     return r === 'high' ? t.v_high : r === 'medium' ? t.v_med : t.v_low;
   };
   const recent: ScenarioKey[] = [...(state.seenHigh ? (['high'] as const) : []), 'medium', 'low'];
-  // Sample rows (prototype) only in development, and only until there is a real check.
-  const sampleRecent: ScenarioKey[] = __DEV__ && state.recentChecks.length === 0 ? recent : [];
+  // Sample rows (prototype) only in development, and only until there is a real verdict.
+  const sampleRecent: ScenarioKey[] =
+    __DEV__ && state.recentChecks.length + state.found.length === 0 ? recent : [];
+  const rows = state.found.length + state.recentChecks.length + sampleRecent.length;
+  const alertsAllowed = areAlertsAllowed();
 
   const turnOn = () => {
     if (!state.accessGranted) openAccessSettings();
@@ -57,18 +65,29 @@ export function HomeScreen() {
         </View>
       )}
 
+      {!alertsAllowed ? (
+        <View style={styles.off}>
+          <Small style={{ color: colors.offSub, fontSize: 15 }}>{t.home_alerts_off}</Small>
+          <Button
+            label={t.home_alerts_btn}
+            kind="danger"
+            onPress={() => void Linking.openSettings()}
+            style={{ minHeight: 48 }}
+            textStyle={{ fontSize: 16 }}
+          />
+        </View>
+      ) : null}
+
       <Card style={{ gap: 6 }}>
         <View style={styles.stayedRow}>
-          <Text style={styles.bigNum}>{SAMPLE_STAYED}</Text>
+          {/* Real count of messages the on-device filter kept back this week (FR-014). */}
+          <Text style={styles.bigNum}>{state.kept}</Text>
           <Text style={[type.lead, { color: colors.text, fontWeight: '600', flex: 1 }]}>{t.home_stayed}</Text>
         </View>
         <Small>{t.home_stayed_sub}</Small>
         <View style={styles.counts}>
           <Small style={{ fontSize: 15 }}>
-            <Text style={styles.bold}>{state.seenHigh ? 4 : 3}</Text> {t.home_checked}
-          </Small>
-          <Small style={{ fontSize: 15 }}>
-            <Text style={styles.bold}>{state.seenHigh ? 2 : 1}</Text> {t.home_warned}
+            <Text style={styles.bold}>{state.found.length}</Text> {t.home_warned}
           </Small>
         </View>
       </Card>
@@ -76,44 +95,57 @@ export function HomeScreen() {
       <Button label={t.home_check_btn} icon="clipboard" onPress={() => go('paste')} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
       <Small style={{ textAlign: 'center', marginTop: -8 }}>{t.home_check_sub}</Small>
 
-      {state.captured.length + state.recentChecks.length + sampleRecent.length > 0 ? (
+      {rows > 0 ? (
         <>
           <Label style={{ marginTop: 8 }}>{t.home_recent}</Label>
           <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
-            {/* Messages read while the app was open. Not checked: never shown with a risk level. */}
-            {state.captured.map((m, i) => {
-              const last =
-                i === state.captured.length - 1 &&
-                state.recentChecks.length + sampleRecent.length === 0;
+            {/* Scam messages the background check found (spec 003), kept on the phone. */}
+            {state.found.map((f, i) => {
+              const v = toVerdictView(f.check, t.v_basic);
+              const rs = riskStyle[v.tone];
+              const last = i === rows - 1;
               return (
-                <View key={`cap-${m.key}-${m.postedAt}`} style={[styles.rowBtn, !last && styles.rowDivider]}>
+                <Pressable
+                  key={`found-${f.id}`}
+                  accessibilityRole="button"
+                  onPress={() =>
+                    go('verdict', {
+                      scen: 'server',
+                      lastCheck: f.check,
+                      verdictFrom: { app: appNameFor(f.app), sender: f.sender },
+                    })
+                  }
+                  style={[styles.rowBtn, !last && styles.rowDivider]}
+                >
                   <View style={{ flex: 1, gap: 4 }}>
-                    <Pill text={t.home_unchecked} bg={colors.primaryTint} fg={colors.primary} />
-                    <Text style={styles.capSender} numberOfLines={1}>
-                      {m.sender || t.home_unknown_sender}
-                      {m.conversation ? ` · ${m.conversation}` : ''}
-                    </Text>
+                    <Pill text={v.typeLabel ?? ''} bg={rs.pillBg} fg={rs.pillFg} />
+                    {f.sender ? (
+                      <Text style={styles.capSender} numberOfLines={1}>
+                        {f.sender}
+                      </Text>
+                    ) : null}
                     <Text style={styles.capText} numberOfLines={2}>
-                      {m.text}
+                      {f.check.redacted_text}
                     </Text>
                     <Small>
-                      {appNameFor(m.packageName)} ·{' '}
-                      {new Date(m.postedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+                      {appNameFor(f.app)} ·{' '}
+                      {new Date(f.receivedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
                     </Small>
                   </View>
-                </View>
+                  <Icon name="chevron" color={colors.textFaint} />
+                </Pressable>
               );
             })}
             {/* Real checks from this session (spec 002); not saved on the phone or the server yet. */}
             {state.recentChecks.map((c, i) => {
               const v = toVerdictView(c, t.v_basic);
               const rs = riskStyle[v.tone];
-              const last = i === state.recentChecks.length - 1;
+              const last = state.found.length + i === rows - 1;
               return (
                 <Pressable
                   key={`check-${c.check_id ?? i}-${i}`}
                   accessibilityRole="button"
-                  onPress={() => go('verdict', { scen: 'server', lastCheck: c })}
+                  onPress={() => go('verdict', { scen: 'server', lastCheck: c, verdictFrom: null })}
                   style={[styles.rowBtn, !last && styles.rowDivider]}
                 >
                   <View style={{ flex: 1, gap: 4 }}>
@@ -149,7 +181,9 @@ export function HomeScreen() {
             })}
           </Card>
         </>
-      ) : null}
+      ) : (
+        <Small style={{ textAlign: 'center', marginTop: 8 }}>{t.home_found_none}</Small>
+      )}
 
       <Button label={t.home_reports} kind="secondary" icon="file" onPress={() => go('reports')} />
     </Screen>
@@ -234,7 +268,7 @@ export function SettingsScreen() {
           onChange={(paused) => set({ paused })}
         />
         <Small style={styles.topDivider}>
-          {t.set_stayed}: <Text style={styles.bold}>{SAMPLE_STAYED}</Text>
+          {t.set_stayed}: <Text style={styles.bold}>{state.kept}</Text>
         </Small>
       </Card>
 
@@ -302,7 +336,11 @@ export function DeleteScreen() {
     <Screen
       footer={
         <>
-          <Button label={t.del_btn} kind="danger" onPress={() => go('deleted', { captured: [] })} />
+          <Button label={t.del_btn} kind="danger" onPress={() => {
+            // "Delete my data" on the phone: found scams, waiting messages and the counter (FR-018).
+            void appStore.update((s) => deleteAll(s, Date.now()));
+            go('deleted', { recentChecks: [], lastCheck: null });
+          }} />
           <Button label={t.del_cancel} kind="secondary" onPress={() => go('settings')} />
         </>
       }

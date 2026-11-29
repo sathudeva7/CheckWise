@@ -15,6 +15,9 @@ import {
   isAccessGranted,
   setWatchedPackages,
 } from './modules/notification-listener';
+import { appStore } from './src/alerts/appStore';
+import { retryWaiting } from './src/alerts/process';
+import { liveDeps } from './src/alerts/task';
 import { Icon } from './src/components/Icon';
 import { TopBar } from './src/components/ui';
 import { fill } from './src/i18n';
@@ -36,7 +39,15 @@ import {
 } from './src/screens/Onboarding';
 import { DetailsScreen, DraftScreen, EmergencyScreen } from './src/screens/Report';
 import { CheckingScreen, PasteScreen, VerdictScreen } from './src/screens/Verdict';
-import { APP_PACKAGES, type AppKey, AppProvider, type ScreenName, type State, useApp } from './src/state';
+import {
+  APP_PACKAGES,
+  type AppKey,
+  AppProvider,
+  appNameFor,
+  type ScreenName,
+  type State,
+  useApp,
+} from './src/state';
 import { colors } from './src/theme';
 
 /** In development, also read test notifications posted with `adb shell cmd notification post`. */
@@ -105,7 +116,10 @@ function Router() {
   useEffect(() => {
     set({ accessGranted: isAccessGranted() });
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') set({ accessGranted: isAccessGranted() });
+      if (s !== 'active') return;
+      set({ accessGranted: isAccessGranted() });
+      // Messages that could not be checked earlier get another try (spec 003 FR-016).
+      void retryWaiting(liveDeps());
     });
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,16 +136,31 @@ function Router() {
     setWatchedPackages(packages);
   }, [state.apps, state.paused]);
 
-  // Tapping one of our alerts opens suraksha-pay://alert/<id>.
+  // Tapping one of our alerts opens suraksha-pay://alert/<id>: a found scam's verdict (spec 003),
+  // Home for a "could not check" notice, or a sample verdict for the demo alerts.
   useEffect(() => {
-    const open = (url: string | null | undefined) => {
-      const match = url?.match(/^suraksha-pay:\/\/alert\/(?:demo-)?(high|medium)/);
-      if (!match) return;
-      const risk = match[1] as 'high' | 'medium';
-      go('verdict', { scen: risk, seenHigh: stateRef.current.seenHigh || risk === 'high' });
+    const open = async (url: string | null | undefined) => {
+      const demo = url?.match(/^suraksha-pay:\/\/alert\/(?:demo-)?(high|medium)$/);
+      if (demo) {
+        const risk = demo[1] as 'high' | 'medium';
+        go('verdict', { scen: risk, seenHigh: stateRef.current.seenHigh || risk === 'high' });
+        return;
+      }
+      const id = url?.match(/^suraksha-pay:\/\/alert\/([\w-]+)$/)?.[1];
+      if (!id) return;
+      const stored = await appStore.load(); // the tap may have started the app
+      const found = stored.found.find((f) => f.id === id);
+      if (found) {
+        go('verdict', {
+          scen: 'server',
+          lastCheck: found.check,
+          verdictFrom: { app: appNameFor(found.app), sender: found.sender },
+        });
+      }
+      else go('home');
     };
     void Linking.getInitialURL().then(open);
-    const sub = Linking.addEventListener('url', (e) => open(e.url));
+    const sub = Linking.addEventListener('url', (e) => void open(e.url));
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

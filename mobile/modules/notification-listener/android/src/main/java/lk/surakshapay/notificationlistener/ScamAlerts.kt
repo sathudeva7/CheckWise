@@ -55,6 +55,18 @@ object ScamAlerts {
     manager.notify(id.hashCode(), notification)
   }
 
+  /** Removes an alert or notice that is still showing (for example "could not check"). */
+  fun cancel(context: Context, id: String) {
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    manager.cancel(id.hashCode())
+  }
+
+  /** False when the user blocked the app's notifications, so alerts cannot appear. */
+  fun allowed(context: Context): Boolean {
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    return manager.areNotificationsEnabled()
+  }
+
   private fun ensureChannels(manager: NotificationManager) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
     if (manager.getNotificationChannel(CHANNEL_HIGH) == null) {

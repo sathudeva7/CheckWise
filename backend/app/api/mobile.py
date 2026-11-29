@@ -41,7 +41,7 @@ CHECKS_PER_MINUTE = 10  # per device, same as the bot's per-user limit (spec 002
 REGISTRATIONS_PER_HOUR = 10  # per caller address
 MAX_TEXT = 4000
 
-Origin = Literal["paste", "sms", "whatsapp", "share"]
+Origin = Literal["paste", "sms", "whatsapp", "viber", "share"]
 
 
 # --- Request and response shapes -------------------------------------------------------------
