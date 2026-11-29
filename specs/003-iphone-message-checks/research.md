@@ -30,6 +30,32 @@ half a day; finding out on 8 Dec would cost the iPhone demo.
   decision first; it is not planned.
 - 5 fails → the notification opens the app on Home with the latest stored verdict (R7).
 
+### R1 results (29 Nov 2026, iPhone on iOS 26.6.1, EAS cloud build)
+
+The spike ran on branch `spike/ios-targets` (never merged; test sheet `mobile/SPIKE.md`). The
+build Mac has Xcode 16.4, which cannot build Expo SDK 58 (it needs Swift 6.2 / Xcode 26), so the
+spike was built with EAS Build in Expo's cloud.
+
+| Item | Result | Notes |
+| --- | --- | --- |
+| 1. Space as "Message Contains" | **Pass** | Accepted; runs for English, Sinhala-script and Tamil-script messages; "Ok" (no space) does not run, as expected |
+| 2. Run Immediately, no prompt | **Pass** | iOS asks only while the automation is set to "Run After Confirmation"; the setup steps must say "Run Immediately" clearly |
+| 3. Action listed without import, background run, HTTPS, notification | **Pass** | HTTPS 200; 0.2–1.3 s per run; works and notifies with the phone locked |
+| 4. WhatsApp share passes text | Not tested | Covered by the US1 device check (T019) |
+| 5. Notification tap reaches the app | **Pass** | `expo-notifications` receives the extension's `userInfo` (`verdict`) |
+| 6. Symlinked shared folder | **Fail on EAS** | Compiles with Xcode 16.4 locally, but the EAS (Xcode 26) build of MessageFilter could not see a symlinked folder: "cannot find 'SpikeShared' in scope" |
+| SMS filter listed, Junk test | Not tested | Covered by the US4 device check (T051) |
+
+**Decisions**:
+- The broad wake-up word stands (FR-008); the keyword fallback (T029) is skipped.
+- R10 uses its fallback: `scripts/sync-ios-resources.mjs` copies the shared Swift core into each
+  target folder before prebuild (generated, gitignored), instead of a symlink. It must also run
+  on EAS (an `eas-build-post-install` script in `mobile/package.json`).
+- iPhone builds use EAS Build (`mobile/eas.json`) until the build Mac has Xcode 26; local
+  `pnpm ios --device` needs Xcode 26.
+- The `@bacons/apple-targets` EAS signing worked for all four bundle IDs and the App Group,
+  after the Apple Developer Program License Agreement was accepted.
+
 ## R2. How native iPhone code gets into an Expo project
 
 **Decision**: keep Continuous Native Generation (both `mobile/android` and `mobile/ios` are
