@@ -8,7 +8,17 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "lk.surakshapay.app",
+      "appleTeamId": "6S8CHX8956",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.lk.surakshapay.app"
+        ],
+        "keychain-access-groups": [
+          "$(AppIdentifierPrefix)lk.surakshapay.shared"
+        ]
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -24,7 +34,27 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "@bacons/apple-targets",
+      [
+        "expo-share-intent",
+        {
+          "disableAndroid": true,
+          "iosAppGroupIdentifier": "group.lk.surakshapay.app",
+          "iosActivationRules": {
+            "NSExtensionActivationSupportsText": true,
+            "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+            "NSExtensionActivationSupportsWebPageWithMaxCount": 1
+          }
+        }
+      ],
+      "expo-notifications"
+    ],
+    "owner": "sathu7",
+    "extra": {
+      "eas": {
+        "projectId": "42091882-e7b6-458f-b381-41e3db956cf3"
+      }
+    }
   }
 }

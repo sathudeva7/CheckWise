@@ -64,7 +64,7 @@ export function CheckingScreen() {
     loop.start();
     let live = true;
     const { pasteText, lang } = latest.current.state;
-    void checkText(pasteText, lang).then((outcome) => {
+    void checkText(pasteText, lang, 'paste').then((outcome) => {
       if (!live) return;
       if (outcome.kind === 'ok') {
         const recent = latest.current.state.recentChecks;

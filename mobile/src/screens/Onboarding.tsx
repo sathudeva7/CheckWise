@@ -52,8 +52,11 @@ export function LanguageScreen() {
 /** Screen 3: plain-language disclosure before any permission. */
 export function PrivacyScreen() {
   const { t, go } = useApp();
+  // iOS lets no app read notifications, so iPhone skips the Android access, apps and battery
+  // steps. The iPhone setup page replaces them in spec 003 US3 (T043).
+  const next = () => (Platform.OS === 'ios' ? go('home', { onboarded: true }) : go('access'));
   return (
-    <Screen footer={<Button label={t.continue} onPress={() => go('access')} />}>
+    <Screen footer={<Button label={t.continue} onPress={next} />}>
       <H1>{t.priv_title}</H1>
       <Lead>{t.priv_lead}</Lead>
       <Card>

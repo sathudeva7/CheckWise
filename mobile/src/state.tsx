@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
+import { Platform } from 'react-native';
 
 import {
   addNotificationListener,
@@ -135,7 +136,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   // One subscription for the whole app, so messages are caught on every screen while it is open.
+  // Android only: iOS lets no app read notifications (spec 003).
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
     const sub = addNotificationListener((message) => dispatch({ type: 'captured', message }));
     return () => sub.remove();
   }, []);
