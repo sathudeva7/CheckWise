@@ -36,13 +36,10 @@
     "home_off_btn": "Turn on again",
     "home_stayed": "messages stayed on your phone",
     "home_stayed_sub": "This week. They were not sent anywhere.",
-    "home_checked": "checked",
     "home_warned": "warnings",
     "home_check_btn": "Check a message",
     "home_check_sub": "Paste or share a message you are not sure about",
     "home_recent": "Recent checks",
-    "home_unchecked": "Not checked yet",
-    "home_unknown_sender": "Unknown sender",
     "home_reports": "My reports",
     "home_settings": "Settings",
     "notif_app": "Suraksha-Pay · now",
@@ -144,7 +141,12 @@
     "chk_wait_title": "Please wait a moment",
     "paste_limit": "Only the first 4,000 characters can be checked.",
     "demo_not_sent": "Demo: nothing is sent yet. Sending complaints is still being built.",
-    "rep_demo": "Demo · not sent"
+    "rep_demo": "Demo · not sent",
+    "auto_wait_title": "Could not check a message",
+    "auto_wait_body": "A message from {app} could not be checked yet. Be careful with its links and codes until it is checked.",
+    "home_alerts_off": "Alerts are turned off for Suraksha-Pay, so scam warnings cannot appear.",
+    "home_alerts_btn": "Allow alerts",
+    "home_found_none": "No scam messages found yet. Suraksha-Pay will warn you when one arrives."
   },
   "si": {
     "continue": "ඉදිරියට",
@@ -183,13 +185,10 @@
     "home_off_btn": "නැවත සක්‍රිය කරන්න",
     "home_stayed": "පණිවිඩ ඔබේ දුරකථනයේම රැඳුණි",
     "home_stayed_sub": "මෙම සතියේ. ඒවා කොහේවත් යැවූයේ නැත.",
-    "home_checked": "පරීක්ෂා කළා",
     "home_warned": "අනතුරු ඇඟවීම්",
     "home_check_btn": "පණිවිඩයක් පරීක්ෂා කරන්න",
     "home_check_sub": "ඔබට සැක ඇති පණිවිඩයක් අලවන්න හෝ බෙදාගන්න",
     "home_recent": "මෑත පරීක්ෂා",
-    "home_unchecked": "තවම පරීක්ෂා කර නැත",
-    "home_unknown_sender": "නොදන්නා යවන්නා",
     "home_reports": "මගේ පැමිණිලි",
     "home_settings": "සැකසුම්",
     "notif_app": "Suraksha-Pay · දැන්",
@@ -291,7 +290,12 @@
     "chk_wait_title": "කරුණාකර මොහොතක් රැඳී සිටින්න",
     "paste_limit": "පළමු අක්ෂර 4,000 පමණක් පරීක්ෂා කළ හැක.",
     "demo_not_sent": "ආදර්ශනය: තවමත් කිසිවක් යවා නැත. පැමිණිලි යැවීම තවමත් ගොඩනඟමින් පවතී.",
-    "rep_demo": "ආදර්ශනය · යවා නැත"
+    "rep_demo": "ආදර්ශනය · යවා නැත",
+    "auto_wait_title": "පණිවිඩයක් පරීක්ෂා කිරීමට නොහැකි විය",
+    "auto_wait_body": "{app} වෙතින් ආ පණිවිඩයක් තවම පරීක්ෂා කළ නොහැකි විය. එය පරීක්ෂා කරන තුරු එහි සබැඳි සහ කේත ගැන ප්‍රවේශම් වන්න.",
+    "home_alerts_off": "Suraksha-Pay සඳහා දැනුම්දීම් අක්‍රිය කර ඇත, එබැවින් වංචා අනතුරු ඇඟවීම් පෙන්විය නොහැක.",
+    "home_alerts_btn": "දැනුම්දීම් සක්‍රිය කරන්න",
+    "home_found_none": "තවම වංචා පණිවිඩ හමු වී නැත. එකක් ආ විට Suraksha-Pay ඔබට අනතුරු අඟවයි."
   },
   "ta": {
     "continue": "தொடரவும்",
@@ -330,13 +334,10 @@
     "home_off_btn": "மீண்டும் இயக்கு",
     "home_stayed": "செய்திகள் உங்கள் போனிலேயே இருந்தன",
     "home_stayed_sub": "இந்த வாரம். அவை எங்கும் அனுப்பப்படவில்லை.",
-    "home_checked": "சரிபார்க்கப்பட்டவை",
     "home_warned": "எச்சரிக்கைகள்",
     "home_check_btn": "ஒரு செய்தியைச் சரிபார்க்கவும்",
     "home_check_sub": "சந்தேகமான செய்தியை ஒட்டவும் அல்லது பகிரவும்",
     "home_recent": "சமீபத்திய சரிபார்ப்புகள்",
-    "home_unchecked": "இன்னும் சரிபார்க்கப்படவில்லை",
-    "home_unknown_sender": "தெரியாத அனுப்புநர்",
     "home_reports": "என் புகார்கள்",
     "home_settings": "அமைப்புகள்",
     "notif_app": "Suraksha-Pay · இப்போது",
@@ -438,6 +439,11 @@
     "chk_wait_title": "சிறிது நேரம் காத்திருக்கவும்",
     "paste_limit": "முதல் 4,000 எழுத்துகள் மட்டுமே சரிபார்க்கப்படும்.",
     "demo_not_sent": "மாதிரி: இன்னும் எதுவும் அனுப்பப்படவில்லை. புகார்களை அனுப்பும் வசதி இன்னும் உருவாக்கப்படுகிறது.",
-    "rep_demo": "மாதிரி · அனுப்பப்படவில்லை"
+    "rep_demo": "மாதிரி · அனுப்பப்படவில்லை",
+    "auto_wait_title": "ஒரு செய்தியைச் சரிபார்க்க முடியவில்லை",
+    "auto_wait_body": "{app} இலிருந்து வந்த ஒரு செய்தியை இன்னும் சரிபார்க்க முடியவில்லை. சரிபார்க்கும் வரை அதிலுள்ள இணைப்புகள் மற்றும் குறியீடுகளுடன் கவனமாக இருங்கள்.",
+    "home_alerts_off": "Suraksha-Pay க்கான அறிவிப்புகள் முடக்கப்பட்டுள்ளன, எனவே மோசடி எச்சரிக்கைகள் தோன்ற முடியாது.",
+    "home_alerts_btn": "அறிவிப்புகளை அனுமதிக்கவும்",
+    "home_found_none": "இதுவரை மோசடி செய்திகள் எதுவும் கண்டறியப்படவில்லை. ஒன்று வந்தால் Suraksha-Pay உங்களை எச்சரிக்கும்."
   }
 }

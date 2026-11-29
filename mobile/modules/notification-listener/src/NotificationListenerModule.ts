@@ -10,6 +10,8 @@ declare class NotificationListenerModule extends NativeModule<NotificationListen
   openBatterySettings(): void;
   isIgnoringBatteryOptimizations(): boolean;
   postAlert(id: string, title: string, body: string, high: boolean): void;
+  cancelAlert(id: string): void;
+  areAlertsAllowed(): boolean;
 }
 
 // Android only. Loads the Kotlin module from the JSI.
