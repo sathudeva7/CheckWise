@@ -18,6 +18,9 @@
         "keychain-access-groups": [
           "$(AppIdentifierPrefix)lk.surakshapay.shared"
         ]
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
       }
     },
     "android": {
