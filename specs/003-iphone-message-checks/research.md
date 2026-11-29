@@ -141,10 +141,12 @@ Medium, High, Critical or uncertain:
 - `userInfo`: `{ "verdict": "<file name>" }`.
 
 The extension saves the full `/app/check` reply as a file in the App Group
-(`verdicts/<check_id or uuid>.json`, newest 20 kept, files older than 7 days deleted). When the
+(UserDefaults key `verdict.<check_id or uuid>`, a JSON string `{ saved_at, reply }`; newest 20 kept,
+entries older than 7 days deleted). React Native reads it with `ExtensionStorage.get` from
+`@bacons/apple-targets`, which reads App Group UserDefaults, not files. When the
 user taps the notification, the app reads that file and shows it on the existing Verdict screen,
 so no new server endpoint is needed and the message text never goes into a link (FR-015). The app
-deletes the file after showing it. On failure the extension posts the fixed "could not check"
+deletes the entry after showing it. On failure the extension posts the fixed "could not check"
 notice in the user's language; its three translations are bundled in the target from
 `mobile/src/i18n/strings.json` at build time.
 

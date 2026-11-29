@@ -23,7 +23,7 @@ The sender is not used.
 
 1. Load the bundled export ([device-patterns.md](device-patterns.md)). If it cannot be loaded,
    stop: nothing is sent, nothing shown (a broken export must never send everything).
-2. Run the filter. **Not flagged → stop.** No request, no file, no notification, no log line
+2. Run the filter. **Not flagged → stop.** No request, nothing saved, no notification, no log line
    containing the text.
 3. Mask with the export's redaction patterns. Cut to 4,000 characters (spec 002 limit).
 4. Read the token from the keychain (data-model.md); none → `POST /app/devices`
@@ -32,14 +32,14 @@ The sender is not used.
    15 s timeout. 401 → register once, retry once.
 6. Act on the result:
 
-| Result | Notification | File in App Group |
+| Result | Notification | Saved in the App Group |
 | --- | --- | --- |
 | `risk` Low, not `uncertain`, not `off_topic` | none | none |
 | `off_topic` | none | none |
-| `risk` Medium, High or Critical, or `uncertain` | title: `basic_label` + `headline`; body: `bank_step` ?? `advice` ?? `flags[0].text` | `verdicts/<id>.json` = the response |
+| `risk` Medium, High or Critical, or `uncertain` | title: `basic_label` + `headline`; body: `bank_step` ?? `advice` ?? `flags[0].text` | UserDefaults `verdict.<id>` = `{ "saved_at", "reply" }` |
 | 429, error, timeout, second 401 | the bundled "could not check, open the app" text in `lang` (FR-013) | none |
 
-Notifications carry `userInfo = { "verdict": "<id>" }` when a file was saved. No notification
+Notifications carry `userInfo = { "verdict": "<id>" }` when a verdict was saved. No notification
 text is written in Swift: wording comes from the response, and the one fallback text is bundled
 from `mobile/src/i18n/strings.json` (key `ios_could_not_check`) at build time.
 
@@ -50,9 +50,9 @@ of its own.
 
 ## App side
 
-- On a notification tap with `verdict`, the app reads `verdicts/<id>.json`, shows it on the
-  Verdict screen exactly as a spec 002 reply, then deletes the file.
-- Missing file (already shown or cleaned up) → Home, with no error and no verdict.
+- On a notification tap with `verdict`, the app reads UserDefaults `verdict.<id>`, shows it on the
+  Verdict screen exactly as a spec 002 reply, then removes the entry.
+- Missing entry (already shown or cleaned up) → Home, with no error and no verdict.
 
 ## Must never
 

@@ -37,7 +37,7 @@ Shortcuts app (FR-016). Deleting the app deletes it.
 | Key / path | Written by | Read by | Content | Lifetime |
 | --- | --- | --- | --- | --- |
 | UserDefaults `lang` | app, whenever the language changes | action | `"si"`, `"ta"` or `"en"` | until changed |
-| `verdicts/<id>.json` | action, for a flagged message with a Medium+ or uncertain verdict | app, when its notification is tapped | the full `/app/check` response (redacted text and wording) | deleted once shown; newest 20 kept; older than 7 days deleted |
+| UserDefaults `verdict.<id>` | action, for a flagged message with a Medium+ or uncertain verdict | app, when its notification is tapped | JSON string `{ "saved_at": ISO time, "reply": the full /app/check response }` (redacted text and wording) | removed once shown; newest 20 kept; older than 7 days removed |
 
 `<id>` is the response's `check_id`, or a random UUID when `check_id` is `null`. Nothing is
 written for a message the filter did not flag, or for a Low verdict.
@@ -72,7 +72,7 @@ received ──filter: nothing──▶ dropped (nothing sent, kept or shown)
    └─filter: flagged──▶ masked ──POST /app/check──▶ reply
                                    │                   ├─ Low ─────────────▶ done (nothing shown)
                                    │                   └─ Medium/High/Critical/uncertain
-                                   │                         ──▶ verdict file saved + notification
+                                   │                         ──▶ verdict saved + notification
                                    └─ error / timeout / 401 twice / 429 ──▶ "could not check" notice
 ```
 
