@@ -34,7 +34,8 @@ export function HomeScreen() {
 
   return (
     <Screen>
-      {watching ? (
+      {/* Android only: iOS lets no app read notifications, so there is no access to turn on. */}
+      {Platform.OS !== 'android' ? null : watching ? (
         <View style={styles.watching}>
           <Icon name="shield" size={32} color={colors.okText} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -148,6 +149,8 @@ export function HomeScreen() {
               );
             })}
           </Card>
+          {/* iPhone (spec 003 FR-027, temporary): where the listed messages are kept. */}
+          {Platform.OS === 'ios' && state.captured.length > 0 ? <Small>{t.home_ios_kept}</Small> : null}
         </>
       ) : null}
 

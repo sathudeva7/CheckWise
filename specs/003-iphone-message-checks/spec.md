@@ -41,6 +41,10 @@ not. It reuses spec 002's registration and check unchanged wherever it can.
   action runs the on-device filter (the rules.py patterns, as on Android) and only messages the
   filter flags leave the phone. The coverage target is therefore the existing on-device filter gate:
   ≥ 98% of the scams in the labelled test set (constitution VII).
+- Q: Before the on-device filter exists, what should the app's Home list on iPhone? → A (owner,
+  29 Nov): every SMS and iMessage the automation passes to the app, like Android's list, marked
+  "not checked yet". Later, once the filter is built, only the suspicious ones. Constitution
+  v1.3.0 adds a temporary exception to principle V for this (FR-027).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -313,6 +317,15 @@ stays in the inbox.
   Junk because of the code (the same exception as rules.py's "do not share" rule).
 - **FR-025**: The filter MUST ship with a built-in copy of the exported patterns, so it works from
   the first install and offline.
+
+**Temporary inbox (until the on-device filter, owner decision 29 Nov)**
+
+- **FR-027**: Until the "Check message" action runs the on-device filter (FR-009), the action
+  MUST save each message it receives (text, sender when the automation passes it, time) on the
+  phone only, keep at most the newest 20 for at most 24 hours, and never send them anywhere. The
+  app's Home MUST list them like Android's captured messages, marked "not checked yet", never with
+  a risk level, with a note that they stay on the phone for 24 hours. When the filter lands, the
+  action keeps only flagged messages and this requirement is removed (constitution V exception).
 
 **Release**
 

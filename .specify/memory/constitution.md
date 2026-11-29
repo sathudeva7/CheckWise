@@ -1,6 +1,13 @@
 <!--
 Sync Impact Report
-- Version: 1.1.0 -> 1.2.0 (MINOR, 2026-11-29): iPhone joins the demo (spec 003,
+- Version: 1.2.0 -> 1.3.0 (MINOR, 2026-11-29): owner decision during spec 003. V gains a temporary,
+  bounded exception: until the iPhone on-device filter is built (spec 003 US2), the iPhone app may
+  keep the messages the Shortcuts automation passes to it on the phone (newest 20, 24 hours), to
+  list them on Home as "not checked yet", like Android's in-memory list. It never sends them. The
+  exception ends when the filter lands; then only flagged messages are kept.
+- Templates: no changes needed
+
+Previous: 1.1.0 -> 1.2.0 (MINOR, 2026-11-29): iPhone joins the demo (spec 003,
   specs/003-iphone-message-checks/spec.md). Preamble says how iPhone works (no app can read
   messages; share, paste or a Shortcuts automation that runs the app's check). III adds that an
   iPhone SMS filter that finds nothing gives no verdict. V extends the on-device filter and on-phone
@@ -100,6 +107,11 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
   keeps no copy of it. On iPhone, the automation's check runs the on-device filter first and sends
   nothing when it finds nothing; an iPhone SMS filter never sends any part of a message off the
   phone.
+- Temporary exception (spec 003, until the iPhone on-device filter is built in US2): the iPhone
+  app may keep the text, sender and time of each message the Shortcuts automation passes to it,
+  on the phone only, newest 20 and for at most 24 hours, to list them on Home as "not checked
+  yet". It never sends them anywhere, and Home says they stay on the phone. When the filter
+  lands, this exception ends and only flagged messages are kept.
 - The on-device filter and on-phone masking use the same patterns as
   `backend/app/pipeline/rules.py` and the server's redaction step, exported at build time as one
   export used by both platforms, never a hand-copied list.
@@ -167,4 +179,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.2.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-29
+**Version**: 1.3.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-29

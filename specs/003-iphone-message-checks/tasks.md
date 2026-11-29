@@ -54,6 +54,17 @@ iPhone with paste working. No story works without these.
 
 **Checkpoint**: the app runs on iPhone and Android; the server knows iPhone installs and automated checks.
 
+
+### Temporary inbox (owner decision 29 Nov; FR-027; constitution v1.3.0 exception to V)
+
+Until the on-device filter exists, iPhone Home lists every message the automation passes, like
+Android. IDs are appended after T058 because the list was added after numbering.
+
+- [X] T059 Create the `mobile/targets/check-message/` App Intents extension: `expo-target.config.js` (type `app-intent`, deployment target 17.0, App Group entitlement) and `CheckMessageIntent.swift` with the "Check message" intent (`message` text, optional `sender` text, `openAppWhenRun = false`) and an `AppShortcutsProvider`; for now `perform()` only appends `{ id, text, sender, received_at }` to App Group UserDefaults `inbox`, keeps the newest 20 and drops entries older than 24 hours, and sends nothing (data-model.md App Group.inbox)
+- [X] T060 [P] Write failing tests in `mobile/src/inbox.test.ts` for a pure `parseInbox(raw, now)`: valid entries become `CapturedNotification`-shaped rows (newest first, source "Messages"); malformed JSON or entries are ignored; entries older than 24 hours and beyond 20 are dropped (data-model.md App Group.inbox)
+- [X] T061 Implement `mobile/src/inbox.ts` (`parseInbox`, `readInbox` with `ExtensionStorage`) until T060 passes; in `mobile/src/state.tsx` on iPhone read the inbox on start, when the app becomes active and every few seconds while it is open, and show it in the existing captured list
+- [X] T062 In `mobile/src/screens/Main.tsx` on iPhone hide the Android watching card and show the 24-hour note under the list (`home_ios_kept` in en, si and ta in `mobile/src/i18n/strings.json`); let `scripts/sync-ios-resources.mjs` warn instead of fail while `device-patterns.json` and the notice strings do not exist yet
+
 ---
 
 ## Phase 3: User Story 1 - Share a message from any app and see the verdict (Priority: P1) 🎯 MVP
