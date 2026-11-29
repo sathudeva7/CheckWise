@@ -44,9 +44,9 @@ US2 (their first user); US4 reuses them.
 **Purpose**: The server accepts iPhone installs and automated checks; the app builds and runs on
 iPhone with paste working. No story works without these.
 
-- [ ] T007 [P] Write failing tests in `backend/tests/test_app_api.py`: `POST /app/devices` with `platform: "ios"` returns 201 and stores `"ios"` (data-model.md devices.platform); an unknown platform is a 422; `POST /app/check` with `origin: "automation"` stores that origin (data-model.md messages.origin); Android requests behave exactly as before
-- [ ] T008 Accept `"ios"` in `RegisterRequest.platform` and add `"automation"` to `Origin` in `backend/app/api/mobile.py` until T007 passes (contracts/app-api-changes.md)
-- [ ] T009 [P] Add the two new values to `specs/002-app-check/contracts/app-api.md`, linking to `specs/003-iphone-message-checks/contracts/app-api-changes.md`
+- [X] T007 [P] Write failing tests in `backend/tests/test_app_api.py`: `POST /app/devices` with `platform: "ios"` returns 201 and stores `"ios"` (data-model.md devices.platform); an unknown platform is a 422; `POST /app/check` with `origin: "automation"` stores that origin (data-model.md messages.origin); Android requests behave exactly as before
+- [X] T008 Accept `"ios"` in `RegisterRequest.platform` and add `"automation"` to `Origin` in `backend/app/api/mobile.py` until T007 passes (contracts/app-api-changes.md)
+- [X] T009 [P] Add the two new values to `specs/002-app-check/contracts/app-api.md`, linking to `specs/003-iphone-message-checks/contracts/app-api-changes.md`
 - [ ] T010 [P] Make the Android module optional in `mobile/modules/notification-listener/src/NotificationListenerModule.ts` and `mobile/modules/notification-listener/index.ts`: use `requireOptionalNativeModule`; when the module is missing every function is a safe no-op (`isAccessGranted` false, getters empty, `addNotificationListener` returns a subscription that does nothing) (research R8)
 - [ ] T011 Start the notification listener only when `Platform.OS === 'android'` in `mobile/src/state.tsx`
 - [ ] T012 In `mobile/src/api.ts`: give `checkText` an `origin` argument (existing callers pass `'paste'`); register with `platform: Platform.OS`; on iPhone save and read the token with `keychainService: "suraksha"` and `accessGroup` set to the shared keychain group (data-model.md Keychain item.Service, Keychain item.Account, Keychain item.Access group); on Android keep the current options so existing installs keep their token
