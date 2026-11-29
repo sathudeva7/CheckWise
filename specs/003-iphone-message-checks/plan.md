@@ -19,7 +19,10 @@ the stretch goal. Day 1 is a device spike that confirms the iOS behaviour the de
 ## Technical Context
 
 **Language/Version**: Python 3.12 (backend); TypeScript 6 strict with React Native 0.88 / Expo SDK
-58 (app); Swift 6.1 with Xcode 16.4 (installed on the build Mac) for the iPhone targets
+58 (app); Swift 6.2 with **Xcode 26 or later** for every iPhone build. Expo SDK 58's
+`expo-modules-jsi` declares Swift tools 6.2, so Xcode 16.4 (Swift 6.1, on the build Mac on 29 Nov)
+fails with "package 'apple' is using Swift tools version 6.2.0". Our own extensions compile on 16.4
+(checked in the spike build), but the app as a whole does not
 
 **Primary Dependencies**: existing FastAPI stack; app adds `@bacons/apple-targets` 5.0.0,
 `expo-share-intent` 9.0.0 (+ `expo-linking`, `expo-constants` peers), `expo-notifications` 58.1;
@@ -142,7 +145,8 @@ backend service or endpoint.
 
 ## Delivery order (for /speckit-tasks)
 
-0. **Device spike** (R1), 30 Nov: Apple team ID, bundle id, App Group and keychain group; a
+0. **Device spike** (R1), 30 Nov: Xcode 26 installed on the build Mac (see Technical Context);
+   Apple team ID, bundle id, App Group and keychain group; a
    throwaway build with the three targets; check the six R1 items on a real iPhone. Record the
    results in research.md and pick fallbacks before going on.
 1. Backend: `ios` platform and `automation` origin (tests first; contract update).

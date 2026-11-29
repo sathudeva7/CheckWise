@@ -4,9 +4,11 @@ How to prove the feature works end to end. Commands run from the folder named in
 
 ## Prerequisites
 
-- A Mac with Xcode 16.4, a paid Apple Developer account (team ID in `mobile/app.json`
-  `ios.appleTeamId`), and a real iPhone on iOS 17+ with Developer Mode on. The simulator cannot
-  receive SMS.
+- A Mac with **Xcode 26 or later**, selected with `sudo xcode-select -s /Applications/Xcode.app`
+  (check with `xcodebuild -version`). Expo SDK 58 needs Swift 6.2; Xcode 16.4 fails with "package
+  'apple' is using Swift tools version 6.2.0".
+- A paid Apple Developer account (team ID in `mobile/app.json` `ios.appleTeamId`), and a real
+  iPhone on iOS 17+ with Developer Mode on. The simulator cannot receive SMS.
 - A second phone to send test SMS.
 - The backend reachable from the iPhone over **HTTPS**: a deployment, or a tunnel to
   `localhost:8000`. Put the address in `mobile/.env` as `EXPO_PUBLIC_API_URL`.
