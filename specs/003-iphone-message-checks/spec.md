@@ -163,8 +163,8 @@ step or control appears and every iPhone step can be skipped.
 ### User Story 4 - SMS filter moves scam SMS to Junk (Priority: P3, stretch)
 
 Sunil turns on the Suraksha-Pay SMS filter in the iPhone's Settings. When an SMS from a number not
-in his contacts matches the scam patterns, iOS puts it in the Junk folder of Messages instead of his
-inbox, so he is not tempted to tap the link. The check runs entirely on the phone; nothing is sent
+in his contacts matches one of the High-risk scam rules, iOS puts it in the Junk folder of
+Messages instead of his inbox, so he is not tempted to tap the link. The check runs entirely on the phone; nothing is sent
 anywhere. Messages that match nothing are left to iOS's normal handling and are never marked as
 safe or trusted.
 
@@ -178,8 +178,9 @@ stays in the inbox.
 
 **Acceptance Scenarios**:
 
-1. **Given** the filter is on, **When** an SMS from an unknown number matches the scam patterns,
-   **Then** iOS files it under Junk.
+1. **Given** the filter is on, **When** an SMS from an unknown number matches a High-risk scam
+   rule, **Then** iOS files it under Junk. A message that only contains a broad signal (for example
+   the word "OTP" or a link) is not filed under Junk.
 2. **Given** the filter is on, **When** an SMS matches nothing, **Then** the filter gives no verdict
    at all (neither junk nor "allowed"), so iOS handles it as if there were no filter.
 3. **Given** the filter is on, **When** a genuine bank OTP SMS saying "do not share this OTP"
@@ -216,9 +217,10 @@ stays in the inbox.
   each, offline, and sends nothing; no notification and no visible "checked" marker appear.
 - The action is interrupted by iOS before it finishes (low memory, time limit): nothing is shown
   and nothing is kept; a partial check never shows a risk.
-- The SMS filter's patterns are older than the server's rules (the app was not opened for a while):
-  the filter keeps working with the patterns it has; it never blocks everything or nothing because
-  the patterns are missing.
+- The server's rules change after the app was installed: the phone keeps using the patterns built
+  into the installed app version; a rules change reaches phones with the next app build. A missing
+  or unreadable pattern file makes the action and the filter do nothing (send nothing, file nothing),
+  never block or send everything.
 
 ## Requirements *(mandatory)*
 
@@ -247,8 +249,10 @@ stays in the inbox.
 - **FR-007**: The app MUST offer an "Automatic SMS warnings (iPhone)" setup page that shows: the
   one wake-up word with a copy button, step-by-step instructions for creating the automation in the
   Shortcuts app with Suraksha-Pay's "Check message" action as its only step, and a button that opens
-  the Shortcuts app. The action MUST be available in the Shortcuts app as soon as Suraksha-Pay is
-  installed, with nothing to import.
+  the Shortcuts app. Before the steps, the page MUST say plainly that Suraksha-Pay will look at
+  every message the automation passes to it, on the phone, and that only messages its filter flags
+  are sent, with codes masked, to the Suraksha-Pay server to be checked. The action MUST be
+  available in the Shortcuts app as soon as Suraksha-Pay is installed, with nothing to import.
 - **FR-008**: The wake-up word MUST be a single broad string found in almost every message in any
   of the three languages (a space, or "." if iOS refuses a space). It only starts the action; it is
   not a scam filter and carries no scam keywords.
@@ -264,11 +268,12 @@ stays in the inbox.
   the iPhone automation, and the language the user chose in the app.
 - **FR-012**: When the verdict is Medium, High or "not sure", the automation MUST show a
   notification whose text (headline and first step, and the basic-check label when present) comes
-  from the server's reply. When the verdict is Low, it MUST show nothing and MUST NOT say the
+  from the server's reply and ends with the reply's reminder that no bank, police officer or CBSL
+  will ever ask for an OTP, PIN or CVV (constitution III). When the verdict is Low, it MUST show nothing and MUST NOT say the
   message is safe.
 - **FR-013**: When the check fails (no connection, error, refused, over the limit), the
-  automation MUST show a fixed "could not check, open the app" notice in the user's language and
-  MUST NOT show a risk level.
+  automation MUST show a fixed "could not check, open the app" notice in the user's language, ending
+  with the same reminder, and MUST NOT show a risk level.
 - **FR-014**: OTPs, PINs, CVVs, passwords and full card numbers in an automated message MUST be
   masked on the phone by the "Check message" action before the message is sent, using masking
   patterns exported from the server's redaction step (never a hand-copied list), and masked again
@@ -297,15 +302,24 @@ stays in the inbox.
 **SMS filter (Story 4, stretch)**
 
 - **FR-021**: The SMS filter MUST check SMS from unknown senders on the phone, using patterns
-  exported from `backend/app/pipeline/rules.py`, and MUST file matches under Junk.
+  exported from `backend/app/pipeline/rules.py`, and MUST file a message under Junk only when a
+  High-risk rule matches (after the "do not share" exception); broad signals alone never move a
+  message.
 - **FR-022**: When nothing matches, the filter MUST give no verdict (not "allowed", not
   "transaction", not "promotion").
 - **FR-023**: The filter MUST work offline, MUST NOT send any part of a message off the phone and
   MUST keep no copy of it.
 - **FR-024**: A genuine bank message telling the user not to share a code MUST NOT be filed under
   Junk because of the code (the same exception as rules.py's "do not share" rule).
-- **FR-025**: The filter MUST ship with a built-in copy of the exported patterns, so it works even
-  if the app has never fetched newer ones.
+- **FR-025**: The filter MUST ship with a built-in copy of the exported patterns, so it works from
+  the first install and offline.
+
+**Release**
+
+- **FR-026**: The iPhone build MUST be ready for App Store review (constitution Constraints): it
+  declares a privacy manifest and App Privacy details that match what the app sends (flagged,
+  masked message text and a device token; no contacts, location or identifiers), and a TestFlight
+  build is prepared so judges can install it. The demo itself may run as a development build.
 
 ### Key Entities
 
@@ -341,7 +355,7 @@ stays in the inbox.
 ## Assumptions
 
 - **Prerequisites**: a paid Apple Developer account and at least one real iPhone are available by
-  1 Dec; the simulator cannot receive SMS, so Stories 2 and 4 are tested only on a device.
+  30 Nov (the device spike needs them); the simulator cannot receive SMS, so Stories 2 and 4 are tested only on a device.
 - **Backend reachable**: the iPhone reaches the backend over the internet (a deployment or a
   tunnel); the Android `adb reverse` set-up does not apply. The demo depends on it.
 - **iOS behaviour to confirm on a device in research** (the first task of the plan): the Shortcuts

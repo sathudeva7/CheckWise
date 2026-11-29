@@ -137,7 +137,8 @@ constitution V); an on-device classifier (a pilot feature, constitution VIII).
 **Decision**: the extension posts a local notification (UserNotifications) when the verdict is
 Medium, High, Critical or uncertain:
 - title: `wording.headline`, with `wording.basic_label` before it when present;
-- body: `wording.bank_step`, else `wording.advice`, else the first warning sign's `text`;
+- body: `wording.bank_step`, else `wording.advice`, else the first warning sign's `text`, then
+  `wording.universal_rule` on its own line (constitution III: every reply ends with it);
 - `userInfo`: `{ "verdict": "<file name>" }`.
 
 The extension saves the full `/app/check` reply as a file in the App Group
@@ -147,8 +148,9 @@ entries older than 7 days deleted). React Native reads it with `ExtensionStorage
 user taps the notification, the app reads that file and shows it on the existing Verdict screen,
 so no new server endpoint is needed and the message text never goes into a link (FR-015). The app
 deletes the entry after showing it. On failure the extension posts the fixed "could not check"
-notice in the user's language; its three translations are bundled in the target from
-`mobile/src/i18n/strings.json` at build time.
+notice in the user's language, also ending with the reminder; the translations (`ios_could_not_check`
+and `v_rule`) are copied into the target from `mobile/src/i18n/strings.json` by
+`mobile/scripts/sync-ios-resources.mjs` before each prebuild.
 
 Notification permission and tap handling use `expo-notifications` 58.1 in the app (asked on the
 automation setup page, not at first run).

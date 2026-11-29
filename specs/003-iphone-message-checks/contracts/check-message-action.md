@@ -23,6 +23,8 @@ The sender is not used.
 
 1. Load the bundled export ([device-patterns.md](device-patterns.md)). If it cannot be loaded,
    stop: nothing is sent, nothing shown (a broken export must never send everything).
+   If iOS cancels the action at any point before the reply is handled, nothing is saved and
+   nothing is shown.
 2. Run the filter. **Not flagged → stop.** No request, nothing saved, no notification, no log line
    containing the text.
 3. Mask with the export's redaction patterns. Cut to 4,000 characters (spec 002 limit).
@@ -36,12 +38,14 @@ The sender is not used.
 | --- | --- | --- |
 | `risk` Low, not `uncertain`, not `off_topic` | none | none |
 | `off_topic` | none | none |
-| `risk` Medium, High or Critical, or `uncertain` | title: `basic_label` + `headline`; body: `bank_step` ?? `advice` ?? `flags[0].text` | UserDefaults `verdict.<id>` = `{ "saved_at", "reply" }` |
-| 429, error, timeout, second 401 | the bundled "could not check, open the app" text in `lang` (FR-013) | none |
+| `risk` Medium, High or Critical, or `uncertain` | title: `basic_label` + `headline`; body: `bank_step` ?? `advice` ?? `flags[0].text`, then a new line with `universal_rule` | UserDefaults `verdict.<id>` = `{ "saved_at", "reply" }` |
+| 429, error, timeout, second 401 | the bundled "could not check, open the app" text in `lang`, then a new line with the bundled reminder (FR-013) | none |
 
 Notifications carry `userInfo = { "verdict": "<id>" }` when a verdict was saved. No notification
-text is written in Swift: wording comes from the response, and the one fallback text is bundled
-from `mobile/src/i18n/strings.json` (key `ios_could_not_check`) at build time.
+text is written in Swift: wording comes from the response, and the fallback texts are bundled
+from `mobile/src/i18n/strings.json` (keys `ios_could_not_check` and `v_rule`) at build time by
+`mobile/scripts/sync-ios-resources.mjs`. Every notification ends with the reminder that no bank,
+police officer or CBSL will ever ask for an OTP, PIN or CVV (constitution III).
 
 ## Returns to Shortcuts
 

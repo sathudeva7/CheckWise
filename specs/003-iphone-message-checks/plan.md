@@ -60,7 +60,7 @@ Constitution v1.2.0 (amended 2026-11-29 for this spec).
 | --- | --- | --- |
 | I. Gemini at the core | Every check, shared or automated, goes through the existing `/app/check` and its single Gemini call | Pass |
 | II. Code decides | Server guard unchanged; the phone never sets a risk. Signals only decide whether to send; the SMS filter acts only on rules.py High-risk rules (R12) | Pass |
-| III. Never invent, never pretend | Filter finds nothing → the action stops silently; Low shows nothing; SMS filter returns `.none`, never `.allow`; failures show "could not check", never a risk; basic-check label carried into the notification (R7) | Pass |
+| III. Never invent, never pretend | Filter finds nothing → the action stops silently; Low shows nothing; every notification ends with the OTP/PIN/CVV reminder; SMS filter returns `.none`, never `.allow`; failures show "could not check", never a risk; basic-check label carried into the notification (R7) | Pass |
 | IV. Bank first; directory only | Notification body prefers `bank_step`; all wording from the server's templates; no contacts in Swift or the export | Pass |
 | V. Untrusted input, minimal data | On-phone masking before sending (Swift, exported patterns); only flagged messages sent; flagged replies kept on the phone only until shown; token in the keychain; one build-time export for both platforms with a freshness test (R4, R5) | Pass |
 | VI. User approves every filing | No filing in this spec | Pass |
@@ -106,12 +106,14 @@ eval/score.py                      # + --device-filter
 
 mobile/
 ├── app.json                       # ios.bundleIdentifier, appleTeamId, App Group, keychain
-│                                  #   group, plugins (apple-targets, share-intent, notifications)
+│                                  #   group, privacy manifest, plugins (apple-targets,
+│                                  #   share-intent, notifications)
 ├── package.json                   # + libraries; + "ios", "test:ios-core" scripts
 ├── assets/
 │   ├── device-patterns.json       # NEW (generated, committed)
 │   └── device-patterns.vectors.json  # NEW (generated, committed)
 ├── modules/notification-listener/ # optional native module; no-ops off Android
+├── scripts/sync-ios-resources.mjs # NEW: copies the export and notice strings into targets/
 ├── targets/
 │   ├── Package.swift              # NEW: SwiftPM package for `swift test`
 │   ├── check-message/             # NEW: App Intents extension (expo-target.config.js,
@@ -153,7 +155,8 @@ backend service or endpoint.
 6. Check message action, notification, App Group hand-off, tap opens the Verdict (Story 2).
 7. iPhone setup page, first-run iPhone page, Home changes, strings (Story 3).
 8. Stretch: Message Filter extension (Story 4), only if 1–7 are done by 6 Dec.
-9. Quickstart on a real iPhone, all checks, README, AGENTS.md, AI_TOOLS.md.
+9. Quickstart on a real iPhone, all checks, README, AGENTS.md, AI_TOOLS.md; privacy manifest and a
+   TestFlight build for App Store review (FR-026).
 
 Each step is one commit on `feat/ios-message-checks`. The pull request needs the owner's review
 for `rules.py` and the constitution change already on this branch.
