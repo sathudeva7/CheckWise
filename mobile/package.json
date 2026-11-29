@@ -17,7 +17,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
+    "start": "node init && expo start",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "doctor": "expo-doctor",
