@@ -5,7 +5,8 @@ for teammates.
 
 **Suraksha-Pay** is a mobile app that warns Sri Lankans, in Sinhala, Tamil or English, when an SMS
 or WhatsApp message they receive is a scam and what to do next. On Android it alerts automatically;
-on any phone people can paste or share a message into it. A Telegram bot (built in spec 001) is the
+on any phone people can paste or share a message into it. iOS lets no app read messages, so on
+iPhone a Shortcuts automation can also run the app's own check (spec 003). A Telegram bot (built in spec 001) is the
 second channel, and an officer dashboard receives the reports.
 Built for DevFest AI Kasthiram; the submission is due **10 Dec 2026**.
 
@@ -78,8 +79,10 @@ Changing any path in `.github/CODEOWNERS` needs tests first and an owner review.
   Sinhala and Tamil templates are written or reviewed by a native speaker.
 - **Dashboard:** TypeScript strict, function components; `src/lib/types.ts` mirrors the backend
   schemas and must be kept in sync.
-- **Mobile app:** TypeScript strict, function components; native code only in the one Kotlin module
-  for notification access. User-facing text comes from the backend templates; no Gemini key in the
+- **Mobile app:** TypeScript strict, function components; screens stay in React Native. Native code
+  only in the one Kotlin module for Android notification access and the small Swift pieces for
+  iPhone (share target, the "Check message" Shortcuts action, and the stretch SMS filter; spec
+  003). User-facing text comes from the backend templates; no Gemini key in the
   app. Mobile commands are in the table above (from `mobile/`).
 - Keep changes small and on one task. Do not refactor unrelated code.
 
