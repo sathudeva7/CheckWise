@@ -1,15 +1,18 @@
 from __future__ import annotations
 
+import logging
 from typing import cast
 
 from arq import create_pool
 from fastapi import Request
-from redis.asyncio import Redis
 
+from app.api.rate_limit import Counters, MemoryCounters
 from app.config import Settings, get_settings
 from app.data import Contact, load_directory
 from app.pipeline.analyse import Analyser, GeminiAnalyser
 from app.workers.queue import Queue, redis_settings
+
+log = logging.getLogger(__name__)
 
 
 def get_analyser() -> Analyser | None:
@@ -31,9 +34,23 @@ async def get_queue(request: Request) -> Queue:
     return queue
 
 
-async def get_redis(request: Request) -> Redis:
-    """Redis for the app's rate limits; reuses the arq pool (an ArqRedis is a Redis client)."""
-    return cast(Redis, await get_queue(request))
+async def get_redis(request: Request) -> Counters:
+    """Counters for the app's rate limits.
+
+    Redis by default, reusing the arq pool (an ArqRedis is a Redis client). With
+    `RATE_LIMIT_STORE=memory` they live in this process and Redis is never opened.
+    """
+    if get_settings().rate_limit_store == "memory":
+        counters = getattr(request.app.state, "memory_counters", None)
+        if counters is None:
+            log.warning(
+                "rate limits are kept in memory (RATE_LIMIT_STORE=memory): they reset when the "
+                "API restarts and are not shared between instances; run one instance only"
+            )
+            counters = MemoryCounters()
+            request.app.state.memory_counters = counters
+        return counters
+    return cast(Counters, await get_queue(request))
 
 
 def settings_dep() -> Settings:
