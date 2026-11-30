@@ -46,6 +46,11 @@ export type Deps = {
   /** App text for the "could not check" notice, in the given language. */
   strings(lang: Lang): { auto_wait_title: string; auto_wait_body: string };
   appName(packageName: string): string;
+  /**
+   * Spec 005. The listener already drops messages from saved contacts before this file sees
+   * them; this is for messages that waited for a retry. Yes or no only, never contact data.
+   */
+  contacts: { allowed(): boolean; isSaved(app: string, sender: string | null): boolean };
   now(): number;
 };
 
@@ -149,7 +154,10 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
   return outcome;
 }
 
-/** Retries waiting messages; drops the ones older than 24 hours (FR-016). */
+/**
+ * Retries waiting messages; drops the ones older than 24 hours (FR-016) and the ones whose
+ * sender has become a saved contact (spec 005).
+ */
 export async function retryWaiting(deps: Deps): Promise<void> {
   const now = deps.now();
   let expired: WaitingMessage[] = [];
@@ -160,8 +168,17 @@ export async function retryWaiting(deps: Deps): Promise<void> {
   });
   for (const w of expired) deps.alerts.cancel(waitId(w.id));
 
+  // Without the contact lookup nothing is checked automatically (spec 005 FR-009).
+  if (!deps.contacts.allowed()) return;
+
   const { lang } = deps.store.get().settings;
   for (const w of [...deps.store.get().waiting]) {
+    // The sender was saved as a contact while the message waited: drop it unchecked.
+    if (deps.contacts.isSaved(w.app, w.sender)) {
+      deps.alerts.cancel(waitId(w.id));
+      await deps.store.update((s) => removeWaiting(s, w.id));
+      continue;
+    }
     const result = await deps.check(w.masked, { origin: originFor(w.app), sender: w.sender, hits: w.hits, lang });
     if (result.kind !== 'ok') {
       // Still unreachable: count the attempt and stop for now; the next trigger tries again.

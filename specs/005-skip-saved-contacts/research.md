@@ -27,9 +27,12 @@ device yet, so each has a spike that must run before the code that depends on it
   the sender's number, asking only for the `_ID` column). The app asks "is this number saved" and
   gets back a row or nothing; it reads no names, no other numbers and no list. Android's lookup
   already matches local and international forms of one number.
-- **To verify**: SC-003, the four Sri Lankan formats (`0771234567`, `+94771234567`,
-  `077 123 4567`, `94771234567`). If the form without `+` or `0` does not match, the number is
-  normalised first (strip spaces and dashes; a leading `94` followed by 9 digits becomes `+94`).
+- **Checked on the emulator (2026-11-30, Android 16)**: with a contact saved as `0771234567`,
+  Android's lookup found `0771234567` and `077 123 4567` but not `+94771234567` or
+  `94771234567` (the emulator has no Sri Lankan SIM, so Android does not know the country). The
+  app therefore does not rely on Android for this: `ContactCheck.normalise` turns every Sri Lankan
+  form into `+94` and nine digits, and the lookup is tried with that form and with the local
+  `0…` form (SC-003, covered by unit tests).
 - **Alternatives**: reading all contacts once and caching normalised numbers (rejected: FR-007,
   and it goes stale when contacts change).
 
@@ -64,6 +67,18 @@ when it is not. So "look the number up" only works for senders that are already 
     anyone else's. If this is the result for SMS, User Story 1 does not hold for SMS and the owner
     decides before any code: accept that, or accept the name rule for SMS as a second known limit
     written into the spec and the help text.
+- **S1 result so far (emulator, 2026-11-30, Android 16, Google Messages only)**:
+
+  | App | Sender | Title shown | People list on the notification | Decision |
+  | --- | --- | --- | --- | --- |
+  | Google Messages | saved (`0771234567`, "Amma") | the contact's name | one person, with a contact link that resolves | saved contact, by step 1 |
+  | Google Messages | not saved (`0779876543`) | the number | none | unknown, by step 2 |
+
+  Read with `adb shell dumpsys notification --noredact`, so no logging code was needed. The link
+  was confirmed by behaviour: with the name-rule list empty, a message shown as "Amma" can only be
+  judged a saved contact through its link, and it was. So Google Messages needs no name rule.
+  **Still to test on a real phone**: Samsung Messages, WhatsApp (chat and group) and Viber. Until
+  then they are not on the name-rule list, so a sender they show as a name counts as unknown.
 - **Spike S1** (half a day, real phone preferred): log, for one saved and one unsaved sender, the
   title, `sender_person` name and link, and `EXTRA_PEOPLE_LIST` of notifications from Google
   Messages, Samsung Messages, WhatsApp (chat and group) and Viber. Done on a throwaway branch

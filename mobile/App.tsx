@@ -13,6 +13,7 @@ import {
 
 import {
   isAccessGranted,
+  isContactLookupAllowed,
   setWatchedPackages,
 } from './modules/notification-listener';
 import { appStore } from './src/alerts/appStore';
@@ -34,6 +35,7 @@ import {
   AccessScreen,
   AppsScreen,
   BatteryScreen,
+  ContactsScreen,
   LanguageScreen,
   PrivacyScreen,
 } from './src/screens/Onboarding';
@@ -68,6 +70,7 @@ const SCREENS: Record<ScreenName, () => JSX.Element> = {
   lang: LanguageScreen,
   privacy: PrivacyScreen,
   access: AccessScreen,
+  contacts: ContactsScreen,
   apps: AppsScreen,
   battery: BatteryScreen,
   home: HomeScreen,
@@ -84,14 +87,21 @@ const SCREENS: Record<ScreenName, () => JSX.Element> = {
   developer: DeveloperScreen,
 };
 
-const ONBOARDING_STEP: Partial<Record<ScreenName, number>> = { privacy: 1, access: 2, apps: 3, battery: 4 };
+const ONBOARDING_STEP: Partial<Record<ScreenName, number>> = {
+  privacy: 1,
+  access: 2,
+  contacts: 3,
+  apps: 4,
+  battery: 5,
+};
 const NO_BAR: ScreenName[] = ['lang', 'checking', 'deleted'];
 
 function backTarget(state: State): ScreenName | null {
   const back: Partial<Record<ScreenName, ScreenName>> = {
     privacy: 'lang',
     access: 'privacy',
-    apps: 'access',
+    contacts: 'access',
+    apps: 'contacts',
     battery: 'apps',
     paste: 'home',
     verdict: 'home',
@@ -114,10 +124,11 @@ function Router() {
 
   // Notification access can change in Android settings while the app is in the background.
   useEffect(() => {
-    set({ accessGranted: isAccessGranted() });
+    set({ accessGranted: isAccessGranted(), contactLookup: isContactLookupAllowed() });
     const sub = AppState.addEventListener('change', (s) => {
       if (s !== 'active') return;
-      set({ accessGranted: isAccessGranted() });
+      // The contact permission can also be changed in Android settings (spec 005).
+      set({ accessGranted: isAccessGranted(), contactLookup: isContactLookupAllowed() });
       // Messages that could not be checked earlier get another try (spec 003 FR-016).
       void retryWaiting(liveDeps());
     });

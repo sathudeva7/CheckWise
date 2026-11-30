@@ -1,6 +1,7 @@
 package lk.surakshapay.notificationlistener
 
 import android.app.Notification
+import android.app.Person
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -13,10 +14,12 @@ import android.util.Log
 /**
  * Receives every notification Android posts, after the user turns on Notification access.
  *
- * Only apps the user chose to watch are passed on (see [WatchedApps]). Nothing is stored here:
- * each message is handed to the JavaScript task `SurakshaIncoming` ([IncomingMessageTaskService]),
- * which runs the on-device filter, the check and the alert, also while the app is closed
- * (spec 003). Messages from other apps are dropped immediately.
+ * Only apps the user chose to watch are passed on (see [WatchedApps]), and only messages whose
+ * sender is not a saved contact (see [ContactCheck], spec 005): a contact's message is dropped
+ * here and never reaches JavaScript. Without the contact permission every message is dropped.
+ * Nothing is stored here: each remaining message is handed to the JavaScript task
+ * `SurakshaIncoming` ([IncomingMessageTaskService]), which runs the on-device filter, the check
+ * and the alert, also while the app is closed (spec 003).
  *
  * While Android keeps this listener bound, it also watches the network: when a connection comes
  * back, it starts the task with `kind = "retry"`, so messages that could not be checked are retried.
@@ -29,6 +32,8 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
     val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
     val callback = object : ConnectivityManager.NetworkCallback() {
       override fun onAvailable(network: Network) {
+        // Without the contact lookup nothing is checked automatically, retries included (spec 005).
+        if (!ContactCheck.allowed(this@SurakshaNotificationListenerService)) return
         IncomingMessageTaskService.start(
           this@SurakshaNotificationListenerService,
           Bundle().apply { putString("kind", "retry") }
@@ -64,6 +69,22 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
       notification.category == Notification.CATEGORY_PROGRESS) return
 
     val message = extractMessage(notification.extras) ?: return
+    // A saved contact's message stops here: the task below is never started for it (spec 005).
+    val decision = ContactCheck.decide(
+      ContactCheck.allowed(this),
+      AndroidContactLookup(this),
+      sbn.packageName,
+      message.sender,
+      message.senderLink
+    )
+    MessageGate.handle(
+      decision,
+      startTask = { startTask(sbn, message) },
+      countSkip = { ContactSkips.add(this) }
+    )
+  }
+
+  private fun startTask(sbn: StatusBarNotification, message: ExtractedMessage) {
     // Android 15+ replaces messages that look like one-time codes with this text for listeners.
     val hidden = message.text.contains(HIDDEN_TEXT, ignoreCase = true)
     IncomingMessageTaskService.start(
@@ -81,7 +102,13 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
     )
   }
 
-  private data class ExtractedMessage(val sender: String?, val text: String, val conversation: String?)
+  /** `senderLink` is the sender's contact link when the app attached one; used only to decide. */
+  private data class ExtractedMessage(
+    val sender: String?,
+    val text: String,
+    val conversation: String?,
+    val senderLink: String?,
+  )
 
   /**
    * Chat apps (Messages, WhatsApp) use MessagingStyle: the newest message is the last entry of
@@ -98,8 +125,9 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
     if (latest != null) {
       val text = latest.getCharSequence("text")?.toString()
       if (!text.isNullOrBlank()) {
-        val sender = senderName(latest) ?: title
-        return ExtractedMessage(sender, text, conversation)
+        val person = senderPerson(latest)
+        val sender = person?.name?.toString() ?: latest.getCharSequence("sender")?.toString() ?: title
+        return ExtractedMessage(sender, text, conversation, person?.uri ?: onlyPersonLink(extras))
       }
     }
 
@@ -109,13 +137,21 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
       Log.d(TAG, "notification without text skipped")
       return null
     }
-    return ExtractedMessage(title, text, conversation)
+    return ExtractedMessage(title, text, conversation, onlyPersonLink(extras))
   }
 
-  private fun senderName(message: Bundle): String? {
+  @Suppress("DEPRECATION")
+  private fun senderPerson(message: Bundle): Person? = message.getParcelable("sender_person")
+
+  /**
+   * Messaging apps list the people of a conversation on the notification. In a one-to-one chat
+   * that is the sender; in a group it is not, so a group's list is never used.
+   */
+  private fun onlyPersonLink(extras: Bundle): String? {
+    if (extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)) return null
     @Suppress("DEPRECATION")
-    val person = message.getParcelable<android.app.Person>("sender_person")
-    return person?.name?.toString() ?: message.getCharSequence("sender")?.toString()
+    val people: ArrayList<Person>? = extras.getParcelableArrayList(Notification.EXTRA_PEOPLE_LIST)
+    return people?.singleOrNull()?.uri
   }
 
   companion object {

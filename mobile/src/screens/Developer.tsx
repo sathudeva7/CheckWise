@@ -1,6 +1,8 @@
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Card, Label, Small } from '../components/ui';
+import { fill } from '../i18n';
+import { getContactSkips } from '../../modules/notification-listener';
 import { appNameFor, useApp } from '../state';
 import { colors } from '../theme';
 
@@ -21,7 +23,7 @@ const OUTCOME: Record<string, string> = {
 };
 
 export function DeveloperScreen() {
-  const { state } = useApp();
+  const { state, t } = useApp();
 
   return (
     <View style={styles.screen}>
@@ -32,6 +34,11 @@ export function DeveloperScreen() {
           {state.waitingCount}
         </Small>
         <Small>Decisions only. No message text is kept or shown here.</Small>
+        {/* Spec 005: a count only; these messages never reach the background check. */}
+        <Small>
+          Contact lookup: {state.contactLookup ? 'allowed' : 'NOT allowed (nothing is checked)'} ·{' '}
+          {fill(t.contacts_dev_skips, { n: getContactSkips() })}
+        </Small>
       </Card>
       <FlatList
         data={state.decisions}

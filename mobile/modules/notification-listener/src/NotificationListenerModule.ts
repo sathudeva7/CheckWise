@@ -12,6 +12,10 @@ declare class NotificationListenerModule extends NativeModule<NotificationListen
   postAlert(id: string, title: string, body: string, high: boolean): void;
   cancelAlert(id: string): void;
   areAlertsAllowed(): boolean;
+  isContactLookupAllowed(): boolean;
+  isSavedContact(packageName: string, sender: string | null): boolean;
+  getContactSkips(): number;
+  resetContactSkips(): void;
 }
 
 // Android only. Loads the Kotlin module from the JSI.

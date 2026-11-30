@@ -3,6 +3,12 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- Keeps the phone awake for the few seconds a background check takes (spec 003). -->
   <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <!--
+    Spec 005: lookup only. The app asks the phone whether a message's sender is a saved contact,
+    so that contacts' messages are not read. Contacts are never copied, stored or sent. Asked for
+    at run time, after the in-app explanation.
+  -->
+  <uses-permission android:name="android.permission.READ_CONTACTS" />
   <application>
     <!--
       Reads notifications only after the user turns on Notification access for Suraksha-Pay in

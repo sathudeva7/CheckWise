@@ -13,6 +13,7 @@ export type ScreenName =
   | 'lang'
   | 'privacy'
   | 'access'
+  | 'contacts'
   | 'apps'
   | 'battery'
   | 'home'
@@ -40,6 +41,8 @@ export type State = {
   basic: boolean;
   paused: boolean;
   accessGranted: boolean;
+  /** May the app ask the phone whether a sender is a saved contact? Without it nothing is checked automatically (spec 005). */
+  contactLookup: boolean;
   /** In-app banner while the app is open (the Android alert is posted as well). */
   banner: 'high' | 'medium' | null;
   apps: Record<AppKey, boolean>;
@@ -81,6 +84,7 @@ export const initialState: State = {
   basic: false,
   paused: false,
   accessGranted: false,
+  contactLookup: false,
   banner: null,
   apps: { sms: true, wa: true, wab: false, viber: false },
   seenHigh: false,
