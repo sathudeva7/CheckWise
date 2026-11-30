@@ -23,6 +23,7 @@ from app.config import get_settings  # noqa: E402
 from app.data import load_directory  # noqa: E402
 from app.pipeline.analyse import Analyser, GeminiAnalyser  # noqa: E402
 from app.pipeline.check import check_text  # noqa: E402
+from app.pipeline.device_filter import needs_check  # noqa: E402
 from app.pipeline.respond import build_reply  # noqa: E402
 from app.schemas import Risk, VerdictSource  # noqa: E402
 
@@ -132,6 +133,8 @@ def main() -> int:
     ap.add_argument("--min-recall", type=float, default=0.9)
     ap.add_argument("--max-fpr", type=float, default=0.1)
     ap.add_argument("--min-language", type=float, default=0.95, help="SC-004 reply-language rate")
+    ap.add_argument("--min-filter-pass", type=float, default=0.98, help="spec 003 FR-003")
+    ap.add_argument("--min-filter-keep", type=float, default=0.70, help="spec 003 FR-003 (warns)")
     ap.add_argument(
         "--require-gemini",
         action="store_true",
@@ -174,6 +177,21 @@ def main() -> int:
     for sample_id, p in problems:
         print(f"  PROBLEM {sample_id}: {p}")
 
+    # Spec 003: the on-device filter, on every sample's first message (no phone needed: the app
+    # runs the same patterns, exported from device_filter.py).
+    samples = load_samples()
+    scam_texts = [s["turns"][0] for s in samples if s["expect"]["scam"]]
+    genuine_texts = [s["turns"][0] for s in samples if not s["expect"]["scam"]]
+    passed = [t for t in scam_texts if needs_check(t)]
+    kept = [t for t in genuine_texts if not needs_check(t)]
+    pass_rate = len(passed) / len(scam_texts) if scam_texts else 1.0
+    keep_rate = len(kept) / len(genuine_texts) if genuine_texts else 1.0
+    print(f"Filter passes on scams: {pass_rate:.0%}  ({len(passed)}/{len(scam_texts)})")
+    print(f"Filter keeps genuine:   {keep_rate:.0%}  ({len(kept)}/{len(genuine_texts)})")
+    for s in samples:
+        if s["expect"]["scam"] and not needs_check(s["turns"][0]):
+            print(f"  FILTER MISSED {s['id']}")
+
     out_dir = ROOT / "eval" / "results"
     out_dir.mkdir(exist_ok=True)
     out = out_dir / f"{time.strftime('%Y%m%d-%H%M%S')}.json"
@@ -188,6 +206,12 @@ def main() -> int:
     print(f"\nWrote {out.relative_to(ROOT)}")
 
     failed = bool(problems)
+    if pass_rate < args.min_filter_pass:
+        print(f"FAIL: filter passes on {pass_rate:.0%} of scams < {args.min_filter_pass:.0%}")
+        failed = True
+    if keep_rate < args.min_filter_keep:
+        # Warning only while the test set has very few genuine messages (research R4).
+        print(f"WARNING: filter keeps back {keep_rate:.0%} of genuine < {args.min_filter_keep:.0%}")
     if args.require_gemini and not gemini_used:
         print("FAIL: --require-gemini set but no sample was analysed by Gemini")
         failed = True

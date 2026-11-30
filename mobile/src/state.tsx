@@ -1,19 +1,23 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
+import { AppState, Platform } from 'react-native';
 
-import {
-  addNotificationListener,
-  type CapturedNotification,
-} from '../modules/notification-listener';
+import type { CapturedNotification } from '../modules/notification-listener';
+import { appStore } from './alerts/appStore';
+import { type Decision, type FoundScam, type StoredState, weekStartOf } from './alerts/store';
 import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
+import { IOS_MESSAGES_SOURCE } from './inbox';
+import { readInbox } from './inboxStore';
 import type { CheckResponse } from './verdictView';
 
-// App state, kept in memory for now (settings persistence comes with spec 002).
+// App state. Settings, found scams and the counter live in the phone's storage (spec 003,
+// src/alerts/store.ts) and are mirrored here; the rest is kept in memory.
 
 export type ScreenName =
   | 'lang'
   | 'privacy'
   | 'access'
+  | 'contacts'
   | 'apps'
   | 'battery'
   | 'home'
@@ -41,6 +45,8 @@ export type State = {
   basic: boolean;
   paused: boolean;
   accessGranted: boolean;
+  /** May the app ask the phone whether a sender is a saved contact? Without it nothing is checked automatically (spec 005). */
+  contactLookup: boolean;
   /** In-app banner while the app is open (the Android alert is posted as well). */
   banner: 'high' | 'medium' | null;
   apps: Record<AppKey, boolean>;
@@ -55,20 +61,33 @@ export type State = {
   keep: boolean;
   pasteText: string;
   /**
-   * Messages the listener read while the app was open, newest first. Held in memory only and
-   * not checked yet: automatic checks of notifications and the on-device filter come next.
+   * iPhone only (spec 003 iPhone FR-027, temporary): messages the "Check message" action saved,
+   * shown on Home as "not checked yet". Always empty on Android, where only found scams are
+   * listed (spec 003 automatic alerts FR-011).
    */
   captured: CapturedNotification[];
-  /** The server's verdict for the last pasted message (spec 002). */
+  /** Messages the background check found to be scams, newest first (from storage, spec 003). */
+  found: FoundScam[];
+  /** Messages the on-device filter kept back this week (FR-014). */
+  kept: number;
+  /** Masked messages waiting for a retry. */
+  waitingCount: number;
+  /** The background check's recent decisions, for the developer test (no message text). */
+  decisions: Decision[];
+  /** True once storage has been read; settings are saved only after that. */
+  storeReady: boolean;
+  /** The server's verdict shown on the verdict screen (spec 002). */
   lastCheck: CheckResponse | null;
+  /** Where that message came from, for found scams (spec 003); null for a pasted message. */
+  verdictFrom: { app: string; sender: string | null } | null;
   /** Why the last check did not give a verdict: never shown with a risk level. */
   checkError: { kind: 'could_not_check' } | { kind: 'wait'; notice: string } | null;
   /** Real checks made since the app opened (not saved anywhere in spec 002). Newest first. */
   recentChecks: CheckResponse[];
 };
 
-/** How many captured messages to keep in memory. */
-const MAX_CAPTURED = 20;
+/** How often Home re-reads the iPhone inbox while the app is open (spec 003 iPhone FR-027). */
+const INBOX_POLL_MS = 3000;
 
 export const initialState: State = {
   screen: 'lang',
@@ -78,6 +97,7 @@ export const initialState: State = {
   basic: false,
   paused: false,
   accessGranted: false,
+  contactLookup: false,
   banner: null,
   apps: { sms: true, wa: true, wab: false, viber: false },
   seenHigh: false,
@@ -91,7 +111,13 @@ export const initialState: State = {
   keep: true,
   pasteText: '',
   captured: [],
+  found: [],
+  kept: 0,
+  waitingCount: 0,
+  decisions: [],
+  storeReady: false,
   lastCheck: null,
+  verdictFrom: null,
   checkError: null,
   recentChecks: [],
 };
@@ -99,8 +125,19 @@ export const initialState: State = {
 type Action =
   | { type: 'go'; screen: ScreenName; patch?: Partial<State> }
   | { type: 'set'; patch: Partial<State> }
-  | { type: 'captured'; message: CapturedNotification }
+  | { type: 'stored'; stored: StoredState; first: boolean }
+  | { type: 'inbox'; messages: CapturedNotification[] }
   | { type: 'reset' };
+
+/** The parts of storage the screens show. */
+function fromStore(s: StoredState): Partial<State> {
+  return {
+    found: s.found,
+    kept: s.counter.weekStart === weekStartOf(Date.now()) ? s.counter.kept : 0,
+    waitingCount: s.waiting.length,
+    decisions: s.log,
+  };
+}
 
 function reducer(state: State, action: Action): State {
   switch (action.type) {
@@ -109,12 +146,21 @@ function reducer(state: State, action: Action): State {
       return { ...state, ...action.patch, screen: action.screen, banner: action.patch?.banner ?? null };
     case 'set':
       return { ...state, ...action.patch };
-    case 'captured': {
-      // Android re-posts a notification when it is updated: keep the first row for the same key
-      // and text, so a re-post does not move an older message above newer ones.
-      const m = action.message;
-      if (state.captured.some((p) => p.key === m.key && p.text === m.text)) return state;
-      return { ...state, captured: [m, ...state.captured].slice(0, MAX_CAPTURED) };
+    case 'stored': {
+      if (!action.first) return { ...state, ...fromStore(action.stored) };
+      // First read: settings come from storage. A finished setup opens on Home, unless something
+      // (an alert tapped on a cold start) already opened another screen.
+      const { settings } = action.stored;
+      const screen = state.screen === 'lang' && settings.onboarded ? 'home' : state.screen;
+      return { ...state, ...fromStore(action.stored), ...settings, screen, storeReady: true };
+    }
+    case 'inbox': {
+      // iPhone (spec 003 FR-027, temporary): the saved inbox replaces the list; skip identical
+      // updates so polling does not re-render Home.
+      const same =
+        action.messages.length === state.captured.length &&
+        action.messages.every((m, i) => m.key === state.captured[i]?.key);
+      return same ? state : { ...state, captured: action.messages };
     }
     case 'reset':
       return { ...initialState };
@@ -134,11 +180,41 @@ const AppContext = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  // One subscription for the whole app, so messages are caught on every screen while it is open.
+  // iPhone (spec 003 FR-027, temporary): the "Check message" action saves each message in the App
+  // Group; read it on start, when the app comes back, and every few seconds while it is open.
   useEffect(() => {
-    const sub = addNotificationListener((message) => dispatch({ type: 'captured', message }));
-    return () => sub.remove();
+    if (Platform.OS !== 'ios') return;
+    const refresh = () => dispatch({ type: 'inbox', messages: readInbox() });
+    refresh();
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') refresh();
+    }, INBOX_POLL_MS);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
   }, []);
+
+  // Storage is shared with the background task: mirror every change it makes.
+  useEffect(() => {
+    let live = true;
+    void appStore.load().then((stored) => live && dispatch({ type: 'stored', stored, first: true }));
+    const off = appStore.subscribe((stored) => dispatch({ type: 'stored', stored, first: false }));
+    return () => {
+      live = false;
+      off();
+    };
+  }, []);
+
+  // Save the settings the background task needs (FR-018), once storage has been read.
+  const { storeReady, lang, onboarded, apps, paused } = state;
+  useEffect(() => {
+    if (!storeReady) return;
+    const settings = { lang, onboarded, apps, paused };
+    if (JSON.stringify(appStore.get().settings) === JSON.stringify(settings)) return;
+    void appStore.update((s) => ({ ...s, settings }));
+  }, [storeReady, lang, onboarded, apps, paused]);
 
   const value = useMemo<Ctx>(
     () => ({
@@ -182,5 +258,7 @@ export function appNameFor(packageName: string): string {
   if (key) return APP_LABELS[key].short;
   // Development builds also read notifications posted with `adb shell cmd notification post`.
   if (packageName === 'com.android.shell') return 'adb test';
+  // iPhone messages passed by the Shortcuts automation (spec 003, src/inbox.ts).
+  if (packageName === IOS_MESSAGES_SOURCE) return APP_LABELS.sms.short;
   return packageName;
 }

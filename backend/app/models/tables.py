@@ -108,7 +108,7 @@ class Device(Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
-    platform: Mapped[str] = mapped_column(String(16))  # "android" in the MVP
+    platform: Mapped[str] = mapped_column(String(16))  # "android" or "ios" (spec 003)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_seen_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -138,7 +138,8 @@ class Message(Base):
         String(256)
     )  # media store key; deleted after 30 days
     extracted_text: Mapped[str | None] = mapped_column(Text)  # always the REDACTED text
-    origin: Mapped[str | None] = mapped_column(String(16))  # app: paste | sms | whatsapp | share
+    # app: paste | sms | whatsapp | share | automation (spec 003)
+    origin: Mapped[str | None] = mapped_column(String(16))
     lang: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

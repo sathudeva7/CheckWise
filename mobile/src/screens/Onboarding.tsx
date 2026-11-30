@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Icon } from '../components/Icon';
+import { Icon, type IconName } from '../components/Icon';
 import {
   Button,
   Card,
@@ -15,7 +15,11 @@ import {
   SwitchRow,
 } from '../components/ui';
 import { languages } from '../i18n';
-import { openAccessSettings, openBatterySettings } from '../../modules/notification-listener';
+import {
+  isContactLookupAllowed,
+  openAccessSettings,
+  openBatterySettings,
+} from '../../modules/notification-listener';
 import { APP_LABELS, type AppKey, useApp } from '../state';
 import { colors, type } from '../theme';
 
@@ -52,8 +56,11 @@ export function LanguageScreen() {
 /** Screen 3: plain-language disclosure before any permission. */
 export function PrivacyScreen() {
   const { t, go } = useApp();
+  // iOS lets no app read notifications, so iPhone skips the Android access, apps and battery
+  // steps. The iPhone setup page replaces them in spec 003 US3 (T043).
+  const next = () => (Platform.OS === 'ios' ? go('home', { onboarded: true }) : go('access'));
   return (
-    <Screen footer={<Button label={t.continue} onPress={() => go('access')} />}>
+    <Screen footer={<Button label={t.continue} onPress={next} />}>
       <H1>{t.priv_title}</H1>
       <Lead>{t.priv_lead}</Lead>
       <Card>
@@ -74,7 +81,7 @@ export function AccessScreen() {
 
   // Coming back from Android's settings with access on: move to the next step.
   useEffect(() => {
-    if (state.accessGranted) go('apps');
+    if (state.accessGranted) go('contacts');
     // Only react to access changing while this screen is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.accessGranted]);
@@ -92,6 +99,49 @@ export function AccessScreen() {
         ))}
       </Card>
       <Note icon="info" text={t.acc_warn} bg={colors.primaryTint} iconColor={colors.primary} textColor="#1D2939" />
+    </Screen>
+  );
+}
+
+/**
+ * Asks Android for the contact lookup. Returns true when it is allowed afterwards. When Android
+ * no longer shows its prompt, `openSettings` sends the user to the app's settings page instead.
+ */
+export async function requestContactLookup(openSettings: boolean): Promise<boolean> {
+  if (Platform.OS !== 'android') return false;
+  const result = await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.READ_CONTACTS);
+  if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN && openSettings) void Linking.openSettings();
+  return isContactLookupAllowed();
+}
+
+/**
+ * Spec 005: explains the contact lookup before Android's permission prompt. Messages from saved
+ * contacts are not read; without the permission nothing is checked automatically.
+ */
+export function ContactsScreen() {
+  const { t, go } = useApp();
+  const next = async () => {
+    const contactLookup = await requestContactLookup(false);
+    go('apps', { contactLookup });
+  };
+  const points: [IconName, string][] = [
+    ['shield', t.contacts_point1],
+    ['lock', t.contacts_point2],
+    ['info', t.contacts_point3],
+  ];
+  return (
+    <Screen footer={<Button label={t.contacts_btn} onPress={() => void next()} />}>
+      <H1>{t.contacts_title}</H1>
+      <Lead>{t.contacts_body}</Lead>
+      <Card style={{ gap: 16 }}>
+        {points.map(([icon, text]) => (
+          <View key={text} style={styles.stepRow}>
+            <Icon name={icon} color={colors.primary} />
+            <Lead style={{ color: colors.text, flex: 1 }}>{text}</Lead>
+          </View>
+        ))}
+      </Card>
+      <Note icon="warning" text={t.contacts_limit} bg={colors.primaryTint} iconColor={colors.primary} textColor="#1D2939" />
     </Screen>
   );
 }

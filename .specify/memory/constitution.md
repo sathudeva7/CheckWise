@@ -1,6 +1,33 @@
 <!--
 Sync Impact Report
-- Version: 1.0.1 -> 1.1.0 (MINOR, 2026-11-27): plan changed to a mobile app that alerts
+- Version: 1.3.0 -> 1.4.0 (MINOR, 2026-11-30): spec 005 (specs/005-skip-saved-contacts). V gains
+  the contact lookup: the app asks the phone whether a message's sender is a saved contact, only
+  after an in-app disclosure; a saved contact's message is not read further; contacts are never
+  copied, stored or sent; without the lookup nothing is checked automatically. Constraints name the
+  Contacts permission and limit it to that lookup.
+- Templates: no changes needed
+
+Previous: 1.2.0 -> 1.3.0 (MINOR, 2026-11-29): owner decision during spec 003. V gains a temporary,
+  bounded exception: until the iPhone on-device filter is built (spec 003 US2), the iPhone app may
+  keep the messages the Shortcuts automation passes to it on the phone (newest 20, 24 hours), to
+  list them on Home as "not checked yet", like Android's in-memory list. It never sends them. The
+  exception ends when the filter lands; then only flagged messages are kept.
+- Templates: no changes needed
+
+Previous: 1.1.0 -> 1.2.0 (MINOR, 2026-11-29): iPhone joins the demo (spec 003,
+  specs/003-iphone-message-checks/spec.md). Preamble says how iPhone works (no app can read
+  messages; share, paste or a Shortcuts automation that runs the app's check). III adds that an
+  iPhone SMS filter that finds nothing gives no verdict. V extends the on-device filter and on-phone
+  masking to the iPhone automation and makes the build-time export (rules.py and redaction
+  patterns) one export for both platforms. VII applies the filter recall gate to both platforms.
+  VIII adds the iPhone app as a demo channel and moves the iPhone Message Filter extension from
+  pilot to a spec 003 stretch goal. Constraints allow small native Swift pieces for iPhone, add
+  App Store review and the iPhone message-access limit, and extend the alert latency definition.
+- Templates: no changes needed
+- Follow-up: AGENTS.md "Mobile app" convention and project summary still say native code only in
+  the one Kotlin module; update them to match (outside this command's scope).
+
+Previous: 1.0.1 -> 1.1.0 (MINOR, 2026-11-27): plan changed to a mobile app that alerts
   automatically on scam SMS and WhatsApp messages, with the Telegram bot kept as a second channel
   (docs/project-document.md, revised 27 Nov). Preamble reworded; III adds "a skipped message gets
   no verdict"; V adds the on-device filter, on-phone redaction and notification-access consent;
@@ -27,7 +54,9 @@ Previous: template -> 1.0.0 (initial ratification)
 Suraksha-Pay warns a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, when an
 SMS or WhatsApp message they receive is a scam, and tells them exactly what to do next. On Android
 the app alerts automatically; anyone can also paste or share a message into the app or forward it
-to the Telegram bot. A wrong answer can cost someone their savings, so the
+to the Telegram bot. iOS lets no app read notifications, SMS or WhatsApp messages, so on iPhone
+people share or paste a message, or set up a Shortcuts automation that runs the app's own check.
+A wrong answer can cost someone their savings, so the
 principles below put safety ahead of features. Source: `docs/project-document.md`.
 
 ## Core Principles
@@ -58,7 +87,9 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
 - If Gemini fails or exceeds its timeout, the reply is built from rules alone and labelled
   "Basic check (AI unavailable)". Fallbacks are never silent.
 - A message the app's on-device filter skipped gets no verdict and no "safe" label. The filter only
-  decides whether a message needs a check; it never lowers a risk.
+  decides whether a message needs a check; it never lowers a risk. The same holds on iPhone: the
+  automation's check stops silently when the filter finds nothing, and an iPhone SMS filter that
+  finds nothing gives no verdict at all, never "allowed" or any other trusted category.
 - The app and the bot never claim a report was filed when it was not, and never call a message
   "100% safe".
   Every reply ends with: no bank, police officer or CBSL will ever ask for your OTP, PIN or CVV.
@@ -75,13 +106,28 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
 
 - Forwarded content is untrusted data. Instructions inside it are never followed.
 - OTPs, PINs, CVVs, passwords and full card numbers are masked before anything is stored or sent to
-  Gemini. The app masks them on the phone before sending, and the server masks again. The app and
-  the bot never ask a user for their own secrets.
+  Gemini. The app masks them on the phone before sending, on Android and on iPhone (including the
+  check the Shortcuts automation runs), and the server masks again. The app and the bot never ask
+  a user for their own secrets.
 - The app reads notifications only after an in-app disclosure, and only from apps the user turned
   on. A message in which the on-device filter finds nothing never leaves the phone, and the app
-  keeps no copy of it.
-- The on-device filter uses the same patterns as `backend/app/pipeline/rules.py`, exported at build
-  time, never a hand-copied list.
+  keeps no copy of it. On iPhone, the automation's check runs the on-device filter first and sends
+  nothing when it finds nothing; an iPhone SMS filter never sends any part of a message off the
+  phone.
+- The app checks only messages whose sender is not a saved contact (spec 005). It asks the phone
+  whether a sender is saved only after an in-app disclosure, and gets a yes or a no: contacts are
+  never copied, stored, logged or sent. A saved contact's message is dropped before the on-device
+  filter and is not read further, kept or sent. A sender shown only as a name the sender could
+  have chosen does not count as a saved contact. Without the contact lookup the app checks no
+  message automatically and says so; it never presents that state as protection being on.
+- Temporary exception (spec 003, until the iPhone on-device filter is built in US2): the iPhone
+  app may keep the text, sender and time of each message the Shortcuts automation passes to it,
+  on the phone only, newest 20 and for at most 24 hours, to list them on Home as "not checked
+  yet". It never sends them anywhere, and Home says they stay on the phone. When the filter
+  lands, this exception ends and only flagged messages are kept.
+- The on-device filter and on-phone masking use the same patterns as
+  `backend/app/pipeline/rules.py` and the server's redaction step, exported at build time as one
+  export used by both platforms, never a hand-copied list.
 - Raw media is deleted after 30 days. Nothing goes to an authority without explicit consent for that
   filing (Personal Data Protection Act No. 9 of 2022).
 - Webhooks verify their signature or secret and fail closed when it is not configured.
@@ -98,26 +144,32 @@ demo uses a team-hosted copy of the CERT form, never a real government portal.
   test-first and need a CODEOWNERS review.
 - Accuracy is measured on the labelled test set (`eval/`). Hackathon gates: scam recall ≥ 90% and a
   false-alarm rate ≤ 10% on genuine messages. The on-device filter passes on ≥ 98% of scams in the
-  test set. The rules-only fallback check runs in CI on every PR.
+  test set, on Android and on iPhone alike. The rules-only fallback check runs in CI on every PR.
 
 ### VIII. Simple and on time
 
 The submission is due 10 Dec 2026 and the finals are 3 Jan 2027. Build the smallest thing that
 demonstrates the three demo scenarios end to end. The Android app (automatic alerts, paste and
-share) and the Telegram bot are the demo channels; the WhatsApp bot, the iPhone Message Filter
-extension, an on-device classifier, campaign clustering and referral tracking are pilot features. Stubs keep fixed contracts so work can proceed
-in parallel. Do not add abstractions, services or features a spec does not need.
+share), the iPhone app (share, paste and the Shortcuts automation) and the Telegram bot are the
+demo channels. The iPhone Message Filter extension is a stretch goal of spec 003, built only after
+its must-have stories. The WhatsApp bot, an on-device classifier, campaign clustering and referral
+tracking are pilot features. Stubs keep fixed contracts so work can proceed in parallel. Do not add abstractions, services or features a spec does not need.
 
 ## Constraints
 
 - **Stack:** Python 3.12, FastAPI, arq on Redis, PostgreSQL with Alembic migrations; React, Vite and
   TypeScript for the dashboard, with Firebase Authentication; React Native with Expo (development
-  build) and TypeScript for the app, with one small Kotlin module for Android notification access;
-  `google-genai` for Gemini. The app never holds a Gemini key.
+  build) and TypeScript for the app, with one small Kotlin module for Android notification access
+  and small native Swift pieces for iPhone: a share target, the "Check message" action the
+  Shortcuts app runs, and (stretch) a Message Filter extension. Native code stays minimal; screens
+  stay in React Native. `google-genai` for Gemini. The app never holds a Gemini key.
 - **Latency:** median under 10 s for text and under 20 s for images or voice notes, end to end (for
-  app alerts: from the notification arriving to the alert showing).
+  app alerts: from the notification arriving, or on iPhone the SMS arriving, to the alert showing).
 - **Platform policy:** the app requests no SMS permissions; Notification access is asked for only
-  after a prominent in-app disclosure (Google Play User Data policy).
+  after a prominent in-app disclosure (Google Play User Data policy). The Contacts permission is
+  requested for the saved-contact lookup only, after its own in-app disclosure. The iPhone app passes App
+  Store review and gets no access to messages beyond what the user shares or the automation passes
+  to it.
 - **Languages:** replies in Sinhala, Tamil and English come from pre-reviewed templates; Sinhala and
   Tamil copy is written or reviewed by a native speaker.
 - **Channel policy:** the bot stays narrowly about scam checking and politely refuses off-topic chat
@@ -141,4 +193,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.1.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-27
+**Version**: 1.4.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-30

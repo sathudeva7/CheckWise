@@ -110,9 +110,6 @@ export function scenario(key: ScenarioKey, t: Strings): Scenario {
 export const SAMPLE_PASTE =
   'Hi, I added you to our family meeting on Zoom. Please send me the 6-digit code you just got: 482913';
 
-/** Messages that stayed on the phone this week: a sample figure until the on-device filter counts. */
-export const SAMPLE_STAYED = 128;
-
 export type Acted = 'clicked' | 'shared' | 'paid';
 
 /** The complaint the filing agent would draft (prototype screen 19). Always in English. */

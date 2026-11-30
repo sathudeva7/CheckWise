@@ -1,8 +1,11 @@
 # OS / editors
 .DS_Store
 .idea/
+.vscode/
 
 # Secrets
+.env
+.env.*
 !.env.example
 
 # Python
@@ -23,4 +26,3 @@ eval/results/
 
 # Claude Code: per-user settings stay local; shared skills and settings.json are committed
 .claude/settings.local.json
-config.bat

@@ -5,7 +5,8 @@ for teammates.
 
 **Suraksha-Pay** is a mobile app that warns Sri Lankans, in Sinhala, Tamil or English, when an SMS
 or WhatsApp message they receive is a scam and what to do next. On Android it alerts automatically;
-on any phone people can paste or share a message into it. A Telegram bot (built in spec 001) is the
+on any phone people can paste or share a message into it. iOS lets no app read messages, so on
+iPhone a Shortcuts automation can also run the app's own check (spec 003). A Telegram bot (built in spec 001) is the
 second channel, and an officer dashboard receives the reports.
 Built for DevFest AI Kasthiram; the submission is due **10 Dec 2026**.
 
@@ -48,6 +49,7 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`, app 
 | App: dev server | `pnpm start` (not with `CI=1`, which turns off reloads) |
 | App: reach the local API | `adb reverse tcp:8000 tcp:8000` and `adb reverse tcp:8081 tcp:8081` |
 | App checks | `pnpm typecheck && pnpm test` |
+| Export the on-device filter patterns (after changing `rules.py`, `extract.py` or `redact.py`) | `uv run python scripts/export_mobile_patterns.py` (from `backend/`) |
 
 Before saying a task is done, run the tests and checks for what you changed and report the output.
 
@@ -59,7 +61,10 @@ Never:
 - fill a missing fact with a default value, or keep an indicator that is not in the message;
 - send content to Gemini or the database before `pipeline/redact.py` has run;
 - let the app send a message off the phone when its on-device filter found nothing, or keep a copy
-  of it; the filter's patterns come from `rules.py`, never a hand-copied list;
+  of it; the filter's patterns come from `rules.py`, `extract.py` and `redact.py` through
+  `scripts/export_mobile_patterns.py`, never a hand-copied list;
+- let the app read a message from a saved contact past the contact check, or copy, store, log or
+  send anything from the phone's contacts: the check only gets a yes or a no (spec 005);
 - let the app or bot call a message "safe" because the filter skipped it;
 - hide a fallback: rules-only replies carry the "Basic check (AI unavailable)" label;
 - send anything to an authority without the user's approval of the final text;
@@ -78,8 +83,10 @@ Changing any path in `.github/CODEOWNERS` needs tests first and an owner review.
   Sinhala and Tamil templates are written or reviewed by a native speaker.
 - **Dashboard:** TypeScript strict, function components; `src/lib/types.ts` mirrors the backend
   schemas and must be kept in sync.
-- **Mobile app:** TypeScript strict, function components; native code only in the one Kotlin module
-  for notification access. User-facing text comes from the backend templates; no Gemini key in the
+- **Mobile app:** TypeScript strict, function components; screens stay in React Native. Native code
+  only in the one Kotlin module for Android notification access and the small Swift pieces for
+  iPhone (share target, the "Check message" Shortcuts action, and the stretch SMS filter; spec
+  003). User-facing text comes from the backend templates; no Gemini key in the
   app. Mobile commands are in the table above (from `mobile/`).
 - Keep changes small and on one task. Do not refactor unrelated code.
 

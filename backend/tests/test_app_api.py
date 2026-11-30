@@ -107,7 +107,7 @@ async def test_register_returns_a_token(env: Env) -> None:
     [
         {"platform": "android", "lang": "en", "phone": "0771234567"},
         {"platform": "android", "lang": "en", "name": "Kamala"},
-        {"platform": "ios", "lang": "en"},
+        {"platform": "windows", "lang": "en"},
         {"platform": "android", "lang": "fr"},
     ],
 )
@@ -117,6 +117,24 @@ async def test_register_refuses_personal_data_and_bad_values(
     r = await env.client.post("/app/devices", json=body)
     assert r.status_code == 422
     assert await count(env, Device) == 0
+
+
+async def test_iphone_install_registers_and_records_its_platform(env: Env) -> None:
+    """Spec 003 FR-002: iPhone installs register like Android ones.
+
+    data-model.md devices.platform.
+    """
+    r = await env.client.post("/app/devices", json={"platform": "ios", "lang": "ta"})
+    assert r.status_code == 201, r.text
+    assert await count(env, Device) == 1
+    assert await env.db.scalar(select(Device.platform).order_by(Device.id.desc())) == "ios"
+    checked = await check(env, r.json()["device_token"])
+    assert checked.status_code == 200
+
+
+async def test_android_install_still_records_android(env: Env) -> None:
+    await register(env)
+    assert await env.db.scalar(select(Device.platform).order_by(Device.id.desc())) == "android"
 
 
 async def test_plain_token_is_never_stored(env: Env) -> None:
@@ -215,6 +233,16 @@ async def test_origin_is_stored(env: Env) -> None:
     token = await register(env)
     await check(env, token, origin="whatsapp")
     assert await env.db.scalar(select(Message.origin).order_by(Message.id.desc())) == "whatsapp"
+
+
+@pytest.mark.parametrize("origin", ["share", "automation"])
+async def test_iphone_origins_are_stored(env: Env, origin: str) -> None:
+    """Spec 003: share and the iPhone automation are stored as their origin (data-model.md
+    messages.origin)."""
+    token = await register(env)
+    r = await check(env, token, origin=origin)
+    assert r.status_code == 200, r.text
+    assert await env.db.scalar(select(Message.origin).order_by(Message.id.desc())) == origin
 
 
 @pytest.mark.parametrize(

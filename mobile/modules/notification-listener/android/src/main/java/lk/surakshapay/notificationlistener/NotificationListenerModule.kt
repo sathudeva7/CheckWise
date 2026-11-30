@@ -72,6 +72,42 @@ class NotificationListenerModule : Module() {
     Function("postAlert") { id: String, title: String, body: String, high: Boolean ->
       ScamAlerts.post(context, id, title, body, high)
     }
+
+    Function("cancelAlert") { id: String ->
+      ScamAlerts.cancel(context, id)
+    }
+
+    Function("areAlertsAllowed") {
+      ScamAlerts.allowed(context)
+    }
+
+    /** True when the app may ask the phone whether a sender is a saved contact (spec 005). */
+    Function("isContactLookupAllowed") {
+      ContactCheck.allowed(context)
+    }
+
+    /**
+     * Judges a stored sender again (a message waiting for a retry). Answers yes or no only;
+     * false when the lookup is not allowed.
+     */
+    Function("isSavedContact") { packageName: String, sender: String? ->
+      ContactCheck.decide(
+        ContactCheck.allowed(context),
+        AndroidContactLookup(context),
+        packageName,
+        sender,
+        null
+      ) == Decision.SAVED_CONTACT
+    }
+
+    /** Messages skipped because their sender is a saved contact: a count, nothing else. */
+    Function("getContactSkips") {
+      ContactSkips.get(context)
+    }
+
+    Function("resetContactSkips") {
+      ContactSkips.reset(context)
+    }
   }
 
   companion object {

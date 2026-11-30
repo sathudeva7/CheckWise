@@ -41,7 +41,9 @@ CHECKS_PER_MINUTE = 10  # per device, same as the bot's per-user limit (spec 002
 REGISTRATIONS_PER_HOUR = 10  # per caller address
 MAX_TEXT = 4000
 
-Origin = Literal["paste", "sms", "whatsapp", "share"]
+# "viber" came with automatic alerts (spec 003 auto-alerts); "automation" is the iPhone "Check
+# message" action run by a Shortcuts automation (spec 003 iPhone message checks).
+Origin = Literal["paste", "sms", "whatsapp", "viber", "share", "automation"]
 
 
 # --- Request and response shapes -------------------------------------------------------------
@@ -50,7 +52,7 @@ Origin = Literal["paste", "sms", "whatsapp", "share"]
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")  # no field for a name, phone or email can sneak in
 
-    platform: Literal["android"]
+    platform: Literal["android", "ios"]  # "ios" since spec 003
     lang: ReplyLanguage
 
 

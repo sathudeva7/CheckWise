@@ -3,9 +3,16 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@bacons/apple-targets": "^5.0.0",
     "expo": "~58.1.0",
+    "expo-clipboard": "~58.0.4",
+    "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.22",
+    "expo-file-system": "~58.0.15",
+    "expo-linking": "~58.0.17",
+    "expo-notifications": "~58.1.10",
     "expo-secure-store": "~58.0.3",
+    "expo-share-intent": "^9.0.0",
     "expo-status-bar": "~58.0.5",
     "react": "19.3.0",
     "react-native": "0.88.1",
@@ -17,11 +24,14 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "node init && expo start",
+    "start": "expo start",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "doctor": "expo-doctor",
-    "test": "node --test \"src/**/*.test.ts\""
+    "test": "node --test \"src/**/*.test.ts\"",
+    "ios": "node scripts/sync-ios-resources.mjs && expo run:ios",
+    "test:ios-core": "swift test --package-path targets",
+    "eas-build-post-install": "node scripts/sync-ios-resources.mjs"
   },
   "private": true
 }

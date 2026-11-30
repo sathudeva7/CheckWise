@@ -44,3 +44,40 @@ test('the app never calls a message safe', () => {
     }
   }
 });
+
+// Spec 005: skipping messages from saved contacts.
+const CONTACT_KEYS = [
+  'contacts_title',
+  'contacts_body',
+  'contacts_point1',
+  'contacts_point2',
+  'contacts_point3',
+  'contacts_limit',
+  'contacts_btn',
+  'contacts_off_title',
+  'contacts_off_body',
+  'contacts_off_btn',
+  'contacts_on_row',
+  'contacts_dev_skips',
+];
+
+test('the spec 005 strings exist in all three languages', () => {
+  for (const lang of ['en', 'si', 'ta'] as const) {
+    for (const key of CONTACT_KEYS) assert.ok(strings[lang][key]?.trim(), `${lang}.${key}`);
+  }
+});
+
+test('a skipped message is never called safe or checked (spec 005 FR-011)', () => {
+  for (const key of CONTACT_KEYS) {
+    const value = strings.en[key] ?? '';
+    assert.doesNotMatch(value, /\bsafe\b/i, `en.${key}`);
+    // "checked" may only appear as "not checked".
+    assert.doesNotMatch(value.replace(/\bnot checked\b/gi, ''), /\bchecked\b/i, `en.${key}`);
+  }
+});
+
+test('the setup text states the known limit and the paste advice (spec 005 FR-012)', () => {
+  assert.match(strings.en.contacts_limit, /saved contact/i);
+  assert.match(strings.en.contacts_limit, /paste/i);
+  assert.match(strings.en.contacts_off_body, /paste/i);
+});

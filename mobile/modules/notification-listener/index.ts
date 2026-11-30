@@ -39,6 +39,35 @@ export function postAlert(id: string, title: string, body: string, high: boolean
   NotificationListenerModule.postAlert(id, title, body, high);
 }
 
+/** Removes an alert or notice that is still showing. */
+export function cancelAlert(id: string): void {
+  NotificationListenerModule.cancelAlert(id);
+}
+
+/** False when the user blocked the app's notifications: alerts cannot appear. */
+export function areAlertsAllowed(): boolean {
+  return NotificationListenerModule.areAlertsAllowed();
+}
+
+/** True when the app may ask the phone whether a sender is a saved contact (spec 005). */
+export function isContactLookupAllowed(): boolean {
+  return NotificationListenerModule.isContactLookupAllowed();
+}
+
+/** Is this stored sender a saved contact now? Yes or no only; false when the lookup is not allowed. */
+export function isSavedContact(packageName: string, sender: string | null): boolean {
+  return NotificationListenerModule.isSavedContact(packageName, sender);
+}
+
+/** How many messages were skipped because their sender is a saved contact. A count, nothing else. */
+export function getContactSkips(): number {
+  return NotificationListenerModule.getContactSkips();
+}
+
+export function resetContactSkips(): void {
+  NotificationListenerModule.resetContactSkips();
+}
+
 export type Subscription = ReturnType<typeof NotificationListenerModule.addListener>;
 
 export function addNotificationListener(
