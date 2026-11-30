@@ -31,6 +31,7 @@ from eval.classifier.split import load_messages
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "eval" / "classifier" / "out"
+CROSSCHECK = ROOT / "eval" / "crosscheck"
 MAX_FALSE_ALARM = 0.10
 
 
@@ -53,6 +54,36 @@ def rates(scores: list[tuple[float, bool]], threshold: float) -> dict[str, Any]:
         "n": len(scores),
         "scams": len(scams),
         "genuine": len(genuine),
+    }
+
+
+def crosscheck(prob: Any, threshold: float) -> dict[str, Any] | None:
+    """Score the messages in eval/crosscheck/ (written by a different model, never trained on)
+    at the same threshold. Not real messages: it only shows whether the model learned scams
+    rather than Gemini's writing style."""
+    rows = [
+        json.loads(line)
+        for path in sorted(CROSSCHECK.glob("*.jsonl"))
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    if not rows:
+        return None
+    scored = [(m, prob(m["text"])) for m in rows]
+    per_lang: dict[str, list[tuple[float, bool]]] = defaultdict(list)
+    for m, p in scored:
+        per_lang[m["lang"]].append((p, m["label"] == "scam"))
+    return {
+        "overall": rates([(p, m["label"] == "scam") for m, p in scored], threshold),
+        "langs": {lang: rates(v, threshold) for lang, v in sorted(per_lang.items())},
+        "missed": [
+            f"{p:.2f} {m['text'][:70]}" for m, p in scored if m["label"] == "scam" and p < threshold
+        ],
+        "false_alarms": [
+            f"{p:.2f} {m['text'][:70]}"
+            for m, p in scored
+            if m["label"] == "genuine" and p >= threshold
+        ],
     }
 
 
@@ -93,6 +124,7 @@ def main() -> int:
         "overall": rates([(p, m["label"] == "scam") for m, p in scored], threshold),
         "langs": {lang: rates(v, threshold) for lang, v in sorted(per_lang.items())},
         "top_ngrams": top,
+        "crosscheck": crosscheck(prob, threshold),
     }
     (OUT_DIR / "report.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -116,6 +148,21 @@ def main() -> int:
             f"false alarms {r['false_alarm']:.0%} ({r['genuine']})"
         )
     print("Strongest scam n-grams:", ", ".join(repr(t) for t in top))
+    if c := report["crosscheck"]:
+        print(
+            "\nCROSS-CHECK (messages written by Claude, never trained on; not real either):\n"
+            f"Overall: catches {c['overall']['catch']:.0%} of {c['overall']['scams']} scams, "
+            f"flags {c['overall']['false_alarm']:.0%} of {c['overall']['genuine']} genuine"
+        )
+        for lang, r in c["langs"].items():
+            print(
+                f"  {lang:8} catch {r['catch']:.0%} ({r['scams']}), "
+                f"false alarms {r['false_alarm']:.0%} ({r['genuine']})"
+            )
+        for m in c["missed"]:
+            print(f"  MISSED scam  {m}")
+        for m in c["false_alarms"]:
+            print(f"  FALSE ALARM  {m}")
     return 0
 
 

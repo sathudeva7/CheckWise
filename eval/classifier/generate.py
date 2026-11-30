@@ -37,9 +37,32 @@ LANG_NAMES = {
     "en": "English, as Sri Lankans write SMS",
     "si-Latn": "Singlish: Sinhala written in English letters, mixed with English words",
     "ta-Latn": "Tanglish: Tamil written in English letters, mixed with English words",
-    "si": "Sinhala script (සිංහල), with the English words Sri Lankans normally mix in",
-    "ta": "Tamil script (தமிழ்), with the English words Sri Lankan Tamils normally mix in",
+    "si": (
+        "Sinhala written in Sinhala letters (සිංහල අකුරු). Write every Sinhala word in Sinhala "
+        "letters, never in English letters; only brand names, links and numbers may be in "
+        "English letters"
+    ),
+    "ta": (
+        "Tamil written in Tamil letters (தமிழ் எழுத்துகள்). Write every Tamil word in Tamil "
+        "letters, never in English letters; only brand names, links and numbers may be in "
+        "English letters"
+    ),
 }
+
+# Unicode blocks of the two scripts, and the label a message gets when written in English letters.
+_SCRIPT = {"si": (0x0D80, 0x0DFF, "si-Latn"), "ta": (0x0B80, 0x0BFF, "ta-Latn")}
+
+
+def script_lang(text: str, wanted: str) -> str:
+    """The language label the text really deserves: a Sinhala or Tamil request answered in English
+    letters becomes si-Latn or ta-Latn. Other languages are returned unchanged."""
+    if wanted not in _SCRIPT:
+        return wanted
+    lo, hi, latin_label = _SCRIPT[wanted]
+    script = sum(1 for c in text if lo <= ord(c) <= hi)
+    latin = sum(1 for c in text if c.isascii() and c.isalpha())
+    return wanted if script and script >= latin else latin_label
+
 
 SCAM_TYPES = {
     "OTP": "account takeover: asks for a code just received ('join the meeting', 'sent wrongly')",
@@ -128,6 +151,27 @@ PATTERN_GENUINE = [
     "a genuine receipt after paying a fine, bill or tax at a counter or through the bank's own app",
 ]
 
+# Everyday genuine messages: in real life most messages are like these, and round 1 had too few,
+# so the model flagged ordinary chat that mentions money, a bank, the police or a link.
+NORMAL = [
+    "very short everyday chat between family or friends: reached home, did you eat, the bus is "
+    "late, call me later, where are you",
+    "friends or family making plans to meet: a time, a place, who is coming",
+    "a family member asking for or sending a small amount of money for an ordinary reason "
+    "(class fees, groceries, a bill), calmly and without pressure",
+    "thanking someone for money received or confirming that a payment was made",
+    "sharing a photo, video or document link (Google Drive, YouTube, Facebook) with friends",
+    "an anti-scam warning from the police, a bank or a phone company telling people never to "
+    "share their OTP or PIN and that the police never send fine payment links",
+    "a genuine bank notice without any link: salary credited, loan instalment due, statement ready",
+    "a work, school or tuition group message: meeting time, Zoom link, assignment, holiday",
+    "a shop, restaurant, salon or pharmacy message: order ready, booking confirmed, thank you",
+    "a religious, festival, birthday or congratulations wish",
+    "a genuine government or council notice that asks for no payment: NIC appointment, "
+    "vaccination clinic, water cut, election information",
+    "a PickMe, Uber, Uber Eats or delivery app receipt or arrival message",
+]
+
 PROMPT = """You help build a scam detector that protects people in Sri Lanka. Write {n} different
 SMS or WhatsApp messages of this kind:
 
@@ -185,11 +229,16 @@ def main() -> int:
     ap.add_argument("--pause", type=float, default=4.0, help="seconds between requests")
     ap.add_argument(
         "--set",
-        choices=["base", "patterns"],
+        choices=["base", "patterns", "normal"],
         default="base",
         help="base: every scam type (generated-<lang>.jsonl); patterns: the 2023-2026 Sri Lankan "
-        "patterns from public warnings (generated-patterns-<lang>.jsonl)",
+        "patterns from public warnings (generated-patterns-<lang>.jsonl); normal: everyday "
+        "genuine messages only (generated-normal-<lang>.jsonl)",
     )
+    ap.add_argument(
+        "--attempts", type=int, default=4, help="Sinhala/Tamil: requests per kind at most"
+    )
+    ap.add_argument("--model", default="", help="Gemini model (default: GEMINI_FLASH_MODEL)")
     args = ap.parse_args()
 
     settings = get_settings()
@@ -197,37 +246,60 @@ def main() -> int:
         print("Set GEMINI_API_KEY and GEMINI_FLASH_MODEL in .env first.")
         return 1
     client = genai.Client(api_key=settings.gemini_api_key)
-    model = settings.gemini_flash_model
+    model = args.model or settings.gemini_flash_model
 
-    prefix = "generated" if args.set == "base" else "generated-patterns"
+    prefix = {"base": "generated", "patterns": "generated-patterns", "normal": "generated-normal"}[
+        args.set
+    ]
     if args.set == "base":
         jobs = [("scam", code, desc, "") for code, desc in SCAM_TYPES.items()]
         jobs += [("genuine", None, desc, "") for desc in GENUINE.values()]
-    else:
+    elif args.set == "patterns":
         jobs = [("scam", code, desc, url) for code, desc, url in PATTERNS]
         jobs += [("genuine", None, desc, "") for desc in PATTERN_GENUINE]
+    else:
+        jobs = [("genuine", None, desc, "") for desc in NORMAL]
 
     for lang in args.langs:
         records = []
         for label, code, desc, url in jobs:
             prompt = PROMPT.format(n=args.n, kind=desc, lang=LANG_NAMES[lang])
-            texts = ask(client, model, prompt)
-            for t in texts:
-                records.append(
-                    {
-                        "id": f"{prefix}-{lang}-{len(records) + 1:04d}",
-                        "text": zero_mask(t),
-                        "label": label,
-                        "scam_type": code,
-                        "lang": lang,
-                        "origin": "generated",
-                        "source": f"gemini:{model}" + (f" pattern:{url}" if url else ""),
-                        "licence": "generated",
-                        "reviewed_by": None,
-                    }
-                )
-            print(f"{lang} {label} {code or '-'}: {len(texts)} messages", flush=True)
-            time.sleep(args.pause)
+            in_script = relabelled = 0
+            # Sinhala and Tamil: Gemini often answers in English letters. Those messages are kept
+            # under their true label (si-Latn / ta-Latn), and Gemini is asked again until there
+            # are n messages really in the script, or the attempts run out.
+            for _ in range(args.attempts if lang in _SCRIPT else 1):
+                for t in ask(client, model, prompt):
+                    real_lang = script_lang(t, lang)
+                    if real_lang == lang:
+                        if in_script >= args.n:
+                            continue
+                        in_script += 1
+                    elif relabelled >= args.n:
+                        continue
+                    else:
+                        relabelled += 1
+                    records.append(
+                        {
+                            "id": f"{prefix}-{lang}-{len(records) + 1:04d}",
+                            "text": zero_mask(t),
+                            "label": label,
+                            "scam_type": code,
+                            "lang": real_lang,
+                            "origin": "generated",
+                            "source": f"gemini:{model}" + (f" pattern:{url}" if url else ""),
+                            "licence": "generated",
+                            "reviewed_by": None,
+                        }
+                    )
+                time.sleep(args.pause)
+                if lang not in _SCRIPT or in_script >= args.n:
+                    break
+            print(
+                f"{lang} {label} {code or '-'}: {in_script} in {lang}"
+                + (f", {relabelled} relabelled" if relabelled else ""),
+                flush=True,
+            )
         out = MESSAGES / f"{prefix}-{lang}.jsonl"
         out.write_text(
             "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in records),
