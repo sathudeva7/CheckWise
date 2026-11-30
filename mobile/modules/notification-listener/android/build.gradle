@@ -6,6 +6,11 @@ plugins {
 group = 'lk.surakshapay.notificationlistener'
 version = '0.1.0'
 
+dependencies {
+  // HeadlessJsTaskService: runs the JavaScript check while the app is closed (spec 003).
+  implementation 'com.facebook.react:react-android'
+}
+
 android {
   namespace "lk.surakshapay.notificationlistener"
   defaultConfig {

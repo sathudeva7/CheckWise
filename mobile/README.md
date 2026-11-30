@@ -15,7 +15,9 @@ the "Check a message" screen to the backend.
 | `src/i18n/strings.json` | All app text in English, Sinhala and Tamil, extracted from the prototype. **Sinhala and Tamil are drafts awaiting native review** |
 | `src/data/samples.ts` | The prototype's fictional sample verdicts, used until the app calls `/app/check` |
 | `src/theme.ts`, `src/components/` | Colours, type sizes, icons and building blocks from the prototype |
-| `modules/notification-listener/` | Local Expo module (Kotlin): reads notifications from the apps the user chose, posts the app's own scam alerts (High = heads-up, Medium = quiet), opens Android's access and battery settings |
+| `src/filter/` | On-device filter and masking. `patterns.ts` is generated from the server's own patterns by `backend/scripts/export_mobile_patterns.py`; never edit it |
+| `src/alerts/` | Automatic alerts (spec 003): `process.ts` (one message → filter → mask → check → alert), `store.ts` (what the phone keeps), `task.ts` (the background task) |
+| `modules/notification-listener/` | Local Expo module (Kotlin): reads notifications from the apps the user chose, starts the background task for each message (also when the app is closed) and on network return, posts and removes the app's own alerts (High = heads-up, Medium = quiet), opens Android's access and battery settings |
 
 No SMS permission is requested; the app sees only what a notification shows.
 
@@ -24,17 +26,27 @@ Gemini within 8 s, the guard) and the verdict screen shows the server's verdict 
 app's language. If the server cannot be reached the app says it could not check, and shows no risk.
 The install registers itself the first time; the token is kept in Android's secure storage.
 
-**Also real:** Notification access (opens Android settings, detects when it is on), choosing apps
-and pausing (the listener reads only those apps, nothing while paused), battery settings, the app's
-own Android alerts and tapping them to open the verdict, the three languages. Messages read while
-the app is open appear at the top of Home's recent checks as "Not checked yet" (in memory only,
-last 20; "Delete my data" clears them).
+**Real now (spec 003): automatic alerts.** Every message from a watched app goes through a
+background task, whether the app is open, in the background or swiped away:
 
-**Sample for now:** the demo alerts' verdicts, the "128 messages stayed on your phone" counter, and
-the complaint flow: the draft and My reports say "Demo: nothing is sent yet". Automatic checks of
-notifications, the on-device filter and the filing agent come next. In development builds, **Settings → Demo controls** posts a sample
-High or Medium alert, toggles the "AI unavailable" label, opens the listener test and restarts the
-first-run setup. Settings are kept in memory, so the app starts at language choice on each launch.
+1. The on-device filter (the server's own patterns) decides whether it needs a check. If not, it
+   stays on the phone: it is only counted ("messages stayed on your phone"), never stored or shown.
+2. Otherwise it is masked on the phone and sent to `/app/check` with its origin and sender.
+3. High or Critical: a pop-up alert. Medium: a quiet alert. Both are kept on the phone and listed
+   on Home; tapping the alert opens the verdict. Low: nothing is shown or kept.
+4. If the check fails (no internet, server down, over the limit): a quiet "could not check"
+   notice; the masked message waits and is retried when the network comes back or the app is
+   opened, for up to 24 hours.
+
+Found scams, waiting messages, the counter and the settings are kept in one file in the app's
+private storage, so the app opens on Home after setup. "Delete my data" empties it.
+
+**Also real:** Notification access, choosing apps and pausing (nothing is read while paused),
+battery settings, the three languages.
+
+**Sample for now:** the demo alerts in **Settings → Demo controls** (development builds), and the
+complaint flow: the draft and My reports say "Demo: nothing is sent yet". The developer test
+(Demo controls → listener test) shows the background check's last decisions, never message text.
 
 ## Set up (once)
 
@@ -66,16 +78,24 @@ adb reverse tcp:8081 tcp:8081   # the dev server
 Debug builds allow plain HTTP to the laptop; a release build needs an HTTPS API.
 
 Rebuild with `pnpm android` after changing anything in `modules/` or `app.json`, or adding a native
-library (spec 002 added `expo-secure-store`).
+library (spec 002 added `expo-secure-store`; spec 003 changed the Kotlin module).
+
+After changing `rules.py`, `extract.py` or `redact.py` in the backend, regenerate the phone's
+patterns: `uv run python scripts/export_mobile_patterns.py` (from `backend/`). The backend and
+app tests fail until you do.
 
 ## Test on the emulator
 
-1. Open the app and tap **Open Notification access settings**, turn on Suraksha-Pay, go back.
-2. Send a fake SMS: `adb emu sms send 0771234567 "BOC Alert: your account is suspended..."`
-3. Post a WhatsApp-style chat notification (debug builds accept `com.android.shell`):
-   `adb shell cmd notification post -S messaging --conversation "Jobs LK" --message "Kasun:Pay Rs 2000 to register" wa_test "x"`
+1. Finish setup in the app (Notification access on, Messages switched on, alerts allowed).
+2. A scam SMS: `adb emu sms send 0771234567 "BOC Alert: your account is suspended. Verify now at http://boc-verify-lk.top"`
+   gives a pop-up alert within seconds, and the message appears on Home.
+3. A normal SMS: `adb emu sms send 0779876543 "See you at 7 for dinner"` gives nothing; the
+   "stayed on your phone" counter goes up.
+4. A WhatsApp-style chat notification (debug builds accept `com.android.shell`):
+   `adb shell cmd notification post -S messaging --conversation "Jobs LK" --message "Kasun:Pay Rs 2000 registration fee, reply with your OTP" wa_test "x"`
+5. With the app swiped away from Recents, step 2 still gives an alert.
 
-Both appear in the app's list within a second or two.
+The full checklist is `specs/003-auto-alerts/quickstart.md`.
 
 ## Known limits found in testing (28 Nov 2026, emulator, Android 16)
 
@@ -88,7 +108,10 @@ Both appear in the app's list within a second or two.
   reminder and offer a manual check. Still to test on a real phone, and on Android 14 or older.
 - **Status notifications** (for example "Messages is doing work in the background") are skipped by
   the listener: ongoing, foreground-service, service and progress notifications are ignored.
-- Messages are only passed on while the app is open; checking them with the app closed comes next.
+- **Filter recall in Sinhala and Tamil without links or numbers.** The filter's word patterns
+  come from `rules.py`, which has few Sinhala and Tamil words yet. A scam in pure Sinhala or Tamil
+  with no link, number, amount or English code word is kept back. Adding words to `rules.py`
+  (and re-exporting) fixes it for both the server and the phone.
 - **Windows builds and long paths.** Libraries with generated C++ code can exceed Windows' 260-character
   path limit (`react-native-safe-area-context` did, at 267). It is left out for now and the status
   bar height comes from React Native (`src/insets.ts`). To add such libraries later: turn on Windows

@@ -4,8 +4,21 @@ import { Card, Label, Small } from '../components/ui';
 import { appNameFor, useApp } from '../state';
 import { colors } from '../theme';
 
-// DEVELOPMENT ONLY: shows what the Kotlin listener reads, to test it with
-// `adb emu sms send` and `adb shell cmd notification post`. Held in memory; nothing is sent.
+// DEVELOPMENT ONLY: what the background check decided for the last messages, to test it with
+// `adb emu sms send` and `adb shell cmd notification post`. Never message text or sender
+// (spec 003 FR-012): only the time, the app and the outcome.
+
+const OUTCOME: Record<string, string> = {
+  kept_back: 'kept back (stayed on the phone)',
+  low: 'checked: not a scam, nothing kept',
+  off_topic: 'checked: not a received message, nothing kept',
+  medium: 'checked: Medium, quiet alert',
+  high: 'checked: High, alert',
+  critical: 'checked: Critical, alert',
+  could_not_check: 'could not check, waiting to retry',
+  duplicate: 'already handled',
+  hidden: 'text hidden by Android',
+};
 
 export function DeveloperScreen() {
   const { state } = useApp();
@@ -13,15 +26,16 @@ export function DeveloperScreen() {
   return (
     <View style={styles.screen}>
       <Card style={{ gap: 4 }}>
-        <Label>NOTIFICATION LISTENER TEST</Label>
+        <Label>BACKGROUND CHECK TEST</Label>
         <Small>
-          Access: {state.accessGranted ? 'ON' : 'OFF'} · Watching: {state.paused ? 'paused' : 'yes'}
+          Access: {state.accessGranted ? 'ON' : 'OFF'} · Watching: {state.paused ? 'paused' : 'yes'} · Waiting:{' '}
+          {state.waitingCount}
         </Small>
-        <Small>Held in memory only. Nothing is sent or saved.</Small>
+        <Small>Decisions only. No message text is kept or shown here.</Small>
       </Card>
       <FlatList
-        data={state.captured}
-        keyExtractor={(item) => `${item.key}-${item.postedAt}`}
+        data={state.decisions}
+        keyExtractor={(item, i) => `${item.at}-${i}`}
         contentContainerStyle={{ gap: 8, paddingVertical: 12 }}
         ListEmptyComponent={
           <Small style={{ fontStyle: 'italic' }}>
@@ -31,12 +45,9 @@ export function DeveloperScreen() {
         renderItem={({ item }) => (
           <View style={styles.item}>
             <Small style={{ fontSize: 12 }}>
-              {appNameFor(item.packageName)}
-              {item.conversation ? ` · ${item.conversation}` : ''} ·{' '}
-              {new Date(item.postedAt).toLocaleTimeString()}
+              {appNameFor(item.app)} · {new Date(item.at).toLocaleTimeString()}
             </Small>
-            <Text style={styles.sender}>{item.sender || 'Unknown sender'}</Text>
-            <Text style={styles.text}>{item.text}</Text>
+            <Text style={styles.text}>{OUTCOME[item.outcome] ?? item.outcome}</Text>
           </View>
         )}
       />
@@ -47,6 +58,5 @@ export function DeveloperScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg, paddingHorizontal: 20 },
   item: { backgroundColor: colors.white, borderRadius: 10, padding: 12 },
-  sender: { fontSize: 14, fontWeight: '600', color: colors.text, marginTop: 2 },
   text: { fontSize: 14, color: colors.text, marginTop: 4 },
 });

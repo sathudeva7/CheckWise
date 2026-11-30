@@ -10,6 +10,8 @@ declare class NotificationListenerModule extends NativeModule<NotificationListen
   openBatterySettings(): void;
   isIgnoringBatteryOptimizations(): boolean;
   postAlert(id: string, title: string, body: string, high: boolean): void;
+  cancelAlert(id: string): void;
+  areAlertsAllowed(): boolean;
 }
 
 /** Stand-in on platforms without the Kotlin module (iPhone): every call does nothing. */
@@ -21,6 +23,8 @@ const unavailable = {
   openBatterySettings: () => {},
   isIgnoringBatteryOptimizations: () => false,
   postAlert: () => {},
+  cancelAlert: () => {},
+  areAlertsAllowed: () => false,
   addListener: () => ({ remove: () => {} }),
 } as unknown as NotificationListenerModule;
 

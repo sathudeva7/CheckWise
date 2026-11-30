@@ -64,13 +64,14 @@ export function CheckingScreen() {
     loop.start();
     let live = true;
     const { pasteText, lang } = latest.current.state;
-    void checkText(pasteText, lang, 'paste').then((outcome) => {
+    void checkText(pasteText, lang, { origin: 'paste' }).then((outcome) => {
       if (!live) return;
       if (outcome.kind === 'ok') {
         const recent = latest.current.state.recentChecks;
         latest.current.go('verdict', {
           scen: 'server',
           lastCheck: outcome.response,
+          verdictFrom: null,
           recentChecks: [outcome.response, ...recent].slice(0, 10),
         });
       } else {
@@ -131,7 +132,8 @@ export function VerdictScreen() {
 
 /** A real verdict from /app/check. All verdict wording comes from the server (FR-017). */
 function ServerVerdict({ check }: { check: CheckResponse }) {
-  const { t, go } = useApp();
+  const { t, go, state } = useApp();
+  const from = state.verdictFrom;
   const v = toVerdictView(check, t.v_basic);
   const rs = riskStyle[v.tone];
   return (
@@ -175,8 +177,13 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
 
       <Card>
         <Label>
-          {t.v_msg} · {t.pasted}
+          {t.v_msg} · {from ? from.app : t.pasted}
         </Label>
+        {from?.sender ? (
+          <Small>
+            {t.v_from}: <Text style={{ fontWeight: '700', color: colors.text }}>{from.sender}</Text>
+          </Small>
+        ) : null}
         <Text style={styles.message}>{v.message}</Text>
       </Card>
 

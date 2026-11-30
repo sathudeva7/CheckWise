@@ -48,7 +48,7 @@ Request:
 | Field | Rules |
 | --- | --- |
 | `text` | 1–4,000 characters after trimming. Redacted on the phone where possible; the server redacts again before anything else |
-| `origin` | `"paste"`, `"sms"`, `"whatsapp"`, `"share"`, or `"automation"` (iPhone "Check message" action, spec 003 [changes](../../003-iphone-message-checks/contracts/app-api-changes.md)); stored |
+| `origin` | `"paste"`, `"sms"`, `"whatsapp"`, `"viber"` (added by spec 003 automatic alerts), `"share"`, or `"automation"` (iPhone "Check message" action, spec 003 [changes](../../003-iphone-message-checks/contracts/app-api-changes.md)); stored |
 | `lang` | `"si"`, `"ta"` or `"en"`: the language of all wording in the response, including AI-written warning signs |
 | `sender` | Optional, ≤ 100 characters. Not stored, not sent to the AI in spec 002 |
 | `device_hits` | Optional, ≤ 20 rule ids of ≤ 64 characters. Never lowers a risk; not stored in spec 002 |

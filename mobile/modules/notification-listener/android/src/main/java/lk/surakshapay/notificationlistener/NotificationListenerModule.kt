@@ -72,6 +72,14 @@ class NotificationListenerModule : Module() {
     Function("postAlert") { id: String, title: String, body: String, high: Boolean ->
       ScamAlerts.post(context, id, title, body, high)
     }
+
+    Function("cancelAlert") { id: String ->
+      ScamAlerts.cancel(context, id)
+    }
+
+    Function("areAlertsAllowed") {
+      ScamAlerts.allowed(context)
+    }
   }
 
   companion object {

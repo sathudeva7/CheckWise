@@ -12,7 +12,7 @@ import { type CheckOutcome, checkOutcome } from './verdictView';
 const TOKEN_KEY = 'suraksha_device_token';
 
 /** Where a checked message came from (contracts/app-api.md `origin`). */
-export type CheckOrigin = 'paste' | 'share';
+export type CheckOrigin = 'paste' | 'share' | 'sms' | 'whatsapp' | 'viber';
 
 /**
  * On iPhone the token lives in a keychain item shared with the "Check message" action, so both use
@@ -66,17 +66,28 @@ export async function ensureDevice(lang: Lang): Promise<string> {
   return (await SecureStore.getItemAsync(TOKEN_KEY, STORE_OPTIONS)) ?? register(lang);
 }
 
+export type CheckOptions = {
+  origin?: CheckOrigin;
+  /** The notification's sender label (spec 002: not stored, not sent to the AI). */
+  sender?: string | null;
+  /** On-device filter hits (spec 003); can never lower a risk. */
+  deviceHits?: string[];
+};
+
 /**
- * Checks pasted or shared text. Never throws: failures come back as `could_not_check` (or `wait` when over
- * the limit), so the screen can never show a risk the server did not give.
- * An unknown token (for example after the server's data was reset) registers once and retries once.
+ * Checks a message (pasted, or masked by the background task). Never throws: failures come back
+ * as `could_not_check` (or `wait` when over the limit), so no screen or alert can show a risk the
+ * server did not give. An unknown token (for example after the server's data was reset)
+ * registers once and retries once.
  */
-export async function checkText(
-  text: string,
-  lang: Lang,
-  origin: CheckOrigin
-): Promise<CheckOutcome> {
-  const body = { text, origin, lang };
+export async function checkText(text: string, lang: Lang, opts: CheckOptions = {}): Promise<CheckOutcome> {
+  const body = {
+    text,
+    origin: opts.origin ?? 'paste',
+    lang,
+    ...(opts.sender ? { sender: opts.sender } : {}),
+    ...(opts.deviceHits?.length ? { device_hits: opts.deviceHits } : {}),
+  };
   try {
     const token = await ensureDevice(lang);
     const first = checkOutcome(await post('/app/check', body, token));
