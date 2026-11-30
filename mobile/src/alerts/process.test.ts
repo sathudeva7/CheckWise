@@ -53,6 +53,10 @@ class Fake {
   checks: { text: string; origin: string; sender: string | null; hits: string[]; lang: string }[] = [];
   outcome: CheckOutcome = { kind: 'ok', response: response('High') };
   now = NOW;
+  /** Spec 005: the phone's answer to "may I look up contacts" and "is this sender saved". */
+  lookupAllowed = true;
+  savedSenders: string[] = [];
+  asked: { app: string; sender: string | null }[] = [];
 
   constructor() {
     this.store = createStore(
@@ -82,6 +86,13 @@ class Fake {
         auto_wait_body: 'A message from {app} could not be checked yet. Be careful with links and codes.',
       }),
       appName: (pkg) => (pkg.includes('whatsapp') ? 'WhatsApp' : 'Messages'),
+      contacts: {
+        allowed: () => this.lookupAllowed,
+        isSaved: (app, sender) => {
+          this.asked.push({ app, sender });
+          return sender !== null && this.savedSenders.includes(sender);
+        },
+      },
       now: () => this.now,
     };
   }
@@ -267,5 +278,87 @@ describe('US3: honest when a check cannot be made', () => {
     assert.equal(f.store.get().waiting.length, 0);
     assert.equal(f.posted.filter((p) => p.high).length, 0);
     assert.ok(f.cancelled.some((id) => id.startsWith('wait-')));
+  });
+});
+
+describe('spec 005: saved contacts and the contact lookup', () => {
+  const UNSAVED = '0779876543';
+  const wait = async (sender: string, key: string) => {
+    f.outcome = { kind: 'could_not_check' };
+    await handleIncoming(sms(SCAM, key, { sender }), f.deps());
+    f.outcome = { kind: 'ok', response: response('High') };
+    f.checks = [];
+    f.posted = [];
+    f.cancelled = [];
+  };
+
+  test('a waiting message whose sender is now a contact is dropped without a check', async () => {
+    await wait('0778888888', 'k1');
+    const id = f.store.get().waiting[0].id;
+    f.savedSenders = ['0778888888'];
+    await retryWaiting(f.deps());
+    assert.equal(f.checks.length, 0, 'no check request');
+    assert.equal(f.store.get().waiting.length, 0);
+    assert.equal(f.store.get().found.length, 0);
+    assert.deepEqual(f.cancelled, [`wait-${id}`]);
+    assert.equal(f.posted.length, 0);
+    assert.ok(!held().includes('boc-verify-lk.top'), 'nothing of the message is kept');
+  });
+
+  test('the phone is asked with the message app and sender', async () => {
+    await wait(UNSAVED, 'k1');
+    await retryWaiting(f.deps());
+    assert.deepEqual(f.asked, [{ app: 'com.google.android.apps.messaging', sender: UNSAVED }]);
+  });
+
+  test('a waiting message from an unsaved sender is retried as before', async () => {
+    await wait(UNSAVED, 'k1');
+    f.savedSenders = ['0778888888'];
+    await retryWaiting(f.deps());
+    assert.equal(f.checks.length, 1);
+    assert.equal(f.store.get().found.length, 1);
+    assert.equal(f.posted.filter((p) => p.high).length, 1);
+  });
+
+  test('only the saved sender is dropped when several messages wait', async () => {
+    await wait('0778888888', 'k1');
+    await wait(UNSAVED, 'k2');
+    f.savedSenders = ['0778888888'];
+    await retryWaiting(f.deps());
+    assert.deepEqual(
+      f.checks.map((c) => c.sender),
+      [UNSAVED]
+    );
+    assert.equal(f.store.get().waiting.length, 0);
+    assert.equal(f.store.get().found.length, 1);
+  });
+
+  test('without the contact lookup nothing is retried or changed', async () => {
+    await wait(UNSAVED, 'k1');
+    const before = held();
+    f.lookupAllowed = false;
+    await retryWaiting(f.deps());
+    assert.equal(f.checks.length, 0);
+    assert.equal(f.posted.length, 0);
+    assert.equal(f.cancelled.length, 0);
+    assert.equal(held(), before);
+    assert.equal(f.asked.length, 0, 'the contacts are not asked either');
+  });
+
+  test('a check request carries only its own message: masked text, origin, sender, hits, language', async () => {
+    f.savedSenders = ['Amma', '0771234567'];
+    await handleIncoming(sms(WITH_OTP, 'k1', { sender: UNSAVED }), f.deps());
+    assert.equal(f.checks.length, 1);
+    assert.deepEqual(Object.keys(f.checks[0]).sort(), ['hits', 'lang', 'origin', 'sender', 'text']);
+    const sent = JSON.stringify(f.checks[0]);
+    assert.ok(!sent.includes('Amma') && !sent.includes('0771234567'), 'nothing from the contacts');
+    assert.equal(f.checks[0].sender, UNSAVED);
+  });
+
+  test('nothing written for a dropped contact message says safe or checked', async () => {
+    await wait('0778888888', 'k1');
+    f.savedSenders = ['0778888888'];
+    await retryWaiting(f.deps());
+    assert.doesNotMatch(held() + JSON.stringify(f.posted), /safe|checked/i);
   });
 });

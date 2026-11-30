@@ -97,6 +97,36 @@ app tests fail until you do.
 
 The full checklist is `specs/003-auto-alerts/quickstart.md`.
 
+### Messages from saved contacts are skipped (spec 005)
+
+The app checks only messages whose sender is not in the phone's contacts. The listener asks
+Android "is this sender saved" and drops a contact's message before anything else sees it. It
+needs the Contacts permission, asked for in setup after an explanation; without it the app checks
+no messages by itself and Home says "Automatic alerts are off". Contacts are never copied, stored
+or sent.
+
+To test: save a contact on the emulator, then send from that number and from another one.
+
+```sh
+adb shell am start -a android.intent.action.INSERT -t vnd.android.cursor.dir/contact -e name "Amma" -e phone 0771234567
+adb emu sms send 0771234567 "Send Rs. 5,000 to account 1234567890 today"   # contact: nothing happens
+adb emu sms send 0779876543 "BOC Alert: your account is suspended. Verify now at http://boc-verify-lk.top"   # alert
+adb shell pm revoke lk.surakshapay.app android.permission.READ_CONTACTS   # then nothing is checked
+```
+
+Kotlin unit tests: `./gradlew :notification-listener:testDebugUnitTest` from `mobile/android`.
+The full checklist is `specs/005-skip-saved-contacts/quickstart.md`.
+
+Known limits of the contact check:
+
+- A scam sent from a saved contact's hijacked account gets no automatic alert. The setup screen
+  and Settings say so and tell the user to paste such a message.
+- Only Google Messages has been tested (emulator). WhatsApp, Viber and Samsung Messages still need
+  a test on a real phone; until then a sender they show as a name counts as unknown, so their
+  contacts' messages may still be checked.
+- Before a Google Play release: add Contacts to the Data safety form (used on the device only, not
+  collected, not shared) and to the privacy policy.
+
 ## Known limits found in testing (28 Nov 2026, emulator, Android 16)
 
 - **Android hides one-time-code messages from the app.** Android 15+ shows a notification listener

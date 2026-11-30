@@ -6,11 +6,16 @@ import { appStore } from '../alerts/appStore';
 import { deleteAll } from '../alerts/store';
 import { scenario, type ScenarioKey } from '../data/samples';
 import { languages } from '../i18n';
-import { areAlertsAllowed, openAccessSettings, postAlert } from '../../modules/notification-listener';
+import {
+  areAlertsAllowed,
+  openAccessSettings,
+  postAlert,
+  resetContactSkips,
+} from '../../modules/notification-listener';
 import { APP_LABELS, type AppKey, appNameFor, useApp } from '../state';
 import { colors, riskStyle, type } from '../theme';
 import { toVerdictView } from '../verdictView';
-import { AppSwitches } from './Onboarding';
+import { AppSwitches, requestContactLookup } from './Onboarding';
 
 /**
  * Screen 7 (and 22): watching status, messages kept on the phone, manual check, and the scam
@@ -18,7 +23,9 @@ import { AppSwitches } from './Onboarding';
  */
 export function HomeScreen() {
   const { t, go, state, set } = useApp();
-  const watching = state.accessGranted && !state.paused;
+  // Without the contact lookup nothing is checked automatically, so this is not "watching" (spec 005 FR-009).
+  const watching = state.accessGranted && !state.paused && state.contactLookup;
+  const lookupOff = state.accessGranted && !state.paused && !state.contactLookup;
   const appNames = (Object.keys(APP_LABELS) as AppKey[])
     .filter((k) => state.apps[k])
     .map((k) => APP_LABELS[k].short)
@@ -45,7 +52,24 @@ export function HomeScreen() {
   return (
     <Screen>
       {/* Android only: iOS lets no app read notifications, so there is no access to turn on. */}
-      {Platform.OS !== 'android' ? null : watching ? (
+      {Platform.OS !== 'android' ? null : lookupOff ? (
+        <View style={styles.off}>
+          <View style={styles.offRow}>
+            <Icon name="warning" size={28} color={colors.danger} />
+            <View style={{ flex: 1, gap: 2 }}>
+              <H2 style={{ color: colors.dangerDark }}>{t.contacts_off_title}</H2>
+              <Small style={{ color: colors.offSub, fontSize: 15 }}>{t.contacts_off_body}</Small>
+            </View>
+          </View>
+          <Button
+            label={t.contacts_off_btn}
+            kind="danger"
+            onPress={() => void requestContactLookup(true).then((contactLookup) => set({ contactLookup }))}
+            style={{ minHeight: 48 }}
+            textStyle={{ fontSize: 16 }}
+          />
+        </View>
+      ) : watching ? (
         <View style={styles.watching}>
           <Icon name="shield" size={32} color={colors.okText} />
           <View style={{ flex: 1, gap: 2 }}>
@@ -297,6 +321,27 @@ export function SettingsScreen() {
         </Small>
       </Card>
 
+      {/* Spec 005 (Android; the iPhone part is not built yet): are messages from saved contacts
+          being skipped, and the known limit. */}
+      {Platform.OS !== 'android' ? null : state.contactLookup ? (
+        <Card style={{ gap: 6 }}>
+          <Text style={styles.rowText}>{t.contacts_on_row}</Text>
+          <Small>{t.contacts_limit}</Small>
+        </Card>
+      ) : (
+        <Card style={{ gap: 10 }}>
+          <Text style={[styles.rowText, { fontWeight: '600' }]}>{t.contacts_off_title}</Text>
+          <Small>{t.contacts_off_body}</Small>
+          <Button
+            label={t.contacts_off_btn}
+            kind="secondary"
+            onPress={() => void requestContactLookup(true).then((contactLookup) => set({ contactLookup }))}
+            style={{ minHeight: 48 }}
+            textStyle={{ fontSize: 16 }}
+          />
+        </Card>
+      )}
+
       <Label>{t.set_lang}</Label>
       <View style={styles.langRow}>
         {languages.map((l) => {
@@ -364,6 +409,7 @@ export function DeleteScreen() {
           <Button label={t.del_btn} kind="danger" onPress={() => {
             // "Delete my data" on the phone: found scams, waiting messages and the counter (FR-018).
             void appStore.update((s) => deleteAll(s, Date.now()));
+            resetContactSkips(); // the count of skipped contact messages (spec 005)
             go('deleted', { captured: [], recentChecks: [], lastCheck: null });
           }} />
           <Button label={t.del_cancel} kind="secondary" onPress={() => go('settings')} />

@@ -4,7 +4,12 @@
 import { checkText } from '../api';
 import { stringsFor } from '../i18n';
 import { appNameFor } from '../state';
-import { cancelAlert, postAlert } from '../../modules/notification-listener';
+import {
+  cancelAlert,
+  isContactLookupAllowed,
+  isSavedContact,
+  postAlert,
+} from '../../modules/notification-listener';
 import { appStore } from './appStore';
 import { type Deps, handleIncoming, type Incoming, retryWaiting } from './process';
 
@@ -18,6 +23,7 @@ export function liveDeps(): Deps {
     alerts: { post: postAlert, cancel: cancelAlert },
     strings: (lang) => stringsFor(lang),
     appName: appNameFor,
+    contacts: { allowed: isContactLookupAllowed, isSaved: isSavedContact },
     now: Date.now,
   };
 }

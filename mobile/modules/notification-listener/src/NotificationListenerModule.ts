@@ -12,6 +12,10 @@ declare class NotificationListenerModule extends NativeModule<NotificationListen
   postAlert(id: string, title: string, body: string, high: boolean): void;
   cancelAlert(id: string): void;
   areAlertsAllowed(): boolean;
+  isContactLookupAllowed(): boolean;
+  isSavedContact(packageName: string, sender: string | null): boolean;
+  getContactSkips(): number;
+  resetContactSkips(): void;
 }
 
 /** Stand-in on platforms without the Kotlin module (iPhone): every call does nothing. */
@@ -25,6 +29,10 @@ const unavailable = {
   postAlert: () => {},
   cancelAlert: () => {},
   areAlertsAllowed: () => false,
+  isContactLookupAllowed: () => false,
+  isSavedContact: () => false,
+  getContactSkips: () => 0,
+  resetContactSkips: () => {},
   addListener: () => ({ remove: () => {} }),
 } as unknown as NotificationListenerModule;
 
