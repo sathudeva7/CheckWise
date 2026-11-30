@@ -37,6 +37,7 @@ Shortcuts app (FR-016). Deleting the app deletes it.
 | Key / path | Written by | Read by | Content | Lifetime |
 | --- | --- | --- | --- | --- |
 | UserDefaults `lang` | app, whenever the language changes | action | `"si"`, `"ta"` or `"en"` | until changed |
+| UserDefaults `inbox` (temporary, FR-027) | action, for every message it receives | app (Home) | JSON string: array, newest first, of `{ "id", "text", "sender": string or null, "received_at": ISO time }` | newest 20; entries older than 24 hours removed by the action and the app; removed entirely when the on-device filter lands |
 | UserDefaults `verdict.<id>` | action, for a flagged message with a Medium+ or uncertain verdict | app, when its notification is tapped | JSON string `{ "saved_at": ISO time, "reply": the full /app/check response }` (redacted text and wording) | removed once shown; newest 20 kept; older than 7 days removed |
 
 `<id>` is the response's `check_id`, or a random UUID when `check_id` is `null`. Nothing is

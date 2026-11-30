@@ -144,7 +144,8 @@
     "chk_wait_title": "Please wait a moment",
     "paste_limit": "Only the first 4,000 characters can be checked.",
     "demo_not_sent": "Demo: nothing is sent yet. Sending complaints is still being built.",
-    "rep_demo": "Demo · not sent"
+    "rep_demo": "Demo · not sent",
+    "home_ios_kept": "These messages stay only on this phone and are removed after 24 hours. They were not sent anywhere."
   },
   "si": {
     "continue": "ඉදිරියට",
@@ -291,7 +292,8 @@
     "chk_wait_title": "කරුණාකර මොහොතක් රැඳී සිටින්න",
     "paste_limit": "පළමු අක්ෂර 4,000 පමණක් පරීක්ෂා කළ හැක.",
     "demo_not_sent": "ආදර්ශනය: තවමත් කිසිවක් යවා නැත. පැමිණිලි යැවීම තවමත් ගොඩනඟමින් පවතී.",
-    "rep_demo": "ආදර්ශනය · යවා නැත"
+    "rep_demo": "ආදර්ශනය · යවා නැත",
+    "home_ios_kept": "මෙම පණිවිඩ මෙම දුරකථනයේ පමණක් තිබේ, පැය 24කට පසු ඉවත් කෙරේ. ඒවා කොතැනකටවත් යවා නැත."
   },
   "ta": {
     "continue": "தொடரவும்",
@@ -438,6 +440,7 @@
     "chk_wait_title": "சிறிது நேரம் காத்திருக்கவும்",
     "paste_limit": "முதல் 4,000 எழுத்துகள் மட்டுமே சரிபார்க்கப்படும்.",
     "demo_not_sent": "மாதிரி: இன்னும் எதுவும் அனுப்பப்படவில்லை. புகார்களை அனுப்பும் வசதி இன்னும் உருவாக்கப்படுகிறது.",
-    "rep_demo": "மாதிரி · அனுப்பப்படவில்லை"
+    "rep_demo": "மாதிரி · அனுப்பப்படவில்லை",
+    "home_ios_kept": "இந்தச் செய்திகள் இந்த தொலைபேசியில் மட்டுமே இருக்கும், 24 மணி நேரத்திற்குப் பிறகு நீக்கப்படும். அவை எங்கும் அனுப்பப்படவில்லை."
   }
 }

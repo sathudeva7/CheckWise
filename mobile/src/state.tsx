@@ -1,4 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
+import { AppState, Platform } from 'react-native';
 
 import {
   addNotificationListener,
@@ -6,6 +7,8 @@ import {
 } from '../modules/notification-listener';
 import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
+import { IOS_MESSAGES_SOURCE } from './inbox';
+import { readInbox } from './inboxStore';
 import type { CheckResponse } from './verdictView';
 
 // App state, kept in memory for now (settings persistence comes with spec 002).
@@ -70,6 +73,9 @@ export type State = {
 /** How many captured messages to keep in memory. */
 const MAX_CAPTURED = 20;
 
+/** How often Home re-reads the iPhone inbox while the app is open (spec 003 FR-027). */
+const INBOX_POLL_MS = 3000;
+
 export const initialState: State = {
   screen: 'lang',
   lang: 'en',
@@ -100,6 +106,7 @@ type Action =
   | { type: 'go'; screen: ScreenName; patch?: Partial<State> }
   | { type: 'set'; patch: Partial<State> }
   | { type: 'captured'; message: CapturedNotification }
+  | { type: 'inbox'; messages: CapturedNotification[] }
   | { type: 'reset' };
 
 function reducer(state: State, action: Action): State {
@@ -115,6 +122,14 @@ function reducer(state: State, action: Action): State {
       const m = action.message;
       if (state.captured.some((p) => p.key === m.key && p.text === m.text)) return state;
       return { ...state, captured: [m, ...state.captured].slice(0, MAX_CAPTURED) };
+    }
+    case 'inbox': {
+      // iPhone (spec 003 FR-027, temporary): the saved inbox replaces the list; skip identical
+      // updates so polling does not re-render Home.
+      const same =
+        action.messages.length === state.captured.length &&
+        action.messages.every((m, i) => m.key === state.captured[i]?.key);
+      return same ? state : { ...state, captured: action.messages };
     }
     case 'reset':
       return { ...initialState };
@@ -135,9 +150,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
   // One subscription for the whole app, so messages are caught on every screen while it is open.
+  // Android only: iOS lets no app read notifications (spec 003).
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
     const sub = addNotificationListener((message) => dispatch({ type: 'captured', message }));
     return () => sub.remove();
+  }, []);
+
+  // iPhone (spec 003 FR-027, temporary): the "Check message" action saves each message in the App
+  // Group; read it on start, when the app comes back, and every few seconds while it is open.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const refresh = () => dispatch({ type: 'inbox', messages: readInbox() });
+    refresh();
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') refresh();
+    }, INBOX_POLL_MS);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
   }, []);
 
   const value = useMemo<Ctx>(
@@ -182,5 +215,7 @@ export function appNameFor(packageName: string): string {
   if (key) return APP_LABELS[key].short;
   // Development builds also read notifications posted with `adb shell cmd notification post`.
   if (packageName === 'com.android.shell') return 'adb test';
+  // iPhone messages passed by the Shortcuts automation (spec 003, src/inbox.ts).
+  if (packageName === IOS_MESSAGES_SOURCE) return APP_LABELS.sms.short;
   return packageName;
 }
