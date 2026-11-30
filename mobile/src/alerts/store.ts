@@ -31,6 +31,8 @@ export type WaitingMessage = {
   masked: string;
   hits: string[];
   attempts: number;
+  /** Spec 006: the phone already showed its "looks like a scam" alert (same id as `id`). */
+  phoneAlerted?: boolean;
 };
 
 export type Outcome =
@@ -41,6 +43,7 @@ export type Outcome =
   | 'critical'
   | 'off_topic'
   | 'could_not_check'
+  | 'flagged_offline'
   | 'duplicate'
   | 'hidden';
 

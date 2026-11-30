@@ -8,7 +8,12 @@ import { type Deps, handleIncoming, type Incoming, messageId, retryWaiting } fro
 import { createStore, KEEP_MS, type Store } from './store.ts';
 
 const NOW = Date.UTC(2026, 10, 29, 10);
-const SCAM = 'BOC Alert: your account is suspended. Verify now at http://boc-verify-lk.top';
+// Only indicators (a link): the server decides, as in spec 003, with no early alert.
+const SCAM = 'BOC: please verify your account at http://boc-verify-lk.top';
+// A full scam rule (rule.urgency) as well: the phone alerts before the check (spec 006).
+const RULE_SCAM = 'BOC Alert: your account is suspended. Verify now at http://boc-verify-lk.top';
+// Spec 006: no pattern hits, but the kind of message the classifier flags.
+const SINGLISH = 'Oyage BOC account eka block karala. Link eka click karala verify karanna';
 const WITH_OTP = 'Please send me the 6-digit code you just got: 482913';
 const ORDINARY = 'See you at 7 for dinner';
 
@@ -52,6 +57,11 @@ class Fake {
   cancelled: string[] = [];
   checks: { text: string; origin: string; sender: string | null; hits: string[]; lang: string }[] = [];
   outcome: CheckOutcome = { kind: 'ok', response: response('High') };
+  /** Spec 006: what the phone's classifier says (false = no flag, or the model is missing). */
+  flagged = false;
+  classified: string[] = [];
+  /** How many alerts were already posted when each check was made. */
+  postedBeforeCheck: number[] = [];
   now = NOW;
   /** Spec 005: the phone's answer to "may I look up contacts" and "is this sender saved". */
   lookupAllowed = true;
@@ -74,6 +84,7 @@ class Fake {
     return {
       store: this.store,
       check: async (text, opts) => {
+        this.postedBeforeCheck.push(this.posted.length);
         this.checks.push({ text, ...opts });
         return this.outcome;
       },
@@ -84,7 +95,13 @@ class Fake {
       strings: () => ({
         auto_wait_title: 'Could not check a message',
         auto_wait_body: 'A message from {app} could not be checked yet. Be careful with links and codes.',
+        auto_flag_title: 'This looks like a scam',
+        auto_flag_body: 'A message from {app} looks like a scam. Do not click, reply or pay.',
       }),
+      classify: (text) => {
+        this.classified.push(text);
+        return this.flagged;
+      },
       appName: (pkg) => (pkg.includes('whatsapp') ? 'WhatsApp' : 'Messages'),
       contacts: {
         allowed: () => this.lookupAllowed,
@@ -360,5 +377,107 @@ describe('spec 005: saved contacts and the contact lookup', () => {
     f.savedSenders = ['0778888888'];
     await retryWaiting(f.deps());
     assert.doesNotMatch(held() + JSON.stringify(f.posted), /safe|checked/i);
+  });
+});
+
+describe('spec 006: the phone classifier in assist mode', () => {
+  test('a classifier flag alerts at once, before the check, and tells the server', async () => {
+    f.flagged = true;
+    const out = await handleIncoming(sms(SINGLISH), f.deps());
+    assert.equal(out, 'high');
+    assert.deepEqual(f.postedBeforeCheck, [1]);
+    const [early, verdict] = f.posted;
+    assert.equal(early.title, 'This looks like a scam');
+    assert.equal(early.body, 'A message from Messages looks like a scam. Do not click, reply or pay.');
+    assert.equal(early.high, true);
+    assert.equal(f.checks[0].hits[0], 'model.scam');
+    // The verdict updates the same alert: one notification, not two.
+    assert.equal(verdict.id, early.id);
+    assert.equal(verdict.title, 'This is very likely a scam.');
+    assert.equal(f.store.get().found.length, 1);
+  });
+
+  test('a full scam rule alerts at once too, without the classifier', async () => {
+    await handleIncoming(sms(RULE_SCAM), f.deps());
+    assert.deepEqual(f.postedBeforeCheck, [1]);
+    assert.equal(f.posted[0].title, 'This looks like a scam');
+    assert.ok(!f.checks[0].hits.includes('model.scam'));
+    assert.ok(f.checks[0].hits.includes('rule.urgency'));
+  });
+
+  test('only a link or number: sent quietly, the alert waits for the verdict', async () => {
+    f.outcome = { kind: 'ok', response: response('Low') };
+    assert.equal(await handleIncoming(sms(SCAM), f.deps()), 'low');
+    assert.deepEqual(f.postedBeforeCheck, [0]);
+    assert.equal(f.posted.length, 0);
+    assert.ok(!f.checks[0].hits.includes('model.scam'));
+  });
+
+  test('no pattern hit and no classifier flag: kept back, the text goes nowhere', async () => {
+    assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'kept_back');
+    assert.deepEqual(f.classified, [SINGLISH]); // scored on the phone only
+    assert.equal(f.checks.length + f.posted.length, 0);
+    assert.ok(!held().includes('karala'));
+  });
+
+  test('the check gets masked text even when only the classifier flagged it', async () => {
+    f.flagged = true;
+    await handleIncoming(sms('Mata oyage OTP eka 482913 ewanna'), f.deps());
+    assert.ok(!f.checks[0].text.includes('482913'), f.checks[0].text);
+  });
+
+  test('offline: the early alert stays, no second notice, the masked message waits', async () => {
+    f.flagged = true;
+    f.outcome = { kind: 'could_not_check' };
+    assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'flagged_offline');
+    assert.equal(f.posted.length, 1);
+    assert.ok(!f.posted[0].id.startsWith('wait-'));
+    const w = f.store.get().waiting;
+    assert.equal(w.length, 1);
+    assert.equal(w[0].phoneAlerted, true);
+    assert.equal(f.store.get().log[0].outcome, 'flagged_offline');
+  });
+
+  test('back online: the same alert is updated with the verdict, no second alert', async () => {
+    f.flagged = true;
+    f.outcome = { kind: 'could_not_check' };
+    await handleIncoming(sms(SINGLISH), f.deps());
+    f.outcome = { kind: 'ok', response: response('High') };
+    await retryWaiting(f.deps());
+    assert.equal(new Set(f.posted.map((p) => p.id)).size, 1);
+    assert.equal(f.posted.at(-1)?.title, 'This is very likely a scam.');
+    assert.equal(f.store.get().waiting.length, 0);
+    assert.equal(f.store.get().found.length, 1);
+  });
+
+  test('a waiting flagged message from a sender now saved: its alert is removed too', async () => {
+    f.flagged = true;
+    f.outcome = { kind: 'could_not_check' };
+    await handleIncoming(sms(SINGLISH, 'k1', { sender: '0771234567' }), f.deps());
+    f.savedSenders = ['0771234567'];
+    await retryWaiting(f.deps());
+    assert.ok(f.cancelled.includes(f.posted[0].id));
+    assert.equal(f.store.get().waiting.length, 0);
+  });
+
+  test('the server still says Low or off-topic: the early alert is removed, nothing kept', async () => {
+    // The server raises a phone-flagged Low to Medium (guard rule 8); this covers an older server.
+    for (const extra of [{}, { off_topic: true }]) {
+      f = new Fake();
+      await f.store.load();
+      f.flagged = true;
+      f.outcome = { kind: 'ok', response: response('Low', extra) };
+      await handleIncoming(sms(SINGLISH), f.deps());
+      assert.equal(f.posted.length, 1);
+      assert.ok(f.cancelled.includes(f.posted[0].id));
+      assert.equal(f.store.get().found.length, 0);
+      assert.ok(!held().includes('karala'));
+    }
+  });
+
+  test('the early alert never calls a message safe', async () => {
+    f.flagged = true;
+    await handleIncoming(sms(SINGLISH), f.deps());
+    assert.doesNotMatch(`${f.posted[0].title} ${f.posted[0].body}`, /\bsafe\b/i);
   });
 });

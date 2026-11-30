@@ -60,6 +60,11 @@ class RegisterResponse(BaseModel):
     device_token: str
 
 
+# The device hit the app adds when its scam classifier flags a message (spec 006). It can only
+# raise a risk (guard rule 8), so a client sending it without reason gains nothing.
+PHONE_CLASSIFIER_HIT = "model.scam"
+
+
 class CheckRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -201,6 +206,7 @@ async def check(
         analyser=analyser,
         timeout_s=settings.gemini_timeout_s,
         reply_language=body.lang,
+        device_flagged=PHONE_CLASSIFIER_HIT in body.device_hits,
     )
     verdict = result.verdict
     parts = build_reply_parts(verdict, directory=directory)
