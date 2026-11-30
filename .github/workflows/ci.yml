@@ -47,6 +47,9 @@ jobs:
       - name: Eval, rules-only fallback (no invented values, labelled replies)
         working-directory: .
         run: uv run --project backend python eval/score.py --gemini-off
+      - name: Labelled message set is valid (spec 006)
+        working-directory: .
+        run: uv run --project backend python eval/classifier/check_messages.py
 
   dashboard:
     runs-on: ubuntu-latest
