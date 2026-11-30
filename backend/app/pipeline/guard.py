@@ -17,6 +17,9 @@ getting a CODEOWNERS review.
 7. A message is off-topic only when the model says it is not a received message AND no rule
    fired AND no indicator was found. A rules-only check is never off-topic, so a scam is never
    refused.
+8. The phone's scam classifier (spec 006, `device_flagged`) counts as a rule that raises: a Low
+   verdict becomes Medium and uncertain, so the reply says how to verify. It never lowers a risk,
+   and a phone-flagged message is never off-topic.
 """
 
 from __future__ import annotations
@@ -99,6 +102,7 @@ def apply_guard(
     rule_hits: list[RuleHit],
     enrichment: Enrichment,
     prior_user_acted: bool = False,
+    device_flagged: bool = False,
 ) -> Verdict:
     """Combine the model's analysis (or None if Gemini failed) with the deterministic checks.
 
@@ -213,6 +217,11 @@ def apply_guard(
         if source == VerdictSource.RULES_ONLY:
             uncertain = False
 
+    if device_flagged and risk.rank < Risk.MEDIUM.rank:
+        overrides.append(f"phone classifier flagged: {risk} -> Medium, uncertain")
+        risk = Risk.MEDIUM
+        uncertain = True
+
     if risk == Risk.HIGH and user_acted:
         overrides.append("risk High and user acted: Critical")
         risk = Risk.CRITICAL
@@ -229,6 +238,7 @@ def apply_guard(
         and not rule_hits
         and not final_indicators
         and not raise_reasons
+        and not device_flagged
     )
     reply_language = pick_reply_language(
         source_text if source_text is not None else transcript, language

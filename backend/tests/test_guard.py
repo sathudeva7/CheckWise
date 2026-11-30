@@ -14,7 +14,13 @@ PHISH = "Dear customer, your BOC account is suspended. Verify at http://boc-lk-v
 MEETING = "Hi, please send me the 6-digit code to join the Zoom meeting."
 
 
-def guard(text: str, model=None, enrichment: Enrichment | None = None, prior: bool = False):
+def guard(
+    text: str,
+    model=None,
+    enrichment: Enrichment | None = None,
+    prior: bool = False,
+    device_flagged: bool = False,
+):
     return apply_guard(
         model,
         source_text=text,
@@ -22,6 +28,7 @@ def guard(text: str, model=None, enrichment: Enrichment | None = None, prior: bo
         rule_hits=run_rules(text),
         enrichment=enrichment or Enrichment(),
         prior_user_acted=prior,
+        device_flagged=device_flagged,
     )
 
 
@@ -187,3 +194,41 @@ def test_reply_language_for_singlish_comes_from_model() -> None:
     text = "machan oyata awa code eka mata ewanna"
     assert guard(text, gemini(transcript=text, language="si-Latn")).reply_language == "si"
     assert guard(text, model=None).reply_language == "en"
+
+
+# Spec 006 (research R6): the phone's classifier flag counts as a rule that raises, never lowers.
+DINNER = "See you at 7 for dinner, bring the cake"
+
+
+def test_phone_flag_raises_a_low_model_verdict_to_medium_uncertain() -> None:
+    v = guard(DINNER, gemini(transcript=DINNER, risk="Low"), device_flagged=True)
+    assert v.risk == Risk.MEDIUM
+    assert v.uncertain
+    assert "phone classifier flagged: Low -> Medium, uncertain" in v.overrides
+
+
+def test_phone_flag_raises_a_low_rules_only_verdict() -> None:
+    v = guard(DINNER, model=None, device_flagged=True)
+    assert v.risk == Risk.MEDIUM
+    assert v.uncertain
+    assert v.source == VerdictSource.RULES_ONLY
+
+
+def test_phone_flag_keeps_high_and_changes_nothing_else() -> None:
+    model = gemini(transcript=PHISH, scam_type="BNK", risk="High")
+    flagged, plain = guard(PHISH, model, device_flagged=True), guard(PHISH, model)
+    assert flagged.risk == plain.risk == Risk.HIGH
+    assert flagged.uncertain == plain.uncertain
+    assert flagged.overrides == plain.overrides
+
+
+def test_without_the_phone_flag_low_stays_low() -> None:
+    v = guard(DINNER, gemini(transcript=DINNER, risk="Low"))
+    assert v.risk == Risk.LOW
+    assert not v.uncertain
+
+
+def test_a_phone_flagged_message_is_never_off_topic() -> None:
+    model = gemini(transcript=DINNER, is_received_message=False)
+    assert guard(DINNER, model).off_topic
+    assert not guard(DINNER, model, device_flagged=True).off_topic

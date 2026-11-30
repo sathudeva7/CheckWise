@@ -5,6 +5,13 @@
 // Privacy (FR-004, FR-012): a message the filter keeps back is only counted. A checked message
 // that is not a scam leaves nothing behind. Only found scams, and masked messages waiting for a
 // retry, are stored on the phone. Nothing here ever calls a message "safe" (FR-013).
+//
+// Spec 006, `assist` mode (research R3): the phone's scam classifier runs beside the patterns.
+//   classifier flag or a full scam rule (rule.*) -> "looks like a scam" alert NOW, then the check;
+//                                                   the verdict updates the same alert
+//   only an indicator (a link, a number)        -> sent quietly; alert only on the verdict
+//   nothing                                     -> counted, forgotten
+// A missing or broken model never flags, so the patterns work alone.
 import { filterHits } from '../filter/index.ts';
 import { mask } from '../filter/redact.ts';
 import type { CheckOutcome, CheckResponse } from '../verdictView.ts';
@@ -43,8 +50,10 @@ export type Deps = {
   store: { get(): StoredState; update(fn: (s: StoredState) => StoredState): Promise<StoredState> };
   check(masked: string, opts: CheckOptions): Promise<CheckOutcome>;
   alerts: { post(id: string, title: string, body: string, high: boolean): void; cancel(id: string): void };
-  /** App text for the "could not check" notice, in the given language. */
-  strings(lang: Lang): { auto_wait_title: string; auto_wait_body: string };
+  /** App text for the "could not check" notice and the early alert, in the given language. */
+  strings(lang: Lang): { auto_wait_title: string; auto_wait_body: string; auto_flag_title: string; auto_flag_body: string };
+  /** Spec 006: does the phone's classifier flag this text? Runs on the phone; false without a model. */
+  classify(text: string): boolean;
   appName(packageName: string): string;
   /**
    * Spec 005. The listener already drops messages from saved contacts before this file sees
@@ -56,6 +65,8 @@ export type Deps = {
 
 const MAX_HITS = 20; // spec 002 contract: device_hits
 const MAX_SENDER = 100; // spec 002 contract: sender
+/** The device hit for a classifier flag; the server raises Low to Medium on it (spec 006 R6). */
+export const MODEL_HIT = 'model.scam';
 
 /** Same notification key and same text = the same message (research R6). FNV-1a, 32 bit. */
 export function messageId(key: string, text: string): string {
@@ -84,29 +95,36 @@ function outcomeOf(r: CheckResponse): Outcome {
 type Meta = { id: string; app: string; sender: string | null; receivedAt: number };
 
 /** A verdict came back: alert and keep it if it is a scam, otherwise leave nothing behind. */
-async function applyVerdict(meta: Meta, r: CheckResponse, deps: Deps): Promise<Outcome> {
+async function applyVerdict(meta: Meta, r: CheckResponse, deps: Deps, phoneAlerted = false): Promise<Outcome> {
   const outcome = outcomeOf(r);
   deps.alerts.cancel(waitId(meta.id));
   if (outcome === 'high' || outcome === 'critical' || outcome === 'medium') {
+    // Same id as the phone's early alert, so the verdict replaces it (spec 006 T029).
     const parts = [r.wording.type_label, deps.appName(meta.app), meta.sender].filter(Boolean);
     deps.alerts.post(meta.id, r.wording.headline ?? '', parts.join(' · '), outcome !== 'medium');
     await deps.store.update((s) => addFound(removeWaiting(s, meta.id), { ...meta, check: r }));
   } else {
+    // The server raises a phone-flagged Low to Medium (guard rule 8), so this only removes an
+    // early alert when an older server still answers Low or off-topic.
+    if (phoneAlerted) deps.alerts.cancel(meta.id);
     await deps.store.update((s) => removeWaiting(s, meta.id));
   }
   return outcome;
 }
 
 /** The check failed: say so quietly and keep the masked message for a retry (FR-016). */
-async function wait(meta: Meta, masked: string, hits: string[], deps: Deps): Promise<Outcome> {
-  const t = deps.strings(deps.store.get().settings.lang);
-  deps.alerts.post(waitId(meta.id), t.auto_wait_title, t.auto_wait_body.replace('{app}', deps.appName(meta.app)), false);
+async function wait(meta: Meta, masked: string, hits: string[], deps: Deps, phoneAlerted: boolean): Promise<Outcome> {
+  // A phone-flagged message already has its alert up; a second notice would only add noise.
+  if (!phoneAlerted) {
+    const t = deps.strings(deps.store.get().settings.lang);
+    deps.alerts.post(waitId(meta.id), t.auto_wait_title, t.auto_wait_body.replace('{app}', deps.appName(meta.app)), false);
+  }
   await deps.store.update((s) => {
     const before = s.waiting.find((w) => w.id === meta.id);
     const w: WaitingMessage = { ...meta, masked, hits, attempts: before ? before.attempts + 1 : 0 };
-    return addWaiting(s, w);
+    return addWaiting(s, phoneAlerted ? { ...w, phoneAlerted } : w);
   });
-  return 'could_not_check';
+  return phoneAlerted ? 'flagged_offline' : 'could_not_check';
 }
 
 async function log(deps: Deps, app: string, outcome: Outcome): Promise<void> {
@@ -137,7 +155,10 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
     return 'duplicate';
   }
 
-  const hits = filterHits(text).slice(0, MAX_HITS);
+  const patternHits = filterHits(text);
+  const modelFlag = deps.classify(text);
+  // The classifier's hit goes first so the 20-hit limit never drops it.
+  const hits = (modelFlag ? [MODEL_HIT, ...patternHits] : patternHits).slice(0, MAX_HITS);
   if (hits.length === 0) {
     // Stays on the phone: only counted (FR-004). The text goes no further than this function.
     await deps.store.update((s) => logDecision(countKept(s, now), { at: now, app, outcome: 'kept_back' }));
@@ -147,9 +168,19 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
   const masked = mask(text);
   const sender = msg.sender ? msg.sender.slice(0, MAX_SENDER) : null;
   const meta: Meta = { id, app, sender, receivedAt: msg.postedAt || now };
+
+  // Spec 006: the phone is sure enough to warn before the network answers (SC-003).
+  const phoneAlerted = modelFlag || patternHits.some((h) => h.startsWith('rule.'));
+  if (phoneAlerted) {
+    const t = deps.strings(settings.lang);
+    deps.alerts.post(id, t.auto_flag_title, t.auto_flag_body.replace('{app}', deps.appName(app)), true);
+  }
+
   const result = await deps.check(masked, { origin: originFor(app), sender, hits, lang: settings.lang });
   const outcome =
-    result.kind === 'ok' ? await applyVerdict(meta, result.response, deps) : await wait(meta, masked, hits, deps);
+    result.kind === 'ok'
+      ? await applyVerdict(meta, result.response, deps, phoneAlerted)
+      : await wait(meta, masked, hits, deps, phoneAlerted);
   await log(deps, app, outcome);
   return outcome;
 }
@@ -176,6 +207,7 @@ export async function retryWaiting(deps: Deps): Promise<void> {
     // The sender was saved as a contact while the message waited: drop it unchecked.
     if (deps.contacts.isSaved(w.app, w.sender)) {
       deps.alerts.cancel(waitId(w.id));
+      if (w.phoneAlerted) deps.alerts.cancel(w.id);
       await deps.store.update((s) => removeWaiting(s, w.id));
       continue;
     }
@@ -188,7 +220,7 @@ export async function retryWaiting(deps: Deps): Promise<void> {
       }));
       return;
     }
-    const outcome = await applyVerdict(w, result.response, deps);
+    const outcome = await applyVerdict(w, result.response, deps, w.phoneAlerted ?? false);
     await log(deps, w.app, outcome);
   }
 }

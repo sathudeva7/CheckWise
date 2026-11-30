@@ -229,6 +229,21 @@ async def test_device_hits_cannot_lower_a_risk(env: Env) -> None:
     assert hinted["risk"] == plain["risk"] == "High"
 
 
+async def test_phone_classifier_flag_raises_low_to_uncertain(env: Env) -> None:
+    """Spec 006: `model.scam` in device_hits means the phone's classifier flagged the message."""
+    dinner = "See you at 7 for dinner, bring the cake"
+    env.analyser = FakeAnalyser(gemini(transcript=dinner, risk="Low"))
+    token = await register(env)
+    plain = (await check(env, token, text=dinner)).json()
+    flagged = (await check(env, token, text=dinner, device_hits=["model.scam"])).json()
+    assert plain["risk"] == "Low" and not plain["uncertain"]
+    assert flagged["risk"] == "Medium" and flagged["uncertain"]
+    t = load_templates("en")
+    assert flagged["wording"]["headline"] == t["verdict_uncertain"]
+    assert flagged["wording"]["advice"] == t["verify_steps"]
+    assert "safe" not in flagged["wording"]["headline"].lower().replace("safely", "")
+
+
 async def test_origin_is_stored(env: Env) -> None:
     token = await register(env)
     await check(env, token, origin="whatsapp")

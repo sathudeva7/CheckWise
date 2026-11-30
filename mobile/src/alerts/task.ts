@@ -2,6 +2,7 @@
 // starts it for every message from a watched app, and with `kind: "retry"` when the network
 // comes back. It runs whether the app is open, in the background or swiped away.
 import { checkText } from '../api';
+import { classifierFlags } from '../filter/model';
 import { stringsFor } from '../i18n';
 import { appNameFor } from '../state';
 import {
@@ -24,6 +25,7 @@ export function liveDeps(): Deps {
     strings: (lang) => stringsFor(lang),
     appName: appNameFor,
     contacts: { allowed: isContactLookupAllowed, isSaved: isSavedContact },
+    classify: classifierFlags,
     now: Date.now,
   };
 }

@@ -76,7 +76,7 @@ its near-copies out of training.
 
 ## Phase 4: Governance (blocks US1–US3)
 
-- [ ] T020 Draft the constitution amendment for principles I, II and V from research R8 in a pull request comment or `specs/006-phone-scam-classifier/amendment-draft.md`; the owner (Sathursan) edits and commits `.specify/memory/constitution.md` and bumps its version. Do not change the constitution file without the owner.
+- [ ] T020 (draft written 2026-12-01: `amendment-draft.md`; waiting for the owner) Draft the constitution amendment for principles I, II and V from research R8 in a pull request comment or `specs/006-phone-scam-classifier/amendment-draft.md`; the owner (Sathursan) edits and commits `.specify/memory/constitution.md` and bumps its version. Do not change the constitution file without the owner.
 
 ---
 
@@ -88,9 +88,9 @@ its near-copies out of training.
 
 - [X] T021 [P] [US1] Failing parity tests in `mobile/src/filter/model.test.ts`: for every sample in `classifier.ts`, `scoreMessage(text)` equals Python's probability within 1e-6 (data-model.md `PhoneModel.samples`); a missing or broken model makes `scoreMessage` return null; a 4,000-character message scores in under 50 ms in Node (FR-002 budget; confirm on the emulator in T035)
 - [X] T022 [US1] Create `mobile/src/filter/model.ts` (normalise, hash, score; contracts/phone-model.md) so T021 passes
-- [ ] T023 [US1] Failing tests in `mobile/src/alerts/process.test.ts`: in `assist` mode a classifier flag or a full `rule.*` hit posts the High alert titled `auto_flag_title` before the check is called and adds `model.scam` to the device hits; an indicator-only hit sends quietly with no early alert; model missing → patterns only; kept-back messages still leave no trace
-- [ ] T024 [US1] Implement the decision table and the early alert in `mobile/src/alerts/process.ts`; add `phoneAlerted` to `WaitingMessage` and outcome `flagged_offline` in `mobile/src/alerts/store.ts` (data-model.md "Phone: Decision.outcome and device hits") so T023 passes
-- [ ] T025 [P] [US1] Add `auto_flag_title` and `auto_flag_body` to `mobile/src/i18n/strings.json` (en final; si and ta drafts for native review), covered by `strings.test.ts`
+- [X] T023 [US1] (built 2026-12-01 ahead of T020 on the local branch; not pushed until the owner commits the amendment) Failing tests in `mobile/src/alerts/process.test.ts`: in `assist` mode a classifier flag or a full `rule.*` hit posts the High alert titled `auto_flag_title` before the check is called and adds `model.scam` to the device hits; an indicator-only hit sends quietly with no early alert; model missing → patterns only; kept-back messages still leave no trace
+- [X] T024 [US1] Implement the decision table and the early alert in `mobile/src/alerts/process.ts`; add `phoneAlerted` to `WaitingMessage` and outcome `flagged_offline` in `mobile/src/alerts/store.ts` (data-model.md "Phone: Decision.outcome and device hits") so T023 passes
+- [X] T025 [P] [US1] (si and ta written by Claude; native review pending) Add `auto_flag_title` and `auto_flag_body` to `mobile/src/i18n/strings.json` (en final; si and ta drafts for native review), covered by `strings.test.ts`
 
 **Checkpoint**: offline Sinhala, Tamil, English and Singlish scams alert within 2 s on the emulator.
 
@@ -103,10 +103,10 @@ higher risk.
 
 **Independent Test**: quickstart rows "Advice" and "Disagreement".
 
-- [ ] T026 [P] [US2] Failing tests in `backend/tests/test_guard.py`: with `device_flagged=True`, a Low model or rules-only verdict becomes Medium with `uncertain=True` and an override note (data-model.md "Server: Verdict.overrides"); High stays High; `device_flagged=False` changes nothing
-- [ ] T027 [P] [US2] Failing tests in `backend/tests/test_app_api.py`: `device_hits` containing `model.scam` passes `device_flagged=True`; the reply uses the uncertain and verify-steps wording; never "safe"
-- [ ] T028 [US2] Add `device_flagged` to `apply_guard` in `backend/app/pipeline/guard.py` and `check_text` in `backend/app/pipeline/check.py`; pass it from `backend/app/api/mobile.py` (research R6) so T026–T027 pass (CODEOWNERS: owner review)
-- [ ] T029 [US2] Failing tests then implementation in `mobile/src/alerts/process.ts` / `process.test.ts`: when the verdict returns, the early alert (same id) is updated with the server's headline and type; a retry after offline uses `phoneAlerted` so no second alert appears
+- [X] T026 [P] [US2] Failing tests in `backend/tests/test_guard.py`: with `device_flagged=True`, a Low model or rules-only verdict becomes Medium with `uncertain=True` and an override note (data-model.md "Server: Verdict.overrides"); High stays High; `device_flagged=False` changes nothing
+- [X] T027 [P] [US2] Failing tests in `backend/tests/test_app_api.py`: `device_hits` containing `model.scam` passes `device_flagged=True`; the reply uses the uncertain and verify-steps wording; never "safe"
+- [X] T028 [US2] Add `device_flagged` to `apply_guard` in `backend/app/pipeline/guard.py` and `check_text` in `backend/app/pipeline/check.py`; pass it from `backend/app/api/mobile.py` (research R6) so T026–T027 pass (CODEOWNERS: owner review)
+- [X] T029 [US2] Failing tests then implementation in `mobile/src/alerts/process.ts` / `process.test.ts`: when the verdict returns, the early alert (same id) is updated with the server's headline and type; a retry after offline uses `phoneAlerted` so no second alert appears
 
 **Checkpoint**: online, the alert updates with Gemini's advice within 10 s.
 
