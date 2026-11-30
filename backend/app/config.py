@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -34,6 +35,9 @@ class Settings(BaseSettings):
     # Data
     database_url: str = "postgresql+asyncpg://suraksha:suraksha@localhost:5432/suraksha"
     redis_url: str = "redis://localhost:6380/0"
+    # Where the app API keeps its rate-limit counters. "memory" needs no Redis server, for a demo
+    # on ONE server process: counts are lost on restart and not shared (see api/rate_limit.py).
+    rate_limit_store: Literal["redis", "memory"] = "redis"
     media_dir: Path = _REPO_ROOT / ".media"
     media_retention_days: int = 30
 
