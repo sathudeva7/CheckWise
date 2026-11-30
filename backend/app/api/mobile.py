@@ -18,10 +18,10 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
-from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_analyser, get_directory, get_redis, settings_dep
+from app.api.rate_limit import Counters, over_limit
 from app.config import Settings
 from app.data import Contact
 from app.db import db_session
@@ -133,13 +133,6 @@ class Notice(BaseModel):
 # --- Helpers ---------------------------------------------------------------------------------
 
 
-async def _over_limit(redis: Redis, key: str, limit: int, window_s: int) -> bool:
-    count = await redis.incr(key)
-    if count == 1:
-        await redis.expire(key, window_s)
-    return count > limit
-
-
 def _slow_down(lang: ReplyLanguage) -> JSONResponse:
     return JSONResponse(
         status_code=status.HTTP_429_TOO_MANY_REQUESTS,
@@ -174,12 +167,12 @@ async def register(
     body: RegisterRequest,
     request: Request,
     session: Annotated[AsyncSession, Depends(db_session)],
-    redis: Annotated[Redis, Depends(get_redis)],
+    redis: Annotated[Counters, Depends(get_redis)],
 ) -> Any:
     ip = request.client.host if request.client else "unknown"
-    ip_key = hashlib.sha256(ip.encode()).hexdigest()[:16]  # Redis never holds the address
+    ip_key = hashlib.sha256(ip.encode()).hexdigest()[:16]  # the counters never hold the address
     hour = int(time.time() // 3600)
-    if await _over_limit(redis, f"rl:app:reg:{ip_key}:{hour}", REGISTRATIONS_PER_HOUR, 3600):
+    if await over_limit(redis, f"rl:app:reg:{ip_key}:{hour}", REGISTRATIONS_PER_HOUR, 3600):
         return _slow_down(body.lang)
 
     reg = await register_device(session, platform=body.platform, lang=body.lang)
@@ -193,14 +186,14 @@ async def check(
     body: CheckRequest,
     device: Annotated[Device, Depends(current_device)],
     session: Annotated[AsyncSession, Depends(db_session)],
-    redis: Annotated[Redis, Depends(get_redis)],
+    redis: Annotated[Counters, Depends(get_redis)],
     analyser: Annotated[Analyser | None, Depends(get_analyser)],
     directory: Annotated[tuple[Contact, ...], Depends(get_directory)],
     settings: Annotated[Settings, Depends(settings_dep)],
 ) -> Any:
     started = time.perf_counter()
     minute = int(time.time() // 60)
-    if await _over_limit(redis, f"rl:app:dev:{device.id}:{minute}", CHECKS_PER_MINUTE, 60):
+    if await over_limit(redis, f"rl:app:dev:{device.id}:{minute}", CHECKS_PER_MINUTE, 60):
         return _slow_down(body.lang)
 
     result = await check_text(
