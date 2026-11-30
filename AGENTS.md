@@ -63,6 +63,8 @@ Never:
 - let the app send a message off the phone when its on-device filter found nothing, or keep a copy
   of it; the filter's patterns come from `rules.py`, `extract.py` and `redact.py` through
   `scripts/export_mobile_patterns.py`, never a hand-copied list;
+- let the app read a message from a saved contact past the contact check, or copy, store, log or
+  send anything from the phone's contacts: the check only gets a yes or a no (spec 005);
 - let the app or bot call a message "safe" because the filter skipped it;
 - hide a fallback: rules-only replies carry the "Basic check (AI unavailable)" label;
 - send anything to an authority without the user's approval of the final text;

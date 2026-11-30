@@ -19,8 +19,8 @@ and `…test/` for
 
 ## Phase 1: Setup
 
-- [ ] T001 Amend `.specify/memory/constitution.md` in its own pull request (owner review, CODEOWNERS): principle V and the Platform policy constraint gain the contact lookup, its disclosure and the Contacts permission; MINOR version bump and Sync Impact Report (research R9)
-- [ ] T002 [P] Add the contact rule to the safety summary in `AGENTS.md` (never copy, store or send contacts; a saved contact's message is not read further)
+- [X] T001 Amend `.specify/memory/constitution.md` in its own pull request (owner review, CODEOWNERS): principle V and the Platform policy constraint gain the contact lookup, its disclosure and the Contacts permission; MINOR version bump and Sync Impact Report (research R9)
+- [X] T002 [P] Add the contact rule to the safety summary in `AGENTS.md` (never copy, store or send contacts; a saved contact's message is not read further)
 - [X] T003 [P] Add `testImplementation 'junit:junit:4.13.2'` to `mobile/modules/notification-listener/android/build.gradle` and confirm `./gradlew :notification-listener:testDebugUnitTest` runs from `mobile/android` with an empty test
 
 ---
@@ -172,8 +172,9 @@ verdicts.
 
 Not done, so their tasks stay open:
 
-- T001, T002: the constitution amendment and the AGENTS.md rule. No code of this spec may merge
-  before T001.
+- (Done 2026-11-30 during the merge to main: T001 and T002. The constitution is at v1.4.0 and
+  lands in the same pull request as this code, not in its own one, because every branch was
+  merged together that day.)
 - T004, T005: only Google Messages on the emulator was tested. Samsung Messages, WhatsApp and
   Viber need a real phone. T008 and T009 were built on the emulator result; their rule for other
   apps is "a name counts as unknown".

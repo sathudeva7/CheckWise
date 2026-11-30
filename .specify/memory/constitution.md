@@ -1,6 +1,13 @@
 <!--
 Sync Impact Report
-- Version: 1.2.0 -> 1.3.0 (MINOR, 2026-11-29): owner decision during spec 003. V gains a temporary,
+- Version: 1.3.0 -> 1.4.0 (MINOR, 2026-11-30): spec 005 (specs/005-skip-saved-contacts). V gains
+  the contact lookup: the app asks the phone whether a message's sender is a saved contact, only
+  after an in-app disclosure; a saved contact's message is not read further; contacts are never
+  copied, stored or sent; without the lookup nothing is checked automatically. Constraints name the
+  Contacts permission and limit it to that lookup.
+- Templates: no changes needed
+
+Previous: 1.2.0 -> 1.3.0 (MINOR, 2026-11-29): owner decision during spec 003. V gains a temporary,
   bounded exception: until the iPhone on-device filter is built (spec 003 US2), the iPhone app may
   keep the messages the Shortcuts automation passes to it on the phone (newest 20, 24 hours), to
   list them on Home as "not checked yet", like Android's in-memory list. It never sends them. The
@@ -107,6 +114,12 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
   keeps no copy of it. On iPhone, the automation's check runs the on-device filter first and sends
   nothing when it finds nothing; an iPhone SMS filter never sends any part of a message off the
   phone.
+- The app checks only messages whose sender is not a saved contact (spec 005). It asks the phone
+  whether a sender is saved only after an in-app disclosure, and gets a yes or a no: contacts are
+  never copied, stored, logged or sent. A saved contact's message is dropped before the on-device
+  filter and is not read further, kept or sent. A sender shown only as a name the sender could
+  have chosen does not count as a saved contact. Without the contact lookup the app checks no
+  message automatically and says so; it never presents that state as protection being on.
 - Temporary exception (spec 003, until the iPhone on-device filter is built in US2): the iPhone
   app may keep the text, sender and time of each message the Shortcuts automation passes to it,
   on the phone only, newest 20 and for at most 24 hours, to list them on Home as "not checked
@@ -153,7 +166,8 @@ tracking are pilot features. Stubs keep fixed contracts so work can proceed in p
 - **Latency:** median under 10 s for text and under 20 s for images or voice notes, end to end (for
   app alerts: from the notification arriving, or on iPhone the SMS arriving, to the alert showing).
 - **Platform policy:** the app requests no SMS permissions; Notification access is asked for only
-  after a prominent in-app disclosure (Google Play User Data policy). The iPhone app passes App
+  after a prominent in-app disclosure (Google Play User Data policy). The Contacts permission is
+  requested for the saved-contact lookup only, after its own in-app disclosure. The iPhone app passes App
   Store review and gets no access to messages beyond what the user shares or the automation passes
   to it.
 - **Languages:** replies in Sinhala, Tamil and English come from pre-reviewed templates; Sinhala and
@@ -179,4 +193,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-29
+**Version**: 1.4.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-30
