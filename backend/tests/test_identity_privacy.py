@@ -139,3 +139,61 @@ async def test_identity_is_never_returned_to_the_app(cenv: CEnv) -> None:  # noq
         for secret in SECRETS[:3]:
             assert secret not in text
     assert auth(token)
+
+
+# --- Delete my details and retention (US5, FR-036; research R13) -------------------------------
+
+
+async def test_delete_my_details_removes_identity_from_every_complaint(cenv: CEnv) -> None:  # noqa: F811
+    from sqlalchemy import func
+
+    from app.models import Case, CaseEvent
+
+    token = await register(cenv.e)
+    other = await register(cenv.e)
+    first = await file_complaint(cenv, token)
+    second = await file_complaint(cenv, token)
+    theirs = await file_complaint(cenv, other)
+
+    r = await cenv.client.delete("/app/me/details", headers=auth(token))
+    assert r.status_code == 204
+    for filed in (first, second):
+        assert await cenv.e.db.get(Complainant, filed["complaint_id"]) is None
+        case_id = await cenv.e.db.scalar(select(Case.id).where(Case.ref_no == filed["ref_no"]))
+        n = await cenv.e.db.scalar(
+            select(func.count())
+            .select_from(CaseEvent)
+            .where(CaseEvent.case_id == case_id, CaseEvent.action == "identity_deleted_by_user")
+        )
+        assert n == 1
+    assert await cenv.e.db.get(Complainant, theirs["complaint_id"]) is not None, "only mine"
+
+    reports = (await cenv.client.get("/app/reports", headers=auth(token))).json()
+    assert all(x["details_deleted"] for x in reports)
+    again = await cenv.client.delete("/app/me/details", headers=auth(token))
+    assert again.status_code == 204, "nothing left to delete is fine"
+
+
+async def test_identity_is_deleted_180_days_after_the_ticket_closes(cenv: CEnv) -> None:  # noqa: F811
+    from datetime import UTC, datetime, timedelta
+
+    from sqlalchemy import update
+
+    from app.complaints.identity import expire_closed
+    from app.models import Case, CaseStatus
+
+    token = await register(cenv.e)
+    old = await file_complaint(cenv, token)
+    recent = await file_complaint(cenv, token)
+    now = datetime.now(UTC)
+    for filed, days in ((old, 181), (recent, 10)):
+        await cenv.e.db.execute(
+            update(Case)
+            .where(Case.ref_no == filed["ref_no"])
+            .values(status=CaseStatus.CLOSED, closed_at=now - timedelta(days=days))
+        )
+    removed = await expire_closed(cenv.e.db, now=now)
+    assert removed >= 1
+    cenv.e.db.expire_all()
+    assert await cenv.e.db.get(Complainant, old["complaint_id"]) is None
+    assert await cenv.e.db.get(Complainant, recent["complaint_id"]) is not None

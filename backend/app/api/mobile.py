@@ -101,6 +101,11 @@ class FollowupOut(BaseModel):
     text: str
 
 
+class DepartmentOut(BaseModel):
+    code: str
+    name: str
+
+
 class Wording(BaseModel):
     basic_label: str | None
     headline: str | None
@@ -115,6 +120,8 @@ class Wording(BaseModel):
     universal_rule: str
     notice: str | None
     followups: list[FollowupOut] = []  # spec 007 FR-003: High verdicts only
+    todo: str | None = None  # spec 007 FR-002: what to do for this scam type
+    report_to: list[DepartmentOut] = []  # spec 007 FR-006: High and Critical only
 
 
 class IndicatorOut(BaseModel):
@@ -269,5 +276,7 @@ async def check(
             universal_rule=parts.universal_rule,
             notice=parts.notice,
             followups=[FollowupOut(key=k, text=v) for k, v in parts.followups],
+            todo=parts.todo,
+            report_to=[DepartmentOut(code=c, name=n) for c, n in parts.report_to],
         ),
     )

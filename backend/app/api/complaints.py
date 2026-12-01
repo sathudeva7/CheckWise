@@ -22,6 +22,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_complaint_ai, get_session_opener, settings_dep
@@ -41,6 +42,7 @@ from app.complaints.identity import (
     IdentityCipher,
     IdentityError,
     IdentityUnavailable,
+    delete_for_user,
     normalise_identity,
 )
 from app.complaints.intake import PREFILL_KEYS, Form
@@ -51,6 +53,8 @@ from app.data import load_templates
 from app.db import db_session
 from app.models import (
     Analysis,
+    Case,
+    CaseStatus,
     Complainant,
     Complaint,
     ComplaintStatus,
@@ -553,3 +557,56 @@ async def departments(
 ) -> list[dict[str, str]]:
     t = load_templates(lang)
     return [{"code": code, "name": t[f"dept.{code}"]} for code in load_departments().active_codes]
+
+
+_CITIZEN_STATUS = {
+    CaseStatus.NEW: "received",
+    CaseStatus.IN_REVIEW: "looking",
+    CaseStatus.ACTION_TAKEN: "action",
+    CaseStatus.CLOSED: "closed",
+}
+
+
+@router.get("/reports")
+async def my_reports(device: DeviceDep, session: SessionDep) -> list[dict[str, Any]]:
+    """The device's own complaints, newest first, with a read-only status (FR-035).
+
+    Internal notes, the AI summary and outcomes are never included.
+    """
+    user = await session.get(User, device.user_id)
+    t = load_templates(_lang(user))
+    rows = (
+        await session.execute(
+            select(Case, Complaint, Complainant.complaint_id)
+            .join(Complaint, Case.complaint_id == Complaint.id)
+            .outerjoin(Complainant, Complainant.complaint_id == Complaint.id)
+            .where(Complaint.user_id == device.user_id)
+            .order_by(Case.created_at.desc(), Case.id.desc())
+            .limit(50)
+        )
+    ).all()
+    out: list[dict[str, Any]] = []
+    for case, comp, complainant_id in rows:
+        key = _CITIZEN_STATUS[case.status]
+        out.append(
+            {
+                "ref_no": case.ref_no,
+                "submitted_at": (comp.submitted_at or case.created_at).isoformat(),
+                "scam_type_label": comp.fields.get("scam_type", {}).get("value"),
+                "departments": [t.get(f"dept.{d}", d) for d in case.departments],
+                "status": key,
+                "status_text": t[f"report_status.{key}"],
+                "details_deleted": complainant_id is None,
+            }
+        )
+    return out
+
+
+@router.delete("/me/details", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_details(device: DeviceDep, session: SessionDep) -> Response:
+    """ "Delete my details" (FR-036): removes name, NIC, phone and district from every complaint."""
+    case_ids = await delete_for_user(session, device.user_id)
+    await session.commit()
+    if case_ids:
+        log.info("complainant details deleted by the user on %d tickets", len(case_ids))
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

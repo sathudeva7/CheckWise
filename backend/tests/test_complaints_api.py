@@ -445,3 +445,91 @@ async def test_a_gemini_failure_switches_to_the_labelled_basic_form(cenv: CEnv) 
     assert again["mode"] == "form"
     review = (await post(cenv, token, f"{path}/review")).json()
     assert review["statement_source"] == "template"
+
+
+# --- AI-suggested department (US3, FR-005) ----------------------------------------------------
+
+
+@pytest.mark.parametrize(("suggested", "stored"), [("INS", "INS"), ("BANK", None)])
+async def test_a_suggested_department_never_changes_the_routing(
+    cenv: CEnv, suggested: str, stored: str | None
+) -> None:
+    cenv.ai = FakeComplaints(statement_en="I lost money.", suggested_department=suggested)
+    token = await register(cenv.e)
+    cid = await a_check(cenv, token, high_bnk())
+    view = (await start(cenv, token, cid)).json()
+    path = f"/app/complaints/{view['complaint_id']}"
+    await put(cenv, token, f"{path}/identity", NIMAL)
+    review = (await post(cenv, token, f"{path}/review")).json()
+    r = await post(
+        cenv, token, f"{path}/submit", {"draft_hash": review["draft_hash"], "approve": True}
+    )
+    case = await cenv.e.db.scalar(select(Case).where(Case.ref_no == r.json()["ref_no"]))
+    assert case is not None
+    assert case.suggested_department == stored
+    assert case.departments == ["BANK", "CYBER", "POLICE"]
+
+
+# --- My reports (US4, FR-035) -------------------------------------------------------------------
+
+
+async def test_my_reports_lists_own_complaints_with_citizen_status(cenv: CEnv) -> None:
+    from sqlalchemy import update
+
+    from app.models import CaseEvent, CaseStatus
+
+    token = await register(cenv.e)
+    other = await register(cenv.e)
+    first = await file_complaint(cenv, token)
+    second = await file_complaint(cenv, token)
+    theirs = await file_complaint(cenv, other)
+    case = await cenv.e.db.scalar(select(Case).where(Case.ref_no == first["ref_no"]))
+    assert case is not None
+    await cenv.e.db.execute(
+        update(Case).where(Case.id == case.id).values(status=CaseStatus.IN_REVIEW)
+    )
+    cenv.e.db.add(
+        CaseEvent(case_id=case.id, actor="admin", action="note_added", note="SECRET NOTE")
+    )
+    await cenv.e.db.flush()
+
+    r = await cenv.client.get("/app/reports", headers=auth(token))
+    assert r.status_code == 200
+    reports = r.json()
+    refs = [x["ref_no"] for x in reports]
+    assert refs == [second["ref_no"], first["ref_no"]], "own complaints, newest first"
+    assert theirs["ref_no"] not in refs
+    mine = next(x for x in reports if x["ref_no"] == first["ref_no"])
+    assert mine["status"] == "looking"
+    assert mine["status_text"] == "Being looked at"
+    assert mine["departments"] == [
+        "Banking Fraud Desk",
+        "Cyber Incident Desk",
+        "Police Cyber Crime Desk",
+    ]
+    assert mine["details_deleted"] is False
+    assert "SECRET NOTE" not in r.text
+    assert "summary" not in r.text.lower()
+
+
+@pytest.mark.parametrize(
+    ("status", "citizen"),
+    [
+        ("New", "received"),
+        ("In review", "looking"),
+        ("Action taken", "action"),
+        ("Closed", "closed"),
+    ],
+)
+async def test_every_ticket_status_maps_to_a_citizen_status(
+    cenv: CEnv, status: str, citizen: str
+) -> None:
+    from sqlalchemy import update
+
+    token = await register(cenv.e)
+    filed = await file_complaint(cenv, token)
+    await cenv.e.db.execute(
+        update(Case).where(Case.ref_no == filed["ref_no"]).values(status=status)
+    )
+    reports = (await cenv.client.get("/app/reports", headers=auth(token))).json()
+    assert reports[0]["status"] == citizen

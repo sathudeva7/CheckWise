@@ -4,7 +4,7 @@ import { Animated, Easing, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { checkText, startComplaint } from '../api';
 import { bankFirst } from '../complaint';
 import { Icon } from '../components/Icon';
-import { Button, Card, H1, H2, Label, Lead, Note, NumBadge, Screen, Small } from '../components/ui';
+import { Button, Card, H1, H2, Label, Lead, Note, NumBadge, Pill, Screen, Small } from '../components/ui';
 import { MAX_TEXT_LENGTH } from '../config';
 import { SAMPLE_PASTE, scenario } from '../data/samples';
 import { useApp } from '../state';
@@ -195,6 +195,23 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
           <View style={[styles.row, { alignItems: 'flex-start' }]}>
             <NumBadge n={1} color={colors.danger} />
             <Lead style={styles.todo}>{v.bankStep}</Lead>
+          </View>
+        </Card>
+      ) : null}
+
+      {check.wording.todo ? (
+        <Card>
+          <Lead style={styles.todo}>{check.wording.todo}</Lead>
+        </Card>
+      ) : null}
+
+      {(check.wording.report_to ?? []).length > 0 ? (
+        <Card>
+          <H2>{t.rt_title}</H2>
+          <View style={[styles.row, { flexWrap: 'wrap', gap: 8 }]}>
+            {(check.wording.report_to ?? []).map((d, i) => (
+              <Pill key={d.code} text={d.name} bg={i === 0 ? colors.primary : colors.primaryTint} fg={i === 0 ? colors.white : colors.primary} />
+            ))}
           </View>
         </Card>
       ) : null}

@@ -19,8 +19,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.complaints.data import load_followups
+from app.complaints.routing import route
 from app.data import Contact, load_templates
-from app.schemas import ReplyLanguage, Risk, Verdict, VerdictFlag, VerdictSource
+from app.schemas import ReplyLanguage, Risk, ScamType, Verdict, VerdictFlag, VerdictSource
 
 MAX_RED_FLAGS_SHOWN = 3
 BLOCK_SEP = "\n\n"  # between reply blocks in the bot's message
@@ -76,6 +77,9 @@ class ReplyParts:
     offer_report_text: str = ""  # the bot's wording ("Reply YES"); the app shows a button
     # Spec 007 FR-003: one-tap questions on a High verdict, as (key, text).
     followups: tuple[tuple[str, str], ...] = ()
+    # Spec 007 FR-002 / FR-006: what to do for this scam type, and who to report to (code, name).
+    todo: str | None = None
+    report_to: tuple[tuple[str, str], ...] = ()
     advice: str | None = None
 
 
@@ -127,8 +131,17 @@ def build_reply_parts(
         keys = load_followups().by_type.get(verdict.scam_type.value, ())
         followups = tuple((k, t[f"followup.{k}"]) for k in keys)
 
+    todo: str | None = None
+    report_to: tuple[tuple[str, str], ...] = ()
+    if verdict.scam_type is not None and verdict.scam_type != ScamType.OK:
+        todo = t.get(f"todo.{verdict.scam_type.value}")
+        if verdict.risk in (Risk.HIGH, Risk.CRITICAL):
+            report_to = tuple((code, t[f"dept.{code}"]) for code in route(verdict.scam_type, {}))
+
     return ReplyParts(
         followups=followups,
+        todo=todo,
+        report_to=report_to,
         universal_rule=t["universal_rule"],
         basic_label=t["basic_check_label"] if verdict.source == VerdictSource.RULES_ONLY else None,
         transcript=(

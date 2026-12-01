@@ -31,6 +31,10 @@ export type Wording = {
   notice: string | null;
   /** Spec 007 FR-003: one-tap questions on a High verdict (missing from older servers). */
   followups?: { key: string; text: string }[];
+  /** Spec 007 FR-002: what to do for this scam type (missing from older servers). */
+  todo?: string | null;
+  /** Spec 007 FR-006: departments to report to, lead first (High and Critical only). */
+  report_to?: { code: string; name: string }[];
 };
 
 export type CheckResponse = {

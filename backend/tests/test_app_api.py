@@ -452,3 +452,40 @@ async def test_low_and_off_topic_verdicts_ask_no_follow_up_questions(env: Env) -
     env.analyser = FakeAnalyser(gemini(transcript="See you at 7", scam_type="OK", risk="Low"))
     body = (await check(env, token, text="See you at 7")).json()
     assert body["wording"]["followups"] == []
+
+
+# --- Spec 007 US3: what to do, and who to report to (FR-002, FR-006) ---
+
+
+def test_every_scam_type_has_reviewed_what_to_do_text() -> None:
+    from app.schemas import ScamType
+
+    for lang in ("en", "si", "ta"):
+        t = load_templates(lang)
+        for s in ScamType:
+            if s is ScamType.OK:
+                assert f"todo.{s.value}" not in t
+            else:
+                assert t.get(f"todo.{s.value}", "").strip(), f"{lang} todo.{s.value}"
+                assert not re.search(r"\b(is|looks|it's) safe\b", t[f"todo.{s.value}"], re.I)
+
+
+async def test_a_high_verdict_says_what_to_do_and_who_to_report_to(env: Env) -> None:
+    from app.complaints.routing import route
+    from app.schemas import ScamType
+
+    token = await register(env)
+    env.analyser = high_otp()
+    w = (await check(env, token)).json()["wording"]
+    english = load_templates("en")
+    assert w["todo"] == english["todo.OTP"]
+    assert [d["code"] for d in w["report_to"]] == route(ScamType.OTP, {})
+    assert w["report_to"][0]["name"] == english[f"dept.{w['report_to'][0]['code']}"]
+
+
+async def test_low_verdicts_have_no_report_to_card(env: Env) -> None:
+    token = await register(env)
+    env.analyser = FakeAnalyser(gemini(transcript="See you at 7", scam_type="OK", risk="Low"))
+    w = (await check(env, token, text="See you at 7")).json()["wording"]
+    assert w["report_to"] == []
+    assert w["todo"] is None

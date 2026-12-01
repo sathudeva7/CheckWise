@@ -224,3 +224,25 @@ export function listDepartments(lang: Lang): Promise<ComplaintResult<Department[
   const isList = (v: unknown): v is Department[] => Array.isArray(v);
   return complaintCall(lang, 'GET', `/app/departments?lang=${lang}`, undefined, isList);
 }
+
+/** One complaint in "My reports" (spec 007 FR-035): status only, no notes, no AI summary. */
+export type MyReport = {
+  ref_no: string;
+  submitted_at: string;
+  scam_type_label: string | null;
+  departments: string[];
+  status: 'received' | 'looking' | 'action' | 'closed';
+  status_text: string;
+  details_deleted: boolean;
+};
+
+export function listReports(lang: Lang): Promise<ComplaintResult<MyReport[]>> {
+  const isList = (v: unknown): v is MyReport[] => Array.isArray(v);
+  return complaintCall(lang, 'GET', '/app/reports', undefined, isList);
+}
+
+/** "Delete my data" (spec 007 FR-036): the server removes name, NIC and phone from every complaint. */
+export function deleteMyDetails(lang: Lang): Promise<ComplaintResult<null>> {
+  const anyBody = (_v: unknown): _v is null => true;
+  return complaintCall(lang, 'DELETE', '/app/me/details', undefined, anyBody, [204]);
+}

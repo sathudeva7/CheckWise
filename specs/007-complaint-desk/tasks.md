@@ -293,20 +293,20 @@ AI-suggested department stored as a suggestion only.
 
 ### Tests for User Story 3
 
-- [ ] T060 [P] [US3] Test in backend/tests/test_respond.py and backend/tests/test_app_api.py:
+- [X] T060 [P] [US3] Test in backend/tests/test_respond.py and backend/tests/test_app_api.py:
   - `wording.todo` exists for every scam type except OK, in en, si and ta;
   - `wording.report_to` equals `route(type, {})` for High and Critical, and `[]` for Low, OK and
     off-topic;
   - no template value contains a phone number or "safe".
-- [ ] T061 [P] [US3] In backend/tests/test_complaints_api.py, test that a drafted `suggested_department` already among the routed departments is dropped, and that one not routed is stored in `cases.suggested_department` (data-model.md) without changing `cases.departments` (FR-005).
+- [X] T061 [P] [US3] In backend/tests/test_complaints_api.py, test that a drafted `suggested_department` already among the routed departments is dropped, and that one not routed is stored in `cases.suggested_department` (data-model.md) without changing `cases.departments` (FR-005).
 
 ### Implementation for User Story 3
 
-- [ ] T062 [P] [US3] Write the `todo.<TYPE>` templates for all 12 scam types in backend/app/data/templates/en.json, si.json and ta.json. Bank-first wording comes from the existing `bank_first` template, not repeated here.
-- [ ] T063 [US3] Add `wording.todo` and `wording.report_to` (names from `dept.<CODE>`) in backend/app/pipeline/respond.py and backend/app/api/mobile.py until T060 passes.
-- [ ] T064 [US3] Store the drafted `suggested_department` in backend/app/storage/complaints.py at submit (data-model.md `cases.suggested_department`) until T061 passes.
-- [ ] T065 [P] [US3] Add at least 6 labelled insurance messages to the eval set under eval/messages/, including genuine insurer SMS as hard negatives. Add an INS tie-break line and an example to backend/app/data/scam_types.json or backend/app/prompts/ as the check prompt expects. Run `uv run --project backend python eval/score.py --gemini-off` and record the result.
-- [ ] T066 [US3] Show the "what to do" text and the "Report to" card (lead first) in mobile/src/screens/Verdict.tsx, below "Call your bank first" whenever `bank_first` is true (FR-006).
+- [X] T062 [P] [US3] Write the `todo.<TYPE>` templates for all 12 scam types in backend/app/data/templates/en.json, si.json and ta.json. Bank-first wording comes from the existing `bank_first` template, not repeated here.
+- [X] T063 [US3] Add `wording.todo` and `wording.report_to` (names from `dept.<CODE>`) in backend/app/pipeline/respond.py and backend/app/api/mobile.py until T060 passes.
+- [X] T064 [US3] Store the drafted `suggested_department` in backend/app/storage/complaints.py at submit (data-model.md `cases.suggested_department`) until T061 passes.
+- [X] T065 [P] [US3] Add at least 6 labelled insurance messages to the eval set under eval/messages/, including genuine insurer SMS as hard negatives. Add an INS tie-break line and an example to backend/app/data/scam_types.json or backend/app/prompts/ as the check prompt expects. Run `uv run --project backend python eval/score.py --gemini-off` and record the result.
+- [X] T066 [US3] Show the "what to do" text and the "Report to" card (lead first) in mobile/src/screens/Verdict.tsx, below "Call your bank first" whenever `bank_first` is true (FR-006).
 
 ---
 
@@ -317,13 +317,13 @@ refreshed when the app opens.
 
 **Independent Test**: spec.md US4 "Independent Test".
 
-- [ ] T067 [P] [US4] Test `GET /app/reports` in backend/tests/test_complaints_api.py:
+- [X] T067 [P] [US4] Test `GET /app/reports` in backend/tests/test_complaints_api.py:
   - only the device's own complaints, newest first, at most 50;
   - status mapping as in data-model.md "Citizen status mapping";
   - no notes, AI summary or outcome text;
   - `details_deleted` is shown.
-- [ ] T068 [US4] Implement `GET /app/reports` in backend/app/api/complaints.py (contracts/app-complaints.md) until T067 passes.
-- [ ] T069 [US4] Replace the sample "My reports" in mobile/src/screens/Report.tsx with the real list. Fetch it each time the app comes to the foreground, and show the statuses from the response's `status_text`.
+- [X] T068 [US4] Implement `GET /app/reports` in backend/app/api/complaints.py (contracts/app-complaints.md) until T067 passes.
+- [X] T069 [US4] Replace the sample "My reports" in mobile/src/screens/Report.tsx with the real list. Fetch it each time the app comes to the foreground, and show the statuses from the response's `status_text`.
 
 ---
 
@@ -334,15 +334,15 @@ sees that the details were deleted.
 
 **Independent Test**: spec.md US5 "Independent Test".
 
-- [ ] T070 [P] [US5] In backend/tests/test_identity_privacy.py, test that:
+- [X] T070 [P] [US5] In backend/tests/test_identity_privacy.py, test that:
   - `DELETE /app/me/details` removes every `complainants` row of the device's user;
   - it writes `identity_deleted_by_user` on each case;
   - it returns 204 when there is nothing to delete;
   - the desk detail then shows `identity_deleted: true`;
   - retention deletes identity 180 days after `cases.closed_at` (research R13).
-- [ ] T071 [US5] Implement `DELETE /app/me/details` in backend/app/api/complaints.py. Add the 180-day retention cleanup in backend/app/complaints/identity.py, called by the same startup and daily cleanup as T034, until T070 passes.
-- [ ] T072 [US5] Add "Delete my details" with an in-app confirmation step to the app's settings screen in mobile/src/screens/Main.tsx.
-- [ ] T073 [P] [US5] Show "The complainant deleted their details" in place of "View details" in dashboard/src/pages/Ticket.tsx when `identity_deleted` is true.
+- [X] T071 [US5] Implement `DELETE /app/me/details` in backend/app/api/complaints.py. Add the 180-day retention cleanup in backend/app/complaints/identity.py, called by the same startup and daily cleanup as T034, until T070 passes.
+- [X] T072 [US5] Add "Delete my details" with an in-app confirmation step to the app's settings screen in mobile/src/screens/Main.tsx.
+- [X] T073 [P] [US5] Show "The complainant deleted their details" in place of "View details" in dashboard/src/pages/Ticket.tsx when `identity_deleted` is true.
 
 ---
 

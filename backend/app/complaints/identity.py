@@ -10,8 +10,13 @@
 from __future__ import annotations
 
 import re
+from datetime import UTC, datetime, timedelta
 
 from cryptography.fernet import Fernet
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.models import Case, CaseEvent, CaseStatus, Complainant, Complaint
 
 DISTRICTS = (
     "Ampara", "Anuradhapura", "Badulla", "Batticaloa", "Colombo", "Galle", "Gampaha",
@@ -80,3 +85,47 @@ def normalise_identity(*, name: str, nic: str, phone: str, district: str) -> dic
     if district not in DISTRICTS:
         raise IdentityError("district")
     return {"name": clean_name, "nic": _nic(nic), "phone": _phone(phone), "district": district}
+
+
+# --- Deletion (FR-036) and retention (research R13) -------------------------------------------
+
+RETENTION_DAYS = 180
+
+
+async def delete_for_user(session: AsyncSession, user_id: int) -> list[int]:
+    """Delete every complainant row of this user's complaints; returns the affected case ids.
+
+    Each case gets an `identity_deleted_by_user` event, so the admin sees why the details are
+    gone. The caller commits.
+    """
+    rows = (
+        await session.execute(
+            select(Complainant.complaint_id, Case.id)
+            .join(Complaint, Complaint.id == Complainant.complaint_id)
+            .outerjoin(Case, Case.complaint_id == Complaint.id)
+            .where(Complaint.user_id == user_id)
+        )
+    ).all()
+    if not rows:
+        return []
+    await session.execute(
+        delete(Complainant).where(Complainant.complaint_id.in_([r[0] for r in rows]))
+    )
+    case_ids = [r[1] for r in rows if r[1] is not None]
+    for case_id in case_ids:
+        session.add(CaseEvent(case_id=case_id, actor="citizen", action="identity_deleted_by_user"))
+    await session.flush()
+    return case_ids
+
+
+async def expire_closed(session: AsyncSession, *, now: datetime | None = None) -> int:
+    """Delete identity 180 days after its ticket was closed. Returns how many. Caller commits."""
+    cutoff = (now or datetime.now(UTC)) - timedelta(days=RETENTION_DAYS)
+    old = select(Case.complaint_id).where(
+        Case.status == CaseStatus.CLOSED,
+        Case.closed_at.is_not(None),
+        Case.closed_at < cutoff,
+        Case.complaint_id.is_not(None),
+    )
+    result = await session.execute(delete(Complainant).where(Complainant.complaint_id.in_(old)))
+    return int(getattr(result, "rowcount", 0) or 0)

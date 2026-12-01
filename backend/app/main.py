@@ -12,6 +12,7 @@ from fastapi import FastAPI
 
 from app.api import analyse, complaints, desk, health, mobile, webhooks
 from app.complaints.data import load_all
+from app.complaints.identity import expire_closed
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.storage.complaints import cleanup_unfinished
@@ -26,15 +27,18 @@ async def _cleanup_once() -> None:
     try:
         async with get_sessionmaker()() as session:
             removed = await cleanup_unfinished(session)
+            expired = await expire_closed(session)
             await session.commit()
         if removed:
             log.info("deleted %d unfinished complaints older than 7 days", removed)
+        if expired:
+            log.info("deleted complainant details of %d tickets closed over 180 days ago", expired)
     except Exception:
         log.exception("complaint cleanup failed; will try again later")
 
 
 async def _cleanup_daily() -> None:
-    """Spec 007 FR-020: unfinished complaints are deleted 7 days after their last change."""
+    """Spec 007: unfinished complaints go after 7 days (FR-020); identity 180 days after closing."""
     while True:
         await _cleanup_once()
         await asyncio.sleep(CLEANUP_EVERY_S)
