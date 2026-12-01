@@ -21,6 +21,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "fakeredis>=2.41.0",
+    "numpy>=2.5.5",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
@@ -43,6 +44,7 @@ known-first-party = ["app", "tests"]
 
 [tool.pyright]
 include = ["app", "tests"]
+extraPaths = [".."]  # tests import eval/classifier (spec 006)
 typeCheckingMode = "standard"
 venvPath = "."
 venv = ".venv"

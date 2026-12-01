@@ -26,3 +26,6 @@ eval/results/
 
 # Claude Code: per-user settings stay local; shared skills and settings.json are committed
 .claude/settings.local.json
+
+# Spec 006: trained model files (the exported mobile/src/filter/classifier.ts is committed)
+eval/classifier/out/

@@ -81,3 +81,12 @@ test('the setup text states the known limit and the paste advice (spec 005 FR-01
   assert.match(strings.en.contacts_limit, /paste/i);
   assert.match(strings.en.contacts_off_body, /paste/i);
 });
+
+// Spec 006: the phone's early alert, posted before the server's verdict.
+test('the early scam alert exists in all three languages, names the app and never says safe', () => {
+  for (const lang of ['en', 'si', 'ta'] as const) {
+    assert.ok(strings[lang].auto_flag_title?.trim(), `${lang}.auto_flag_title`);
+    assert.ok(strings[lang].auto_flag_body?.includes('{app}'), `${lang}.auto_flag_body`);
+  }
+  assert.doesNotMatch(`${strings.en.auto_flag_title} ${strings.en.auto_flag_body}`, /safe/i);
+});

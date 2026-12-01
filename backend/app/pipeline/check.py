@@ -43,9 +43,12 @@ async def check_text(
     timeout_s: float,
     prior_user_acted: bool = False,
     reply_language: ReplyLanguage | None = None,
+    device_flagged: bool = False,
 ) -> CheckResult:
     """`reply_language` is the app user's chosen language (spec 002 research R3): the reply and
-    Gemini's warning signs use it. None keeps spec 001's rule (the message's language)."""
+    Gemini's warning signs use it. None keeps spec 001's rule (the message's language).
+    `device_flagged` is True when the phone's scam classifier flagged the message (spec 006);
+    the guard then raises a Low verdict to Medium and uncertain, never lowers."""
     started = time.perf_counter()
     redacted = redact(text)
     facts = extract(redacted.text)
@@ -76,6 +79,7 @@ async def check_text(
         rule_hits=hits,
         enrichment=enrichment,
         prior_user_acted=prior_user_acted,
+        device_flagged=device_flagged,
     )
     if reply_language is not None:
         verdict = verdict.model_copy(update={"reply_language": reply_language})
