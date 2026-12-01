@@ -386,15 +386,15 @@ indicators.
 ## Phase 10: Polish and cross-cutting concerns
 
 - [ ] T082 [P] Have a native speaker review every Sinhala and Tamil value added in backend/app/data/templates/si.json, backend/app/data/templates/ta.json and mobile/src/i18n/strings.json. Remove the `_review` markers.
-- [ ] T083 [P] Add backend/app/complaints/routing.py, intake.py, draft.py, identity.py and backend/app/api/desk_auth.py to .github/CODEOWNERS. This change itself needs the owner's review.
-- [ ] T084 [P] Update AGENTS.md:
+- [X] T083 [P] Add backend/app/complaints/routing.py, intake.py, draft.py, identity.py and backend/app/api/desk_auth.py to .github/CODEOWNERS. This change itself needs the owner's review.
+- [X] T084 [P] Update AGENTS.md:
   - repo map: `backend/app/complaints/`;
   - commands: `scripts/seed_desk.py` and `eval/complaints/score.py`;
   - the stubs list: remove `api/cases.py`.
 
   Add any new AI tool to AI_TOOLS.md.
-- [ ] T085 [P] Update docs/phase2-architecture.pdf and its source to match the clarified design: one admin role, no messaging, departments as labels, statuses without "Waiting for citizen".
-- [ ] T086 Run every check from quickstart.md §1, §2, §3 and §5 and record the output in the pull request:
+- [X] T085 [P] Update docs/phase2-architecture.pdf and its source to match the clarified design: one admin role, no messaging, departments as labels, statuses without "Waiting for citizen".
+- [X] T086 Run every check from quickstart.md §1, §2, §3 and §5 and record the output in the pull request:
   - backend pytest, ruff, format and pyright;
   - the helper eval;
   - dashboard lint, format, test and build;
