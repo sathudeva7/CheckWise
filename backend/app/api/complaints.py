@@ -19,12 +19,12 @@ import logging
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_complaint_ai, settings_dep
+from app.api.deps import get_complaint_ai, get_session_opener, settings_dep
 from app.api.mobile import current_device
 from app.complaints import intake
 from app.complaints.data import (
@@ -45,6 +45,7 @@ from app.complaints.identity import (
 )
 from app.complaints.intake import PREFILL_KEYS, Form
 from app.complaints.routing import route
+from app.complaints.summary import SessionOpener, summarise_case
 from app.config import Settings
 from app.data import load_templates
 from app.db import db_session
@@ -501,6 +502,10 @@ async def submit(
     body: SubmitRequest,
     device: DeviceDep,
     session: SessionDep,
+    settings: SettingsDep,
+    ai: AiDep,
+    background: BackgroundTasks,
+    open_session: Annotated[SessionOpener, Depends(get_session_opener)],
 ) -> Any:
     c = await _owned(session, device, complaint_id)
     if c.status != ComplaintStatus.REVIEW or c.draft_hash is None:
@@ -524,6 +529,10 @@ async def submit(
     )
     await session.commit()
     log.info("complaint %s submitted as %s", c.id, case.ref_no)
+    # The admin's AI summary comes after the answer; the ticket exists either way (FR-033).
+    background.add_task(
+        summarise_case, case.id, ai, open_session, timeout_s=settings.gemini_timeout_s
+    )
     t = load_templates(c.lang)
     return {"ref_no": case.ref_no, "status": "received", "status_text": t["report_status.received"]}
 

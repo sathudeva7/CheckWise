@@ -1,15 +1,19 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
+from contextlib import AbstractAsyncContextManager
 from typing import cast
 
 from arq import create_pool
 from fastapi import Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.rate_limit import Counters, MemoryCounters
 from app.complaints.gemini import GeminiComplaints
 from app.config import Settings, get_settings
 from app.data import Contact, load_directory
+from app.db import get_sessionmaker
 from app.pipeline.analyse import Analyser, GeminiAnalyser
 from app.workers.queue import Queue, redis_settings
 
@@ -29,6 +33,11 @@ def get_complaint_ai() -> GeminiComplaints | None:
     if settings.gemini_api_key and settings.gemini_flash_model:
         return GeminiComplaints(settings)
     return None
+
+
+def get_session_opener() -> Callable[[], AbstractAsyncContextManager[AsyncSession]]:
+    """Opens a fresh session for work that runs after the response (spec 007 AI summary)."""
+    return get_sessionmaker()
 
 
 def get_directory() -> tuple[Contact, ...]:

@@ -243,12 +243,12 @@ quickstart.md §3.
 
 ### Tests for User Story 2 (write first)
 
-- [ ] T046 [P] [US2] Write the auth tests in backend/tests/test_desk_auth.py (research R9):
+- [X] T046 [P] [US2] Write the auth tests in backend/tests/test_desk_auth.py (research R9):
   - no or invalid token gets 401;
   - a valid token for an unknown or inactive officer gets 403 (data-model.md `officers.active`);
   - the `dev:<uid>` form works only when `desk_auth=dev`;
   - `desk_auth=dev` with `env=production` refuses to start.
-- [ ] T047 [P] [US2] Write the API tests in backend/tests/test_desk_api.py, following contracts/desk-api.md:
+- [X] T047 [P] [US2] Write the API tests in backend/tests/test_desk_api.py, following contracts/desk-api.md:
   - list order (risk, then age) and every filter;
   - detail has no identity, plus `similar` and the indicator `other_tickets` counts;
   - `GET identity` writes `identity_viewed` before returning, and returns 410 after deletion;
@@ -261,24 +261,24 @@ quickstart.md §3.
 
 ### Implementation for User Story 2
 
-- [ ] T048 [US2] Implement the Firebase ID token check with `google.oauth2.id_token.verify_firebase_token` in backend/app/api/desk_auth.py. Include the officer allow-list check (data-model.md `officers.email`, `officers.active`, `officers.role`) and dev mode, until T046 passes.
-- [ ] T049 [P] [US2] Implement the shared-indicator queries in backend/app/complaints/similar.py over `analyses.indicators` (research R11): the tickets sharing each URL, domain, phone or account, and counts per indicator.
-- [ ] T050 [US2] Implement the admin AI summary in backend/app/complaints/summary.py with prompt backend/app/prompts/case_summary.md (contracts/gemini-schemas.md §3; research R10). It runs as a FastAPI background task, takes no identity input, and writes a `case_events` `ai_summary_added` row. Enqueue it from the submit route in backend/app/api/complaints.py.
-- [ ] T051 [US2] Implement `/desk/me`, `/desk/tickets`, `/desk/tickets/{id}`, `/desk/tickets/{id}/identity`, `PATCH /desk/tickets/{id}`, `/desk/tickets/{id}/notes` and `/desk/departments` in backend/app/api/desk.py, until T047 passes. Remove the stubs in backend/app/api/cases.py and their router registration in backend/app/main.py.
-- [ ] T052 [P] [US2] Write backend/scripts/seed_desk.py. It creates 2 demo admin officers (prints their dev uids) and about 15 sample tickets across all departments, risks, statuses and districts, two of them sharing one indicator. All are clearly fake test data.
-- [ ] T053 [P] [US2] Mirror the desk API types (ticket list item, detail, timeline entry, departments, statuses, outcomes) in dashboard/src/lib/types.ts.
-- [ ] T054 [P] [US2] Implement sign-in in dashboard/src/lib/auth.ts: Firebase email and password with `VITE_FIREBASE_*`, or dev mode with `VITE_DESK_AUTH=dev`, plus current user and sign-out. Implement the typed desk client in dashboard/src/lib/api.ts, sending the ID token.
-- [ ] T055 [P] [US2] Create the components dashboard/src/components/DemoNotice.tsx, RiskTag.tsx, Filters.tsx and Timeline.tsx.
-- [ ] T056 [US2] Replace dashboard/src/App.tsx with the router and an app shell that renders DemoNotice around every route, including sign-in, and redirects to sign-in when signed out.
-- [ ] T057 [US2] Create dashboard/src/pages/SignIn.tsx and dashboard/src/pages/Inbox.tsx. The inbox has filters for department, status, risk, type, district and dates, plus ticket age and the Critical-first order. The list reloads every 10 seconds while the page is visible (SC-005). Delete dashboard/src/pages/InboxPage.tsx.
-- [ ] T058 [US2] Create dashboard/src/pages/Ticket.tsx:
+- [X] T048 [US2] Implement the Firebase ID token check with `google.oauth2.id_token.verify_firebase_token` in backend/app/api/desk_auth.py. Include the officer allow-list check (data-model.md `officers.email`, `officers.active`, `officers.role`) and dev mode, until T046 passes.
+- [X] T049 [P] [US2] Implement the shared-indicator queries in backend/app/complaints/similar.py over `analyses.indicators` (research R11): the tickets sharing each URL, domain, phone or account, and counts per indicator.
+- [X] T050 [US2] Implement the admin AI summary in backend/app/complaints/summary.py with prompt backend/app/prompts/case_summary.md (contracts/gemini-schemas.md §3; research R10). It runs as a FastAPI background task, takes no identity input, and writes a `case_events` `ai_summary_added` row. Enqueue it from the submit route in backend/app/api/complaints.py.
+- [X] T051 [US2] Implement `/desk/me`, `/desk/tickets`, `/desk/tickets/{id}`, `/desk/tickets/{id}/identity`, `PATCH /desk/tickets/{id}`, `/desk/tickets/{id}/notes` and `/desk/departments` in backend/app/api/desk.py, until T047 passes. Remove the stubs in backend/app/api/cases.py and their router registration in backend/app/main.py.
+- [X] T052 [P] [US2] Write backend/scripts/seed_desk.py. It creates 2 demo admin officers (prints their dev uids) and about 15 sample tickets across all departments, risks, statuses and districts, two of them sharing one indicator. All are clearly fake test data.
+- [X] T053 [P] [US2] Mirror the desk API types (ticket list item, detail, timeline entry, departments, statuses, outcomes) in dashboard/src/lib/types.ts.
+- [X] T054 [P] [US2] Implement sign-in in dashboard/src/lib/auth.ts: Firebase email and password with `VITE_FIREBASE_*`, or dev mode with `VITE_DESK_AUTH=dev`, plus current user and sign-out. Implement the typed desk client in dashboard/src/lib/api.ts, sending the ID token.
+- [X] T055 [P] [US2] Create the components dashboard/src/components/DemoNotice.tsx, RiskTag.tsx, Filters.tsx and Timeline.tsx.
+- [X] T056 [US2] Replace dashboard/src/App.tsx with the router and an app shell that renders DemoNotice around every route, including sign-in, and redirects to sign-in when signed out.
+- [X] T057 [US2] Create dashboard/src/pages/SignIn.tsx and dashboard/src/pages/Inbox.tsx. The inbox has filters for department, status, risk, type, district and dates, plus ticket age and the Critical-first order. The list reloads every 10 seconds while the page is visible (SC-005). Delete dashboard/src/pages/InboxPage.tsx.
+- [X] T058 [US2] Create dashboard/src/pages/Ticket.tsx:
   - statement (both languages), fields, follow-up answers, masked message;
   - indicators with counts, similar tickets;
   - the labelled AI summary and the AI-suggested department;
   - departments editor and status buttons, with an outcome required to close;
   - the internal note form and the timeline;
   - a "View details" button that calls the identity route.
-- [ ] T059 [US2] Write the demo-notice test in dashboard/src/App.test.tsx: render every route (sign-in, inbox, ticket, overview) and check that the demo notice is present (SC-011).
+- [X] T059 [US2] Write the demo-notice test in dashboard/src/App.test.tsx: render every route (sign-in, inbox, ticket, overview) and check that the demo notice is present (SC-011).
 
 **Checkpoint**: The full loop works: a citizen files, and an admin sees and handles the ticket.
 
@@ -353,14 +353,14 @@ keeping confirmed values.
 
 **Independent Test**: spec.md US6 "Independent Test"; quickstart.md §4 "AI-down variant".
 
-- [ ] T074 [P] [US6] In backend/tests/test_intake.py and backend/tests/test_complaints_api.py, test that a timeout, exception or invalid schema from the extractor:
+- [X] T074 [P] [US6] In backend/tests/test_intake.py and backend/tests/test_complaints_api.py, test that a timeout, exception or invalid schema from the extractor:
   - sets data-model.md `complaints.source` to `form`, which never changes back;
   - returns `mode: "form"` with `mode_label` set to the `basic_form_label` template and
     `question: null`;
   - keeps the confirmed fields;
   - still appends the answer to the narrative.
-- [ ] T075 [US6] Implement form mode in backend/app/complaints/intake.py and backend/app/api/complaints.py until T074 passes (research R6, FR-014).
-- [ ] T076 [US6] In mobile/src/screens/Complaint.tsx, when `mode` is `form`, show every field at once with the `mode_label` banner and use `PUT fields` only.
+- [X] T075 [US6] Implement form mode in backend/app/complaints/intake.py and backend/app/api/complaints.py until T074 passes (research R6, FR-014).
+- [X] T076 [US6] In mobile/src/screens/Complaint.tsx, when `mode` is `form`, show every field at once with the `mode_label` banner and use `PUT fields` only.
 - [ ] T077 [P] [US6] Make `eval/complaints/score.py --gemini-off` assert that every scripted case completes in form mode, with the label and a template statement.
 
 ---
@@ -372,14 +372,14 @@ indicators.
 
 **Independent Test**: spec.md US7 "Independent Test" with backend/scripts/seed_desk.py data.
 
-- [ ] T078 [P] [US7] Test `GET /desk/stats` in backend/tests/test_desk_api.py against seeded rows:
+- [X] T078 [P] [US7] Test `GET /desk/stats` in backend/tests/test_desk_api.py against seeded rows:
   - every count;
   - the date range;
   - top indicators;
   - no identity fields in the response.
-- [ ] T079 [US7] Implement `GET /desk/stats` in backend/app/api/desk.py (contracts/desk-api.md), reusing backend/app/complaints/similar.py for top indicators, until T078 passes.
-- [ ] T080 [P] [US7] Create the simple SVG bar chart component in dashboard/src/components/Bars.tsx (research R15).
-- [ ] T081 [US7] Create dashboard/src/pages/Overview.tsx (counts, trends by type, day and district, top indicators) and link it in the app shell in dashboard/src/App.tsx.
+- [X] T079 [US7] Implement `GET /desk/stats` in backend/app/api/desk.py (contracts/desk-api.md), reusing backend/app/complaints/similar.py for top indicators, until T078 passes.
+- [X] T080 [P] [US7] Create the simple SVG bar chart component in dashboard/src/components/Bars.tsx (research R15).
+- [X] T081 [US7] Create dashboard/src/pages/Overview.tsx (counts, trends by type, day and district, top indicators) and link it in the app shell in dashboard/src/App.tsx.
 
 ---
 

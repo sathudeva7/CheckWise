@@ -422,3 +422,26 @@ async def test_unfinished_complaints_are_deleted_after_seven_days(cenv: CEnv) ->
     assert await cenv.e.db.get(Complaint, old) is None
     assert await cenv.e.db.get(Complaint, fresh) is not None
     assert await cenv.e.db.get(Complaint, filed["complaint_id"]) is not None, "submitted stays"
+
+
+# --- Basic form when the AI is unavailable (US6, FR-014) ----------------------------------------
+
+
+async def test_a_gemini_failure_switches_to_the_labelled_basic_form(cenv: CEnv) -> None:
+    cenv.ai = FakeComplaints(fail={"extract"})
+    token = await register(cenv.e)
+    cid = await a_check(cenv, token, high_bnk())
+    view = (await start(cenv, token, cid)).json()
+    path = f"/app/complaints/{view['complaint_id']}"
+    r = await post(cenv, token, f"{path}/answer", {"text": "they took 25000 from me"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["mode"] == "form"
+    assert body["mode_label"] == "Basic form (AI unavailable)"
+    assert body["question"] is None
+    assert field(body, "what_happened")["state"] == "confirmed", "the answer is kept"
+    # It stays in form mode, and the statement is the template.
+    again = (await start(cenv, token, cid)).json()
+    assert again["mode"] == "form"
+    review = (await post(cenv, token, f"{path}/review")).json()
+    assert review["statement_source"] == "template"
