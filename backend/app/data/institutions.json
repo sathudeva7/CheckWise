@@ -1,0 +1,133 @@
+{
+  "_readme": "Names of licensed banks and insurers, used only to validate the bank and insurer fields (spec 007). Names only: no contacts. Re-check against the sources before the demo.",
+  "banks_source": "https://www.cbsl.gov.lk/en/authorized-financial-institutions/licensed-commercial-banks",
+  "banks": [
+    {
+      "code": "BOC",
+      "name": "Bank of Ceylon"
+    },
+    {
+      "code": "PEOPLES",
+      "name": "People's Bank"
+    },
+    {
+      "code": "COMBANK",
+      "name": "Commercial Bank of Ceylon"
+    },
+    {
+      "code": "HNB",
+      "name": "Hatton National Bank"
+    },
+    {
+      "code": "SAMPATH",
+      "name": "Sampath Bank"
+    },
+    {
+      "code": "SEYLAN",
+      "name": "Seylan Bank"
+    },
+    {
+      "code": "NTB",
+      "name": "Nations Trust Bank"
+    },
+    {
+      "code": "NDB",
+      "name": "National Development Bank"
+    },
+    {
+      "code": "DFCC",
+      "name": "DFCC Bank"
+    },
+    {
+      "code": "PABC",
+      "name": "Pan Asia Banking Corporation"
+    },
+    {
+      "code": "UNION",
+      "name": "Union Bank of Colombo"
+    },
+    {
+      "code": "AMANA",
+      "name": "Amana Bank"
+    },
+    {
+      "code": "CARGILLS",
+      "name": "Cargills Bank"
+    },
+    {
+      "code": "NSB",
+      "name": "National Savings Bank"
+    },
+    {
+      "code": "HSBC",
+      "name": "HSBC"
+    },
+    {
+      "code": "SCB",
+      "name": "Standard Chartered Bank"
+    },
+    {
+      "code": "CITI",
+      "name": "Citibank"
+    }
+  ],
+  "insurers_source": "https://ircsl.gov.lk/",
+  "insurers": [
+    {
+      "code": "SLIC",
+      "name": "Sri Lanka Insurance"
+    },
+    {
+      "code": "CEYLINCO",
+      "name": "Ceylinco Insurance"
+    },
+    {
+      "code": "AIA",
+      "name": "AIA Insurance"
+    },
+    {
+      "code": "UNION_ASSURANCE",
+      "name": "Union Assurance"
+    },
+    {
+      "code": "ALLIANZ",
+      "name": "Allianz Insurance"
+    },
+    {
+      "code": "HNB_ASSURANCE",
+      "name": "HNB Assurance"
+    },
+    {
+      "code": "LOLC",
+      "name": "LOLC Insurance"
+    },
+    {
+      "code": "PEOPLES_INSURANCE",
+      "name": "People's Insurance"
+    },
+    {
+      "code": "JANASHAKTHI",
+      "name": "Janashakthi Insurance"
+    },
+    {
+      "code": "SOFTLOGIC_LIFE",
+      "name": "Softlogic Life"
+    },
+    {
+      "code": "FAIRFIRST",
+      "name": "Fairfirst Insurance"
+    },
+    {
+      "code": "COOP",
+      "name": "Cooperative Insurance"
+    },
+    {
+      "code": "CONTINENTAL",
+      "name": "Continental Insurance"
+    },
+    {
+      "code": "AMANA_TAKAFUL",
+      "name": "Amana Takaful"
+    }
+  ]
+}

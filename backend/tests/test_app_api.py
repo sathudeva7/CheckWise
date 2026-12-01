@@ -428,3 +428,27 @@ async def test_eleventh_registration_in_an_hour_is_refused(env: Env) -> None:
     assert await count(env, Device) == 10
     keys = [k.decode() for k in await env.redis.keys("*")]
     assert keys and all("127.0.0.1" not in k for k in keys)
+
+
+# --- Spec 007: follow-up questions on a High verdict (FR-003) ---
+
+
+async def test_a_high_verdict_asks_the_follow_up_questions_for_its_type(env: Env) -> None:
+    from app.complaints.data import load_followups
+
+    token = await register(env)
+    env.analyser = high_otp()
+    body = (await check(env, token)).json()
+    assert body["risk"] == "High"
+    keys = [f["key"] for f in body["wording"]["followups"]]
+    assert keys == list(load_followups().by_type["OTP"])
+    texts = [f["text"] for f in body["wording"]["followups"]]
+    english = load_templates("en")
+    assert texts == [english[f"followup.{k}"] for k in keys]
+
+
+async def test_low_and_off_topic_verdicts_ask_no_follow_up_questions(env: Env) -> None:
+    token = await register(env)
+    env.analyser = FakeAnalyser(gemini(transcript="See you at 7", scam_type="OK", risk="Low"))
+    body = (await check(env, token, text="See you at 7")).json()
+    assert body["wording"]["followups"] == []

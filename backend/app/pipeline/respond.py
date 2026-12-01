@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from app.complaints.data import load_followups
 from app.data import Contact, load_templates
 from app.schemas import ReplyLanguage, Risk, Verdict, VerdictFlag, VerdictSource
 
@@ -73,6 +74,8 @@ class ReplyParts:
     contact_lines: tuple[str, ...] = ()
     offer_report: bool = False
     offer_report_text: str = ""  # the bot's wording ("Reply YES"); the app shows a button
+    # Spec 007 FR-003: one-tap questions on a High verdict, as (key, text).
+    followups: tuple[tuple[str, str], ...] = ()
     advice: str | None = None
 
 
@@ -119,7 +122,13 @@ def build_reply_parts(
     elif verdict.risk == Risk.MEDIUM or verdict.uncertain:
         advice = t["verify_steps"]
 
+    followups: tuple[tuple[str, str], ...] = ()
+    if verdict.risk == Risk.HIGH and verdict.scam_type is not None:
+        keys = load_followups().by_type.get(verdict.scam_type.value, ())
+        followups = tuple((k, t[f"followup.{k}"]) for k in keys)
+
     return ReplyParts(
+        followups=followups,
         universal_rule=t["universal_rule"],
         basic_label=t["basic_check_label"] if verdict.source == VerdictSource.RULES_ONLY else None,
         transcript=(

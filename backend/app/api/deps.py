@@ -7,6 +7,7 @@ from arq import create_pool
 from fastapi import Request
 
 from app.api.rate_limit import Counters, MemoryCounters
+from app.complaints.gemini import GeminiComplaints
 from app.config import Settings, get_settings
 from app.data import Contact, load_directory
 from app.pipeline.analyse import Analyser, GeminiAnalyser
@@ -19,6 +20,14 @@ def get_analyser() -> Analyser | None:
     settings = get_settings()
     if settings.gemini_api_key and settings.gemini_flash_model:
         return GeminiAnalyser(settings)
+    return None
+
+
+def get_complaint_ai() -> GeminiComplaints | None:
+    """The complaint helper's Gemini calls (spec 007), or None: the app then uses the basic form."""
+    settings = get_settings()
+    if settings.gemini_api_key and settings.gemini_flash_model:
+        return GeminiComplaints(settings)
     return None
 
 

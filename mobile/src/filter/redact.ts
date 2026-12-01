@@ -4,10 +4,11 @@
 import patterns from './patterns.ts';
 
 type Source = { source: string; flags: string };
-const R = patterns.redact as Record<'card' | 'secret_before' | 'secret_after' | 'password', Source>;
+const R = patterns.redact as Record<'card' | 'nic' | 'secret_before' | 'secret_after' | 'password', Source>;
 const rx = (s: Source) => new RegExp(s.source, s.flags + 'g');
 
 const CARD = rx(R.card);
+const NIC = rx(R.nic);
 const SECRET_BEFORE = rx(R.secret_before);
 const SECRET_AFTER = rx(R.secret_after);
 const PASSWORD = rx(R.password);
@@ -25,6 +26,13 @@ function luhnOk(digits: string): boolean {
   return total % 10 === 0;
 }
 
+/** Same check as redact.py `_nic_day_ok`: day of year 001-366, or 501-866 for women. */
+function nicDayOk(nic: string): boolean {
+  const digits = nic.replace(/\D/g, '');
+  const day = Number(digits.length === 9 ? digits.slice(2, 5) : digits.slice(4, 7));
+  return (day >= 1 && day <= 366) || (day >= 501 && day <= 866);
+}
+
 function secretLabel(word: string): string {
   const w = word.toLowerCase();
   if (w.includes('pin') || w.includes('රහස්')) return '[PIN REDACTED]';
@@ -35,12 +43,13 @@ function secretLabel(word: string): string {
 type Groups = Record<string, string>;
 const groupsOf = (args: unknown[]): Groups => args[args.length - 1] as Groups;
 
-/** Masks OTPs, PINs, CVVs, passwords and full card numbers (keeps a card's last 4 digits). */
+/** Masks OTPs, PINs, CVVs, passwords, full card numbers and NIC numbers (keeps the last 4 digits of a card or NIC). */
 export function mask(text: string): string {
   let out = text.replace(CARD, (m) => {
     const digits = m.replace(/\D/g, '');
     return luhnOk(digits) ? `[CARD ••••${digits.slice(-4)}]` : m;
   });
+  out = out.replace(NIC, (m) => (nicDayOk(m) ? `[NIC ••••${m.replace(/\D/g, '').slice(-4)}]` : m));
   out = out.replace(SECRET_BEFORE, (...args: unknown[]) => {
     const g = groupsOf(args);
     return `${g.word}${g.gap}${secretLabel(g.word)}`;

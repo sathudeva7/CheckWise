@@ -41,6 +41,19 @@ class Settings(BaseSettings):
     media_dir: Path = _REPO_ROOT / ".media"
     media_retention_days: int = 30
 
+    # Complaint desk (spec 007)
+    # Fernet key for complainants' name, NIC and phone. Empty: identity routes answer 503 and
+    # nothing is stored in plain text (research R8).
+    identity_key: str = ""
+    # Authority Desk sign-in: "firebase" (ID tokens) or "dev" (`Bearer dev:<uid>`, local only).
+    desk_auth: Literal["firebase", "dev"] = "firebase"
+    firebase_project_id: str = ""
+
+    def check_safe_to_start(self) -> None:
+        """Refuse settings that must never run in production."""
+        if self.is_production and self.desk_auth == "dev":
+            raise RuntimeError("DESK_AUTH=dev is not allowed when ENV=production")
+
     @property
     def is_production(self) -> bool:
         return self.env == "production"

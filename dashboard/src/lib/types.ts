@@ -3,7 +3,7 @@
 export type Risk = "Low" | "Medium" | "High" | "Critical";
 
 export type ScamType =
-  "OTP" | "IMP" | "BNK" | "APK" | "JOB" | "INV" | "LOT" | "LOAN" | "ROM" | "SHOP" | "FAM" | "OK";
+  "OTP" | "IMP" | "BNK" | "APK" | "JOB" | "INV" | "LOT" | "LOAN" | "ROM" | "SHOP" | "FAM" | "INS" | "OK";
 
 export type CaseStatus = "New" | "Triaged" | "Referred" | "Closed";
 

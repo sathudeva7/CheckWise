@@ -46,6 +46,8 @@ EXTRA_SAMPLES = (
     "Your parcel is held. Pay Rs 2,000 customs fee to release it",
     "ඔබේ කේතය 4821 කිසිවෙකුට ලබා නොදෙන්න",
     "உங்கள் குறியீடு 9921, யாருடனும் பகிர வேண்டாம்",
+    "My NIC is 912345678V and new one 199175012345",
+    "account 200199912345 is not a NIC",
 )
 
 _UNSUPPORTED = ("(?P=", "\\A", "\\Z", "(?>", "(?(", "(?x", "(?s", "(?m")
@@ -86,6 +88,7 @@ def build_export() -> dict[str, Any]:
         "filter": [{"id": p.id, "all": [to_js(rx) for rx in p.all_of]} for p in filter_patterns()],
         "redact": {
             "card": to_js(redact._CARD_RE),
+            "nic": to_js(redact._NIC_RE),
             "secret_before": to_js(redact._SECRET_BEFORE_RE),
             "secret_after": to_js(redact._SECRET_AFTER_RE),
             "password": to_js(redact._PASSWORD_RE),

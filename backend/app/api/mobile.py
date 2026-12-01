@@ -96,6 +96,11 @@ class ContactOut(BaseModel):
         return cls(org=c.org, phones=list(c.phones), url=c.url, email=c.email, note=c.note)
 
 
+class FollowupOut(BaseModel):
+    key: str
+    text: str
+
+
 class Wording(BaseModel):
     basic_label: str | None
     headline: str | None
@@ -109,6 +114,7 @@ class Wording(BaseModel):
     offer_report: bool
     universal_rule: str
     notice: str | None
+    followups: list[FollowupOut] = []  # spec 007 FR-003: High verdicts only
 
 
 class IndicatorOut(BaseModel):
@@ -262,5 +268,6 @@ async def check(
             offer_report=parts.offer_report,
             universal_rule=parts.universal_rule,
             notice=parts.notice,
+            followups=[FollowupOut(key=k, text=v) for k, v in parts.followups],
         ),
     )

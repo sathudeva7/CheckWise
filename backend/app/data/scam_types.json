@@ -1,17 +1,70 @@
 {
-  "_readme": "The 12 scam classes (v1) and their typical Sri Lankan hooks, from docs/project-document.md. Used to build the Gemini system prompt. Codes must match ScamType in app/schemas/analysis.py.",
+  "_readme": "The 13 scam classes (v2: INS added in spec 007) and their typical Sri Lankan hooks, from docs/project-document.md. Used to build the Gemini system prompt. Codes must match ScamType in app/schemas/analysis.py.",
   "types": [
-    { "code": "OTP", "name": "OTP / account takeover", "hook": "\"Share the 6-digit code to join the meeting\" (WhatsApp hijack)" },
-    { "code": "IMP", "name": "Authority impersonation", "hook": "Fake CID, Police or CBSL officer; \"your account is linked to money laundering\"" },
-    { "code": "BNK", "name": "Bank phishing link", "hook": "Look-alike bank domain; \"your account will be suspended\"" },
-    { "code": "APK", "name": "Malicious app / file", "hook": "Wedding invitation, CEB bill or lottery \".apk\"" },
-    { "code": "JOB", "name": "Job / task scam", "hook": "Overseas job, \"like YouTube videos and earn\"" },
-    { "code": "INV", "name": "Investment / crypto / pyramid", "hook": "USDT, forex, plantation schemes, guaranteed returns" },
-    { "code": "LOT", "name": "Lottery / prize / gift", "hook": "\"You won a car, pay customs fee\"" },
-    { "code": "LOAN", "name": "Instant-loan app", "hook": "Low-doc loan, then harassment and contact scraping" },
-    { "code": "ROM", "name": "Romance / sextortion", "hook": "Foreign \"friend\" sends a parcel, then customs fee" },
-    { "code": "SHOP", "name": "Online shopping / marketplace", "hook": "Advance payment for goods never delivered" },
-    { "code": "FAM", "name": "Friend-in-need", "hook": "Hijacked contact asks for urgent money" },
-    { "code": "OK", "name": "Not a scam / genuine", "hook": "Real bank SMS alert, genuine OTP the user requested" }
+    {
+      "code": "OTP",
+      "name": "OTP / account takeover",
+      "hook": "\"Share the 6-digit code to join the meeting\" (WhatsApp hijack)"
+    },
+    {
+      "code": "IMP",
+      "name": "Authority impersonation",
+      "hook": "Fake CID, Police or CBSL officer; \"your account is linked to money laundering\""
+    },
+    {
+      "code": "BNK",
+      "name": "Bank phishing link",
+      "hook": "Look-alike bank domain; \"your account will be suspended\""
+    },
+    {
+      "code": "APK",
+      "name": "Malicious app / file",
+      "hook": "Wedding invitation, CEB bill or lottery \".apk\""
+    },
+    {
+      "code": "JOB",
+      "name": "Job / task scam",
+      "hook": "Overseas job, \"like YouTube videos and earn\""
+    },
+    {
+      "code": "INV",
+      "name": "Investment / crypto / pyramid",
+      "hook": "USDT, forex, plantation schemes, guaranteed returns"
+    },
+    {
+      "code": "LOT",
+      "name": "Lottery / prize / gift",
+      "hook": "\"You won a car, pay customs fee\""
+    },
+    {
+      "code": "LOAN",
+      "name": "Instant-loan app",
+      "hook": "Low-doc loan, then harassment and contact scraping"
+    },
+    {
+      "code": "ROM",
+      "name": "Romance / sextortion",
+      "hook": "Foreign \"friend\" sends a parcel, then customs fee"
+    },
+    {
+      "code": "SHOP",
+      "name": "Online shopping / marketplace",
+      "hook": "Advance payment for goods never delivered"
+    },
+    {
+      "code": "FAM",
+      "name": "Friend-in-need",
+      "hook": "Hijacked contact asks for urgent money"
+    },
+    {
+      "code": "INS",
+      "name": "Insurance scam",
+      "hook": "Fake policy or fake agent; \"your policy has matured, pay a processing fee to release it\""
+    },
+    {
+      "code": "OK",
+      "name": "Not a scam / genuine",
+      "hook": "Real bank SMS alert, genuine OTP the user requested"
+    }
   ]
 }
