@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import exported from './classifier.ts';
-import { fnv1a32, normalise, scoreMessage, scoreWith } from './model.ts';
+import { fnv1a32, levelWith, normalise, scoreMessage, scoreWith } from './model.ts';
 
 type Sample = { text: string; probability: number };
 const samples = (exported as unknown as { samples: Sample[] }).samples;
@@ -37,6 +37,28 @@ test('a broken or missing model gives null, so the patterns carry on alone', () 
   assert.equal(scoreWith(null, 'x'), null);
   assert.equal(scoreWith({ bias: 0 }, 'x'), null);
   assert.equal(scoreWith({ ...(exported as object), mode: 'guess' }, 'x'), null);
+});
+
+test('two thresholds: a strong score is a scam alert, a weaker one is only worth checking', () => {
+  const text = samples[0].text;
+  const p = samples[0].probability;
+  const model = (threshold: number, alert_threshold: number) => ({ ...(exported as object), threshold, alert_threshold });
+  assert.equal(levelWith(model(p - 0.1, p), text), 'scam');
+  assert.equal(levelWith(model(p - 0.1, p + 0.05), text), 'check');
+  assert.equal(levelWith(model(p + 0.01, p + 0.05), text), 'none');
+  assert.equal(levelWith(null, text), 'none');
+});
+
+test('the exported model has an alert threshold at or above the send threshold', () => {
+  const m = exported as unknown as { threshold: number; alert_threshold: number };
+  assert.equal(typeof m.alert_threshold, 'number');
+  assert.ok(m.alert_threshold >= m.threshold);
+});
+
+test('a model without a valid alert threshold counts as broken', () => {
+  const { alert_threshold: _drop, ...old } = exported as unknown as Record<string, unknown>;
+  assert.equal(scoreWith(old, 'x'), null);
+  assert.equal(scoreWith({ ...old, alert_threshold: 0 }, 'x'), null); // below the send threshold
 });
 
 test('a 4,000-character message scores in under 50 ms', () => {

@@ -244,6 +244,15 @@ async def test_phone_classifier_flag_raises_low_to_uncertain(env: Env) -> None:
     assert "safe" not in flagged["wording"]["headline"].lower().replace("safely", "")
 
 
+async def test_phone_classifier_weak_flag_does_not_raise(env: Env) -> None:
+    """Spec 006 T038: `model.check` means "worth checking", not "the phone says scam"."""
+    dinner = "See you at 7 for dinner, bring the cake"
+    env.analyser = FakeAnalyser(gemini(transcript=dinner, risk="Low"))
+    token = await register(env)
+    weak = (await check(env, token, text=dinner, device_hits=["model.check"])).json()
+    assert weak["risk"] == "Low" and not weak["uncertain"]
+
+
 async def test_origin_is_stored(env: Env) -> None:
     token = await register(env)
     await check(env, token, origin="whatsapp")

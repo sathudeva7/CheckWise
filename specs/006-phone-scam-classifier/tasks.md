@@ -125,6 +125,8 @@ higher risk.
 
 ## Phase 8: Polish
 
+- [X] T037 (2026-12-01) Honest score in `eval/classifier/score.py` and `export.py`, tests first in `backend/tests/test_classifier_score.py` and `test_classifier_export.py`: score the exported weights and rounded threshold; judge each message by a threshold picked without it (five groups); report 95% ranges; `decide` needs the catch rates at the low end of the range (research R3)
+- [X] T038 (2026-12-01) Two thresholds, tests first: `score.py` picks and scores `alert_threshold` (false alarms ≤ 1%) beside `threshold`; `export.py` writes it; `mobile/src/filter/model.ts` returns `scam` / `check` / `none`; `mobile/src/alerts/process.ts` alerts at once only on `scam` or a full rule and sends `model.check` for the weaker flag; `backend/tests/test_app_api.py` pins that `model.check` does not raise a verdict (spec clarification 2026-12-01)
 - [ ] T032 [P] Update `mobile/README.md` (how the phone decides, modes, retraining) and add the classifier commands to the Commands table in `AGENTS.md`
 - [ ] T033 [P] Extend the Claude row in `AI_TOOLS.md` with spec 006 and add rows for TensorFlow / Keras and Google Colab if used
 - [ ] T034 Run backend `uv run pytest`, `ruff check`, `ruff format --check`, `pyright`; `pnpm typecheck && pnpm test`; `check_messages.py`; `score.py`; record the report in the pull request

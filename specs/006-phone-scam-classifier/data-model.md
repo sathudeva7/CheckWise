@@ -25,14 +25,16 @@ No database change on the server. New files in the repository and new fields on 
 | `ngram` | `[2, 5]` | Character n-gram range |
 | `weights` | `{ [bucket]: number }` | Only kept buckets; 4 decimals |
 | `bias` | number | |
-| `threshold` | number | Probability at or above which the message is flagged |
+| `threshold` | number | Probability at or above which the message is sent for checking (false alarms ≤ 10%) |
+| `alert_threshold` | number | Probability at or above which the phone alerts by itself (false alarms ≤ 1%); never below `threshold` |
 | `mode` | `"assist"` \| `"decide"` | Research R3; `decide` only with a passing score report |
-| `scores` | object | The scorer's report: catch and false-alarm rates overall and per language, count of real test messages |
+| `scores` | object | The scorer's report on the exported weights: catch and false-alarm rates with their 95% ranges, overall and per language; count of real test messages; `weights_scored` |
 | `samples` | `{ text, probability }[]` | Parity samples for the app's test |
 
 ## Phone: `Decision.outcome` and device hits (changes to spec 003)
 
-- New device hit `model.scam` when the classifier flags a message (sent in `device_hits`).
+- New device hits (sent in `device_hits`): `model.scam` when the classifier's score reaches
+  `alert_threshold`, `model.check` when it only reaches `threshold`.
 - New decision outcome `flagged_offline` in the developer log: the phone alerted before the server
   answered.
 - `WaitingMessage` gains `phoneAlerted: boolean` so a retry updates the existing alert instead of

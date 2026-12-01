@@ -55,6 +55,23 @@ decision below says otherwise.
   - `"decide"`: the phone sends only messages the classifier or a full scam rule flags; indicator-only
     hits (a link, a number) stay on the phone.
   The exporter refuses `--mode decide` unless the scorer's latest report meets SC-001 and SC-006.
+- **Two thresholds** (added 2026-12-01, T038): `threshold` (false alarms at or under 10%) decides
+  what is sent for checking; `alert_threshold` (at or under 1%, never below `threshold`) decides
+  what gets the phone's instant alert and the `model.scam` device hit. A score between the two
+  sends the message quietly with the device hit `model.check`, which the server's guard ignores.
+  On the practice set the instant alert reaches 76% of scams at 1% false alarms (61% on the
+  cross-check); the rest alert on Gemini's verdict.
+- **Keeping the score honest** (added 2026-12-01, T037):
+  - the scorer scores the model as exported (the kept weights, rounded; the threshold at its
+    exported 6 decimals), and the exporter refuses a report that scored a different number of
+    weights;
+  - no message is judged by a threshold it helped to choose: the scoring messages are cut into
+    five groups by a stable hash of the id, and each group is judged by the threshold picked on
+    the other four. The threshold shipped is the one picked on all of them;
+  - every rate carries its 95% range (Wilson). `decide` needs the catch rates to meet SC-001 at
+    the low end of the range: about 73 real scams all caught, or 150 with at most 2 missed,
+    for 95% overall; 35 all caught, or 54 with 1 missed, for 90% in a language. This asks for
+    more real scams than SC-006's minimum; the false-alarm limit is checked on the rate itself.
 - **Rationale**: no scam is lost while the model is weak (clarification 2); the switch is one
   reviewed change to a data file, backed by a report.
 

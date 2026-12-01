@@ -7,12 +7,14 @@
 // retry, are stored on the phone. Nothing here ever calls a message "safe" (FR-013).
 //
 // Spec 006, `assist` mode (research R3): the phone's scam classifier runs beside the patterns.
-//   classifier flag or a full scam rule (rule.*) -> "looks like a scam" alert NOW, then the check;
-//                                                   the verdict updates the same alert
-//   only an indicator (a link, a number)        -> sent quietly; alert only on the verdict
+//   strong classifier flag ('scam') or a full   -> "looks like a scam" alert NOW, then the check;
+//   scam rule (rule.*)                             the verdict updates the same alert
+//   weaker classifier flag ('check'), or only   -> sent quietly; alert only on the verdict
+//   an indicator (a link, a number)
 //   nothing                                     -> counted, forgotten
 // A missing or broken model never flags, so the patterns work alone.
 import { filterHits } from '../filter/index.ts';
+import type { ModelLevel } from '../filter/model.ts';
 import { mask } from '../filter/redact.ts';
 import type { CheckOutcome, CheckResponse } from '../verdictView.ts';
 import {
@@ -52,8 +54,8 @@ export type Deps = {
   alerts: { post(id: string, title: string, body: string, high: boolean): void; cancel(id: string): void };
   /** App text for the "could not check" notice and the early alert, in the given language. */
   strings(lang: Lang): { auto_wait_title: string; auto_wait_body: string; auto_flag_title: string; auto_flag_body: string };
-  /** Spec 006: does the phone's classifier flag this text? Runs on the phone; false without a model. */
-  classify(text: string): boolean;
+  /** Spec 006: what the phone's classifier makes of this text. Runs on the phone; 'none' without a model. */
+  classify(text: string): ModelLevel;
   appName(packageName: string): string;
   /**
    * Spec 005. The listener already drops messages from saved contacts before this file sees
@@ -65,8 +67,10 @@ export type Deps = {
 
 const MAX_HITS = 20; // spec 002 contract: device_hits
 const MAX_SENDER = 100; // spec 002 contract: sender
-/** The device hit for a classifier flag; the server raises Low to Medium on it (spec 006 R6). */
+/** The device hit when the phone itself says "scam"; the server raises Low to Medium on it (spec 006 R6). */
 export const MODEL_HIT = 'model.scam';
+/** The device hit for a weaker classifier flag: worth checking, but the phone did not say "scam". */
+export const MODEL_CHECK_HIT = 'model.check';
 
 /** Same notification key and same text = the same message (research R6). FNV-1a, 32 bit. */
 export function messageId(key: string, text: string): string {
@@ -156,9 +160,10 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
   }
 
   const patternHits = filterHits(text);
-  const modelFlag = deps.classify(text);
+  const level = deps.classify(text);
   // The classifier's hit goes first so the 20-hit limit never drops it.
-  const hits = (modelFlag ? [MODEL_HIT, ...patternHits] : patternHits).slice(0, MAX_HITS);
+  const modelHits = level === 'scam' ? [MODEL_HIT] : level === 'check' ? [MODEL_CHECK_HIT] : [];
+  const hits = [...modelHits, ...patternHits].slice(0, MAX_HITS);
   if (hits.length === 0) {
     // Stays on the phone: only counted (FR-004). The text goes no further than this function.
     await deps.store.update((s) => logDecision(countKept(s, now), { at: now, app, outcome: 'kept_back' }));
@@ -170,7 +175,7 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
   const meta: Meta = { id, app, sender, receivedAt: msg.postedAt || now };
 
   // Spec 006: the phone is sure enough to warn before the network answers (SC-003).
-  const phoneAlerted = modelFlag || patternHits.some((h) => h.startsWith('rule.'));
+  const phoneAlerted = level === 'scam' || patternHits.some((h) => h.startsWith('rule.'));
   if (phoneAlerted) {
     const t = deps.strings(settings.lang);
     deps.alerts.post(id, t.auto_flag_title, t.auto_flag_body.replace('{app}', deps.appName(app)), true);
