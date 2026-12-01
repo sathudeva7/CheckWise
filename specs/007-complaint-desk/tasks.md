@@ -225,7 +225,7 @@ start.
   - add `GET /app/departments` in backend/app/api/complaints.py, with a test in backend/tests/test_complaints_api.py;
   - add a "Report this message anyway" menu item and a department picker in mobile/src/screens/Verdict.tsx, which starts the complaint with the chosen `departments`.
 - [X] T044 [P] [US1] Add the screen labels for the complaint, identity and review screens in en, si and ta in mobile/src/i18n/strings.json. Extend mobile/src/i18n/strings.test.ts: every key exists in all three languages, and none contains "safe".
-- [ ] T045 [P] [US1] Write 20 scripted helper conversations (en, si, ta, Singlish, Tanglish; each with the facts said and the expected fields) in eval/complaints/cases.jsonl. Write eval/complaints/score.py: it reports facts captured, invented facts in statements and median questions, with `--gemini-off` (SC-002, SC-003).
+- [X] T045 [P] [US1] Write 20 scripted helper conversations (en, si, ta, Singlish, Tanglish; each with the facts said and the expected fields) in eval/complaints/cases.jsonl. Write eval/complaints/score.py: it reports facts captured, invented facts in statements and median questions, with `--gemini-off` (SC-002, SC-003).
 
 **Checkpoint**: A citizen can file a complaint end to end and gets an SP reference. MVP backend +
 app.
@@ -361,7 +361,7 @@ keeping confirmed values.
   - still appends the answer to the narrative.
 - [X] T075 [US6] Implement form mode in backend/app/complaints/intake.py and backend/app/api/complaints.py until T074 passes (research R6, FR-014).
 - [X] T076 [US6] In mobile/src/screens/Complaint.tsx, when `mode` is `form`, show every field at once with the `mode_label` banner and use `PUT fields` only.
-- [ ] T077 [P] [US6] Make `eval/complaints/score.py --gemini-off` assert that every scripted case completes in form mode, with the label and a template statement.
+- [X] T077 [P] [US6] Make `eval/complaints/score.py --gemini-off` assert that every scripted case completes in form mode, with the label and a template statement.
 
 ---
 

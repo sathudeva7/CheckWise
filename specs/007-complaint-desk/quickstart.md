@@ -57,6 +57,11 @@ Tanglish) against the real Gemini model. Expected:
 
 `--gemini-off` checks that every case completes in form mode with the label.
 
+On the free Gemini plan (15 requests per minute), the script waits `--gap 5` seconds between
+calls, so the run takes about 5 minutes. A call refused with 429 shows as "AI unavailable"
+for that case; rerun after a minute. Use `--timeout 20` when Gemini is slow, to measure
+understanding rather than speed (the app itself keeps the 8 s limit).
+
 ## 3. Authority Desk
 
 From `dashboard/`:
