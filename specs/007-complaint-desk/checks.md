@@ -25,6 +25,10 @@ this into the pull request.
   - the app's My reports then showed "Being looked at".
 - **Verdict screen:** the "what to do" and "Report to" cards on a fresh check.
 - **Authority Desk in the browser (dev sign-in):** inbox, ticket page, identity view, status change and overview. No console errors.
+- **Sinhala and Tamil (2026-12-02):** the reviewed text from the native speakers' review sheet is in
+  `si.json`, `ta.json` and the app's strings. Every reviewed line keeps the English placeholders and
+  numbers. On the emulator, Home and a High check showed in Sinhala and in Tamil (verdict, type,
+  what to do, Report to).
 
 ## Not yet checked
 

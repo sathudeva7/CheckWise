@@ -186,10 +186,9 @@ async def test_check_wording_follows_requested_language(env: Env) -> None:
     body = (await check(env, token, lang="si")).json()
     assert body["lang"] == "si"
     assert env.analyser.seen is not None and env.analyser.seen.flag_language == "si"
-    # si.json is still waiting for its native-speaker translation and falls back to English, so
-    # compare with the Sinhala template set rather than looking for Sinhala script.
     t = load_templates("si")
     w = body["wording"]
+    assert re.search(r"[඀-෿]", w["headline"]), "the headline is in Sinhala script"
     assert w["headline"] == t["verdict_high"]
     assert w["type_label"] == t["type.OTP"]
     assert w["universal_rule"] == t["universal_rule"]

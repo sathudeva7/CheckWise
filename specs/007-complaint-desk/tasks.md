@@ -96,8 +96,8 @@ schema. Every story needs these.
   - `complaint_limit`, `identity_consent`.
 
   No phone numbers or "safe".
-- [ ] T021 [P] Add the same keys in Sinhala in backend/app/data/templates/si.json. Each entry is marked `"_review": "native speaker"` until reviewed. **Deferred (2026-12-01):** backend si.json and ta.json are still empty (`needs_translation`) and fall back to English, so these keys wait for the native speaker with the rest (T082).
-- [ ] T022 [P] Add the same keys in Tamil in backend/app/data/templates/ta.json, with the same `_review` marker.
+- [X] T021 [P] Add the same keys in Sinhala in backend/app/data/templates/si.json. **Done (2026-12-02):** every key in en.json drafted, then reviewed by a native Sinhala speaker in the review sheet; `_status` is `reviewed`.
+- [X] T022 [P] Add the same keys in Tamil in backend/app/data/templates/ta.json. **Done (2026-12-02):** reviewed by a native Tamil speaker; `_status` is `reviewed`.
 - [X] T023 Add fake Gemini helpers for the complaint calls (extraction, draft, summary) in backend/tests/fakes_complaints.py. They record every request sent, following the `FakeAnalyser` pattern in backend/tests/test_check.py.
 
 **Checkpoint**: Data, routing, validation, schema and templates are ready. User stories can
@@ -385,7 +385,7 @@ indicators.
 
 ## Phase 10: Polish and cross-cutting concerns
 
-- [ ] T082 [P] Have a native speaker review every Sinhala and Tamil value added in backend/app/data/templates/si.json, backend/app/data/templates/ta.json and mobile/src/i18n/strings.json. Remove the `_review` markers.
+- [X] T082 [P] Have a native speaker review every Sinhala and Tamil value added in backend/app/data/templates/si.json, backend/app/data/templates/ta.json and mobile/src/i18n/strings.json. Remove the `_review` markers.
 - [X] T083 [P] Add backend/app/complaints/routing.py, intake.py, draft.py, identity.py and backend/app/api/desk_auth.py to .github/CODEOWNERS. This change itself needs the owner's review.
 - [X] T084 [P] Update AGENTS.md:
   - repo map: `backend/app/complaints/`;
