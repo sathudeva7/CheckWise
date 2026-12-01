@@ -57,8 +57,8 @@ class Fake {
   cancelled: string[] = [];
   checks: { text: string; origin: string; sender: string | null; hits: string[]; lang: string }[] = [];
   outcome: CheckOutcome = { kind: 'ok', response: response('High') };
-  /** Spec 006: what the phone's classifier says (false = no flag, or the model is missing). */
-  flagged = false;
+  /** Spec 006: what the phone's classifier says ('none' = no flag, or the model is missing). */
+  level: 'scam' | 'check' | 'none' = 'none';
   classified: string[] = [];
   /** How many alerts were already posted when each check was made. */
   postedBeforeCheck: number[] = [];
@@ -100,7 +100,7 @@ class Fake {
       }),
       classify: (text) => {
         this.classified.push(text);
-        return this.flagged;
+        return this.level;
       },
       appName: (pkg) => (pkg.includes('whatsapp') ? 'WhatsApp' : 'Messages'),
       contacts: {
@@ -382,7 +382,7 @@ describe('spec 005: saved contacts and the contact lookup', () => {
 
 describe('spec 006: the phone classifier in assist mode', () => {
   test('a classifier flag alerts at once, before the check, and tells the server', async () => {
-    f.flagged = true;
+    f.level = 'scam';
     const out = await handleIncoming(sms(SINGLISH), f.deps());
     assert.equal(out, 'high');
     assert.deepEqual(f.postedBeforeCheck, [1]);
@@ -395,6 +395,30 @@ describe('spec 006: the phone classifier in assist mode', () => {
     assert.equal(verdict.id, early.id);
     assert.equal(verdict.title, 'This is very likely a scam.');
     assert.equal(f.store.get().found.length, 1);
+  });
+
+  test('a weaker classifier flag is sent quietly: no early alert, and the server is not told "scam"', async () => {
+    f.level = 'check';
+    f.outcome = { kind: 'ok', response: response('Low') };
+    assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'low');
+    assert.deepEqual(f.postedBeforeCheck, [0]);
+    assert.equal(f.posted.length, 0);
+    assert.deepEqual(f.checks[0].hits, ['model.check']);
+  });
+
+  test('a weaker classifier flag still alerts when the verdict is a scam', async () => {
+    f.level = 'check';
+    assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'high');
+    assert.deepEqual(f.postedBeforeCheck, [0]);
+    assert.equal(f.posted.length, 1);
+    assert.equal(f.posted[0].title, 'This is very likely a scam.');
+  });
+
+  test('a weaker classifier flag offline: the usual "could not check" notice, not a scam alert', async () => {
+    f.level = 'check';
+    f.outcome = { kind: 'could_not_check' };
+    assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'could_not_check');
+    assert.equal(f.posted[0].title, 'Could not check a message');
   });
 
   test('a full scam rule alerts at once too, without the classifier', async () => {
@@ -421,13 +445,13 @@ describe('spec 006: the phone classifier in assist mode', () => {
   });
 
   test('the check gets masked text even when only the classifier flagged it', async () => {
-    f.flagged = true;
+    f.level = 'scam';
     await handleIncoming(sms('Mata oyage OTP eka 482913 ewanna'), f.deps());
     assert.ok(!f.checks[0].text.includes('482913'), f.checks[0].text);
   });
 
   test('offline: the early alert stays, no second notice, the masked message waits', async () => {
-    f.flagged = true;
+    f.level = 'scam';
     f.outcome = { kind: 'could_not_check' };
     assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'flagged_offline');
     assert.equal(f.posted.length, 1);
@@ -439,7 +463,7 @@ describe('spec 006: the phone classifier in assist mode', () => {
   });
 
   test('back online: the same alert is updated with the verdict, no second alert', async () => {
-    f.flagged = true;
+    f.level = 'scam';
     f.outcome = { kind: 'could_not_check' };
     await handleIncoming(sms(SINGLISH), f.deps());
     f.outcome = { kind: 'ok', response: response('High') };
@@ -451,7 +475,7 @@ describe('spec 006: the phone classifier in assist mode', () => {
   });
 
   test('a waiting flagged message from a sender now saved: its alert is removed too', async () => {
-    f.flagged = true;
+    f.level = 'scam';
     f.outcome = { kind: 'could_not_check' };
     await handleIncoming(sms(SINGLISH, 'k1', { sender: '0771234567' }), f.deps());
     f.savedSenders = ['0771234567'];
@@ -465,7 +489,7 @@ describe('spec 006: the phone classifier in assist mode', () => {
     for (const extra of [{}, { off_topic: true }]) {
       f = new Fake();
       await f.store.load();
-      f.flagged = true;
+      f.level = 'scam';
       f.outcome = { kind: 'ok', response: response('Low', extra) };
       await handleIncoming(sms(SINGLISH), f.deps());
       assert.equal(f.posted.length, 1);
@@ -476,7 +500,7 @@ describe('spec 006: the phone classifier in assist mode', () => {
   });
 
   test('the early alert never calls a message safe', async () => {
-    f.flagged = true;
+    f.level = 'scam';
     await handleIncoming(sms(SINGLISH), f.deps());
     assert.doesNotMatch(`${f.posted[0].title} ${f.posted[0].body}`, /\bsafe\b/i);
   });

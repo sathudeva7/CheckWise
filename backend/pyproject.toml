@@ -40,7 +40,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # Sinhala/Tamil text contains look-alike characters on purpose
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "tests"]
+known-first-party = ["app", "tests", "eval"]
 
 [tool.pyright]
 include = ["app", "tests"]

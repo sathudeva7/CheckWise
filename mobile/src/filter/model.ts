@@ -9,7 +9,10 @@ export type PhoneModel = {
   buckets: number;
   ngram: [number, number];
   bias: number;
+  /** At or above: worth checking, so the message is sent (false alarms at or under 10%). */
   threshold: number;
+  /** At or above: the phone says "looks like a scam" at once (false alarms at or under 1%). */
+  alert_threshold: number;
   mode: 'assist' | 'decide';
   weights: Record<string, number>;
 };
@@ -82,6 +85,8 @@ function isModel(m: unknown): m is PhoneModel {
     !!x &&
     typeof x.bias === 'number' &&
     typeof x.threshold === 'number' &&
+    typeof x.alert_threshold === 'number' &&
+    x.alert_threshold >= x.threshold &&
     typeof x.buckets === 'number' &&
     x.buckets > 0 &&
     Array.isArray(x.ngram) &&
@@ -104,10 +109,23 @@ export function scoreMessage(text: string): number | null {
   return scoreWith(exported, text);
 }
 
-/** True when the classifier flags the message as a scam; false when it does not or cannot. */
-export function classifierFlags(text: string): boolean {
-  const p = scoreMessage(text);
-  return p !== null && isModel(exported) && p >= exported.threshold;
+/**
+ * What the classifier makes of a message (spec 006 T038):
+ * 'scam'  = sure enough for the instant "looks like a scam" alert;
+ * 'check' = not sure enough to alarm anyone, but worth sending for a check;
+ * 'none'  = no flag, or the model is missing or broken.
+ */
+export type ModelLevel = 'scam' | 'check' | 'none';
+
+export function levelWith(m: unknown, text: string): ModelLevel {
+  const p = scoreWith(m, text);
+  if (p === null || !isModel(m)) return 'none';
+  if (p >= m.alert_threshold) return 'scam';
+  return p >= m.threshold ? 'check' : 'none';
+}
+
+export function classifierLevel(text: string): ModelLevel {
+  return levelWith(exported, text);
 }
 
 export const MODEL_MODE: 'assist' | 'decide' = isModel(exported) ? exported.mode : 'assist';
