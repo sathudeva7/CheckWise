@@ -11,12 +11,16 @@ export default {
   "ngram": [2, 5],
   "bias": -1.73,
   "threshold": 0.41,
+  "alert_threshold": 0.78,
   "mode": "assist",
   "weights": { "1043": 0.8121, "88231": -0.4402 },
   "scores": {
+    "practice": false,
     "real_test_messages": 312,
-    "overall": { "catch": 0.96, "false_alarm": 0.09 },
-    "si": { "catch": 0.93, "false_alarm": 0.10, "n": 61 }
+    "weights_scored": 60000,
+    "overall": { "catch": 0.96, "catch_range": [0.92, 0.98], "false_alarm": 0.09,
+                 "false_alarm_range": [0.05, 0.14], "n": 312, "scams": 160, "genuine": 152 },
+    "langs": { "si": { "catch": 0.93, "catch_range": [0.81, 0.98], "false_alarm": 0.10, "n": 61 } }
   },
   "samples": [ { "text": "…", "probability": 0.8731 } ]
 };
@@ -32,14 +36,20 @@ export default {
    `b = fnv1a32(utf16_code_units(g)) mod buckets`; count `b`.
 3. Divide every count by the L2 norm of all counts (as the trainer does), then
    `z = bias + Σ (count(b) / ‖counts‖₂) × weights[b]`; buckets missing from `weights` weigh 0.
-4. `p = 1 / (1 + e^(−z))`; flagged when `p ≥ threshold`.
+4. `p = 1 / (1 + e^(−z))`. `p ≥ alert_threshold`: the phone says "scam" (instant alert).
+   `threshold ≤ p < alert_threshold`: worth checking (sent quietly). Below: no flag.
+   A file without `alert_threshold`, or with one below `threshold`, counts as a broken model.
 
-## Device hit
+## Device hits
 
-A flagged message adds `model.scam` to `device_hits` (spec 002 contract: ≤ 20 ids, ≤ 64 chars).
+`model.scam` when the phone says "scam"; the server's guard raises a Low verdict to Medium on it.
+`model.check` for the weaker flag; the server does nothing with it. (Spec 002 contract: ≤ 20
+ids, ≤ 64 chars.)
 
 ## Guarantees
 
-- `mode: "decide"` is only written when `scores` meets SC-001 and SC-006; the exporter refuses
-  otherwise.
+- `mode: "decide"` is only written when `scores` meets SC-001 and SC-006, with the catch rates
+  at the low end of their 95% range; the exporter refuses otherwise.
+- `scores` describes this file's model: the scorer uses the exported weights and threshold, and
+  the exporter refuses a report whose `weights_scored` differs from the weights it keeps.
 - The app's test fails if any `samples[i].probability` differs from TypeScript's by more than 1e-6.

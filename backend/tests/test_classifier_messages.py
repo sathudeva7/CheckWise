@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+
 from eval.classifier.check_messages import check_files, check_record, unmasked_numbers
 
 

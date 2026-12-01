@@ -32,6 +32,17 @@ the app like `patterns.ts`) is the starting point.
 - Q: Which phones? → A: Android in this spec; the exported model is made so the iPhone app can
   adopt it later.
 
+### Session 2026-12-01
+
+- Q: On the emulator an ordinary chat message got the red "looks like a scam" alert because one
+  threshold both sent the message and raised the alert. When does the phone alert by itself? →
+  A: Only on a strong classifier score (a second, stricter threshold chosen for at most 1% false
+  alarms on genuine messages) or a full scam rule. A weaker classifier flag (the 10% threshold)
+  only sends the message quietly for checking, as `model.check`; the server does not treat that
+  as "the phone says scam", so Gemini's Low stays Low. The cost: a scam the classifier is less
+  sure of alerts when Gemini answers, not at once, and offline it gets the "could not check"
+  notice instead of a scam alert.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - The phone recognises a scam by itself (Priority: P1)
@@ -154,7 +165,9 @@ genuine messages flagged, per language.
   app loads, the same way the patterns are exported; never edited by hand. The export MUST be
   usable by the iPhone build too.
 - **FR-004**: A phone-detected scam MUST raise an alert at once (High: pop-up), worded as "looks
-  like a scam", before any server answer.
+  like a scam", before any server answer. "Phone-detected" means a classifier score at or above
+  the alert threshold, or a full scam rule; a weaker classifier flag only sends the message for
+  checking (clarification 2026-12-01).
 - **FR-005**: Until the classifier reaches SC-001 on real messages, the phone MUST keep sending
   what today's filter flags (link, number, amount, code words) as well as what the classifier
   flags. One setting in the exported model file switches the phone to sending only
@@ -205,7 +218,8 @@ genuine messages flagged, per language.
 
 - **SC-001**: On real messages kept out of training, the phone catches at least 95% of scams
   overall and at least 90% in each of Sinhala, Tamil and English (target 98% overall).
-- **SC-002**: On real genuine messages, the phone flags at most 10%.
+- **SC-002**: On real genuine messages, the phone flags at most 10% for checking and gives at
+  most 1% its own instant alert.
 - **SC-003**: The phone's alert appears within 2 seconds of the message, offline.
 - **SC-004**: Gemini's advice reaches the alert and verdict within 10 seconds when the server is
   reachable.

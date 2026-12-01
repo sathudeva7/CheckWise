@@ -5,10 +5,13 @@
 Reads eval/classifier/out/model.npz and report.json (from train.py and score.py) and writes
 mobile/src/filter/classifier.ts: plain data the phone (and later the iPhone app) loads. Keeps only
 the strongest weights so the file stays under 1.5 MB, and adds sample texts with Python's
-probability so the app's test proves TypeScript scores them the same.
+probability so the app's test proves TypeScript scores them the same. Two thresholds go out:
+`threshold` (send for checking) and the stricter `alert_threshold` (instant alert on the phone).
 
 `--mode decide` (only phone-detected scams leave the phone) is refused unless the score report
-is from real messages and meets the spec's targets (SC-001, SC-006).
+is from real messages and meets the spec's targets (SC-001, SC-006). The catch rates must meet
+them at the low end of their 95% range, so a lucky score on few messages does not unlock it.
+Any export is refused when the report scored a different number of weights than the file keeps.
 """
 
 from __future__ import annotations
@@ -52,6 +55,11 @@ def decide_blockers(report: dict[str, Any]) -> list[str]:
     overall = report.get("overall", {})
     if overall.get("catch", 0) < MIN_CATCH:
         out.append(f"catches {overall.get('catch', 0):.0%} of real scams (< {MIN_CATCH:.0%})")
+    elif _low(overall) < MIN_CATCH:
+        out.append(
+            f"with this few real scams the catch rate could be as low as {_low(overall):.0%} "
+            f"(< {MIN_CATCH:.0%})"
+        )
     if overall.get("false_alarm", 1) > MAX_FALSE_ALARM:
         out.append(f"false alarms {overall.get('false_alarm', 1):.0%} (> {MAX_FALSE_ALARM:.0%})")
     langs = report.get("langs", {})
@@ -59,9 +67,24 @@ def decide_blockers(report: dict[str, Any]) -> list[str]:
         if langs.get(lang, {}).get("n", 0) < n:
             out.append(f"fewer than {n} real {lang} scoring messages")
     for lang, r in langs.items():
-        if r.get("n", 0) and r.get("catch", 0) < MIN_LANG_CATCH:
+        if not r.get("n", 0):
+            continue
+        if r.get("catch", 0) < MIN_LANG_CATCH:
             out.append(f"{lang}: catches {r.get('catch', 0):.0%} (< {MIN_LANG_CATCH:.0%})")
+        elif _low(r) < MIN_LANG_CATCH:
+            out.append(
+                f"{lang}: with this few scams the catch rate could be as low as {_low(r):.0%} "
+                f"(< {MIN_LANG_CATCH:.0%})"
+            )
+    if not isinstance(report.get("weights_scored"), int):
+        out.append("the report does not say how many weights it scored; run score.py again")
     return out
+
+
+def _low(r: dict[str, Any]) -> float:
+    """The low end of a catch rate's 95% range; 0 when the report has no range."""
+    rng = r.get("catch_range")
+    return float(rng[0]) if isinstance(rng, list) and len(rng) == 2 else 0.0
 
 
 def prune(kernel: np.ndarray, limit: int = MAX_BUCKETS) -> dict[int, float]:
@@ -92,6 +115,12 @@ def build_export(
     if mode == "decide" and (blockers := decide_blockers(report)):
         raise ValueError("decide mode refused: " + "; ".join(blockers))
     bias = round(float(bias), 6)
+    threshold = round(float(report.get("threshold", 0.5)), 6)
+    alert = report.get("alert_threshold")
+    if not isinstance(alert, int | float) or alert < threshold:
+        raise ValueError(
+            "the report has no alert threshold at or above the send threshold; run score.py again"
+        )
     limit = MAX_BUCKETS
     while True:
         weights = prune(kernel, limit)
@@ -100,7 +129,8 @@ def build_export(
             "buckets": BUCKETS,
             "ngram": list(NGRAMS),
             "bias": bias,
-            "threshold": round(float(report.get("threshold", 0.5)), 6),
+            "threshold": threshold,
+            "alert_threshold": round(float(alert), 6),
             "mode": mode,
             "weights": {str(b): w for b, w in weights.items()},
             "scores": {k: v for k, v in report.items() if k != "top_ngrams"},
@@ -110,8 +140,16 @@ def build_export(
             ],
         }
         if len(render(export).encode("utf-8")) <= MAX_BYTES:
-            return export
+            break
         limit = int(limit * 0.8)
+    scored = report.get("weights_scored")
+    if scored is not None and scored != len(weights):
+        raise ValueError(
+            f"the report scored {scored} weights but this file keeps {len(weights)}: "
+            "the scores would describe a different model. Run score.py again "
+            "(lower MAX_BUCKETS first if the file had to shrink)."
+        )
+    return export
 
 
 def main() -> int:
