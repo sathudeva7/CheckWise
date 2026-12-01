@@ -239,35 +239,23 @@ export function HomeScreen() {
   );
 }
 
-/** Screen 20: complaints with reference numbers and status. */
+/** Screen 20: complaints filed from this install, with their reference numbers (spec 007). */
 export function ReportsScreen() {
   const { t, state } = useApp();
-  // SAMPLE until the filing agent is built (Dec 7): nothing has been sent, and the screen says so
-  // (spec 002 FR-021).
-  const reports = [
-    ...(state.filed ? [{ ref: 'SP-2026-000123', date: t.r_today }] : []),
-    { ref: 'SP-2026-000098', date: '12 Nov' },
-  ];
+  // Complaints filed since the app opened. Statuses from the server come with "My reports"
+  // (spec 007 US4); until then each shows the status the server gave when it was filed.
   return (
     <Screen>
       <H1>{t.rep_title}</H1>
-      <Note
-        icon="info"
-        text={t.demo_not_sent}
-        bg={colors.quoteBg}
-        border={colors.border}
-        iconColor={colors.textBody}
-        textColor={colors.text}
-      />
-      {reports.map((r) => (
+      {state.filedReports.map((r) => (
         <Card key={r.ref} style={{ gap: 8 }}>
           <View style={styles.spaceBetween}>
             <Label>{t.rep_ref}</Label>
-            <Small>{r.date}</Small>
+            <Small>{new Date(r.at).toLocaleDateString()}</Small>
           </View>
           <Text style={styles.ref}>{r.ref}</Text>
-          <Small style={{ fontSize: 16, color: colors.text }}>Sri Lanka CERT</Small>
-          <Pill text={t.rep_demo} bg={colors.quoteBg} fg={colors.textBody} />
+          <Small style={{ fontSize: 16, color: colors.text }}>{r.departments.join(' · ')}</Small>
+          <Pill text={r.statusText} bg={colors.primaryTint} fg={colors.primary} />
         </Card>
       ))}
       <Note

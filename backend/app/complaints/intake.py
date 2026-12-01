@@ -25,7 +25,7 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any, Literal
 
-from app.complaints.data import load_complaint_fields
+from app.complaints.data import load_complaint_fields, load_institutions
 from app.complaints.fields import FieldError, FieldValue, required_fields, validate
 from app.complaints.gemini import ExtractedValue, ExtractInput, Extractor, OpenField
 from app.pipeline.redact import redact
@@ -170,6 +170,28 @@ def _accept(
     return value
 
 
+def _institutions(kind: str) -> dict[str, str]:
+    inst = load_institutions()
+    rows = inst.banks if kind == "bank" else inst.insurers if kind == "insurer" else ()
+    return {i.code: i.name for i in rows}
+
+
+def _codes(key: str, spec: Mapping[str, Any]) -> tuple[str, ...]:
+    """Option codes Gemini must answer with: choices, or the bank and insurer codes."""
+    kind = spec[key].kind
+    if kind in ("bank", "insurer"):
+        return tuple(_institutions(kind))
+    return tuple(spec[key].options)
+
+
+def _hint(key: str, kind: str) -> str:
+    hint = _HINTS.get(key, key)
+    if kind in ("bank", "insurer"):
+        names = "; ".join(f"{code} = {name}" for code, name in _institutions(kind).items())
+        hint = f"{hint}. Codes: {names}"
+    return hint
+
+
 def _open_fields(form: Form, exclude: str | None) -> list[str]:
     spec = load_complaint_fields().fields
     return [
@@ -222,7 +244,9 @@ async def answer(
         scam_type=form.scam_type.value if form.scam_type else "unknown",
         lang=form.lang,
         open_fields=tuple(
-            OpenField(key=k, kind=spec[k].kind, hint=_HINTS.get(k, k), options=spec[k].options)
+            OpenField(
+                key=k, kind=spec[k].kind, hint=_hint(k, spec[k].kind), options=_codes(k, spec)
+            )
             for k in open_keys
         ),
         today=today.isoformat(),

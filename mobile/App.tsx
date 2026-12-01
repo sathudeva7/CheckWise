@@ -39,7 +39,8 @@ import {
   LanguageScreen,
   PrivacyScreen,
 } from './src/screens/Onboarding';
-import { DetailsScreen, DraftScreen, EmergencyScreen } from './src/screens/Report';
+import { ComplaintScreen, PickScreen } from './src/screens/Complaint';
+import { DetailsScreen, DraftScreen, EmergencyScreen, SentScreen } from './src/screens/Report';
 import { CheckingScreen, PasteScreen, VerdictScreen } from './src/screens/Verdict';
 import {
   APP_PACKAGES,
@@ -78,8 +79,11 @@ const SCREENS: Record<ScreenName, () => JSX.Element> = {
   checking: CheckingScreen,
   verdict: VerdictScreen,
   emergency: EmergencyScreen,
+  complaint: ComplaintScreen,
+  pick: PickScreen,
   details: DetailsScreen,
   draft: DraftScreen,
+  sent: SentScreen,
   reports: ReportsScreen,
   settings: SettingsScreen,
   delete: DeleteScreen,
@@ -106,8 +110,11 @@ function backTarget(state: State): ScreenName | null {
     paste: 'home',
     verdict: 'home',
     emergency: 'verdict',
-    details: state.reportFrom,
+    complaint: 'verdict',
+    pick: 'verdict',
+    details: state.complaint ? 'complaint' : state.reportFrom,
     draft: 'details',
+    sent: 'home',
     reports: 'home',
     settings: 'home',
     delete: 'settings',

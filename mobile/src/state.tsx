@@ -8,7 +8,11 @@ import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
 import { IOS_MESSAGES_SOURCE } from './inbox';
 import { readInbox } from './inboxStore';
+import type { ComplaintView, ReviewView } from './complaint';
 import type { CheckResponse } from './verdictView';
+
+/** A complaint this install filed (spec 007); kept in memory until "My reports" reads the server. */
+export type FiledReport = { ref: string; at: number; departments: string[]; statusText: string };
 
 // App state. Settings, found scams and the counter live in the phone's storage (spec 003,
 // src/alerts/store.ts) and are mirrored here; the rest is kept in memory.
@@ -25,8 +29,11 @@ export type ScreenName =
   | 'checking'
   | 'verdict'
   | 'emergency'
+  | 'complaint'
+  | 'pick'
   | 'details'
   | 'draft'
+  | 'sent'
   | 'reports'
   | 'settings'
   | 'delete'
@@ -84,6 +91,18 @@ export type State = {
   checkError: { kind: 'could_not_check' } | { kind: 'wait'; notice: string } | null;
   /** Real checks made since the app opened (not saved anywhere in spec 002). Newest first. */
   recentChecks: CheckResponse[];
+  /** Spec 007: answers to the verdict's follow-up questions (key -> yes/no). */
+  followups: Record<string, boolean>;
+  /** Spec 007: the complaint being filled, as the server returned it. */
+  complaint: ComplaintView | null;
+  /** Spec 007: the statement the user reads and approves. */
+  review: ReviewView | null;
+  /** True when the server answered 409: the statement changed, read it again. */
+  reviewChanged: boolean;
+  district: string;
+  consent: boolean;
+  /** Complaints filed from this install since the app opened, newest first. */
+  filedReports: FiledReport[];
 };
 
 /** How often Home re-reads the iPhone inbox while the app is open (spec 003 iPhone FR-027). */
@@ -120,6 +139,13 @@ export const initialState: State = {
   verdictFrom: null,
   checkError: null,
   recentChecks: [],
+  followups: {},
+  complaint: null,
+  review: null,
+  reviewChanged: false,
+  district: '',
+  consent: false,
+  filedReports: [],
 };
 
 type Action =

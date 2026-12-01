@@ -206,25 +206,25 @@ start.
 
   Shapes follow contracts/app-complaints.md. Run the 7-day cleanup at startup.
 - [X] T036 [US1] Add `wording.followups` (High only, text from `followup.<key>` templates) in backend/app/pipeline/respond.py and backend/app/api/mobile.py until T028 passes.
-- [ ] T037 [P] [US1] Add the complaint client and types (Complaint view, answer shapes, review, identity, submit) in mobile/src/api.ts, matching contracts/app-complaints.md.
-- [ ] T038 [US1] In mobile/src/api.ts, run `mask()` from mobile/src/filter/redact.ts on every `text` answer and every `text` field value before sending, and never on identity values (research R4b, constitution V). Test it in mobile/src/complaint.test.ts.
-- [ ] T039 [P] [US1] Add pure complaint-screen logic in mobile/src/complaint.ts: the next action from the Complaint view, field state badges, and whether "Continue to review" is enabled. Add tests in mobile/src/complaint.test.ts.
-- [ ] T040 [US1] Replace the three "I clicked / I shared / I paid" buttons in mobile/src/screens/Verdict.tsx with the one-tap follow-up questions from `wording.followups`. Any "yes" shows Critical and "Call your bank first" on the phone; the server confirms it at complaint start. "Report this" opens the complaint screen.
-- [ ] T041 [US1] Create mobile/src/screens/Complaint.tsx:
+- [X] T037 [P] [US1] Add the complaint client and types (Complaint view, answer shapes, review, identity, submit) in mobile/src/api.ts, matching contracts/app-complaints.md.
+- [X] T038 [US1] In mobile/src/api.ts, run `mask()` from mobile/src/filter/redact.ts on every `text` answer and every `text` field value before sending, and never on identity values (research R4b, constitution V). Test it in mobile/src/complaint.test.ts.
+- [X] T039 [P] [US1] Add pure complaint-screen logic in mobile/src/complaint.ts: the next action from the Complaint view, field state badges, and whether "Continue to review" is enabled. Add tests in mobile/src/complaint.test.ts.
+- [X] T040 [US1] Replace the three "I clicked / I shared / I paid" buttons in mobile/src/screens/Verdict.tsx with the one-tap follow-up questions from `wording.followups`. Any "yes" shows Critical and "Call your bank first" on the phone; the server confirms it at complaint start. "Report this" opens the complaint screen.
+- [X] T041 [US1] Create mobile/src/screens/Complaint.tsx:
   - prefilled fields;
   - one question at a time;
   - a text box with the hint to use the keyboard microphone (research R5);
   - pending values with Yes / Change / Skip;
   - "Show all fields" (whole-form view using `PUT fields`);
   - a Continue button.
-- [ ] T042 [US1] Wire mobile/src/screens/Report.tsx to the real API, removing the sample data:
+- [X] T042 [US1] Wire mobile/src/screens/Report.tsx to the real API, removing the sample data:
   - **identity screen:** name, NIC, phone, district picker and the consent switch, then `PUT identity`;
   - **review screen:** both statements and the departments, then "Approve and send", which submits with `draft_hash`. On 409, show the new text.
   - **success:** show the reference.
-- [ ] T043 [US1] Report a Low or "not a scam" check (FR-022):
+- [X] T043 [US1] Report a Low or "not a scam" check (FR-022):
   - add `GET /app/departments` in backend/app/api/complaints.py, with a test in backend/tests/test_complaints_api.py;
   - add a "Report this message anyway" menu item and a department picker in mobile/src/screens/Verdict.tsx, which starts the complaint with the chosen `departments`.
-- [ ] T044 [P] [US1] Add the screen labels for the complaint, identity and review screens in en, si and ta in mobile/src/i18n/strings.json. Extend mobile/src/i18n/strings.test.ts: every key exists in all three languages, and none contains "safe".
+- [X] T044 [P] [US1] Add the screen labels for the complaint, identity and review screens in en, si and ta in mobile/src/i18n/strings.json. Extend mobile/src/i18n/strings.test.ts: every key exists in all three languages, and none contains "safe".
 - [ ] T045 [P] [US1] Write 20 scripted helper conversations (en, si, ta, Singlish, Tanglish; each with the facts said and the expected fields) in eval/complaints/cases.jsonl. Write eval/complaints/score.py: it reports facts captured, invented facts in statements and median questions, with `--gemini-off` (SC-002, SC-003).
 
 **Checkpoint**: A citizen can file a complaint end to end and gets an SP reference. MVP backend +

@@ -28,13 +28,20 @@ test('the spec 002 strings exist in all three languages', () => {
   }
 });
 
-test('no report status says a complaint was sent or received while filing is not built', () => {
+// Spec 007: filing is built (complaints go to the team-hosted Authority Desk), so "sent" may be
+// said, but only on the screen shown after the server returned a reference (Report.tsx).
+const COMPLAINT_KEYS = [
+  'fu_title', 'fu_yes', 'fu_no', 'fu_bank', 'rt_title', 'report_anyway', 'pick_title',
+  'c_title', 'c_sub', 'c_mic', 'c_check', 'c_yes', 'c_change', 'c_skip', 'c_all', 'c_continue',
+  'c_fail', 'det_district', 'det_consent', 'rv_en', 'rv_changed', 'rv_to', 'sent_title', 'sent_sub',
+];
+
+test('the spec 007 complaint strings exist in all three languages and never say safe', () => {
   for (const lang of ['en', 'si', 'ta'] as const) {
-    assert.equal(strings[lang].rep_sent, undefined, `${lang}.rep_sent must not exist yet`);
-    assert.equal(strings[lang].rep_recv, undefined, `${lang}.rep_recv must not exist yet`);
+    for (const key of COMPLAINT_KEYS) assert.ok(strings[lang][key]?.trim(), `${lang}.${key}`);
   }
-  assert.match(strings.en.rep_demo, /not sent/i);
-  assert.match(strings.en.demo_not_sent, /nothing is sent/i);
+  for (const key of COMPLAINT_KEYS) assert.doesNotMatch(strings.en[key] ?? '', /safe/i, `en.${key}`);
+  assert.match(strings.en.det_consent, /NIC/);
 });
 
 test('the app never calls a message safe', () => {

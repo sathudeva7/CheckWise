@@ -7,6 +7,20 @@ import { Platform } from 'react-native';
 
 import { API_URL, CHECK_TIMEOUT_MS } from './config';
 import type { Lang } from './i18n';
+import {
+  type AnswerBody,
+  type ComplaintField,
+  type ComplaintView,
+  type Department,
+  type Identity,
+  isComplaintView,
+  isReviewView,
+  isSubmitted,
+  maskAnswer,
+  maskValues,
+  type ReviewView,
+  type Submitted,
+} from './complaint';
 import { type CheckOutcome, checkOutcome } from './verdictView';
 
 const TOKEN_KEY = 'suraksha_device_token';
@@ -31,17 +45,22 @@ const STORE_OPTIONS: SecureStore.SecureStoreOptions | undefined =
 
 type HttpResult = { status: number; body: unknown };
 
-async function post(path: string, body: unknown, token?: string): Promise<HttpResult> {
+async function request(
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body: unknown,
+  token?: string
+): Promise<HttpResult> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS);
   try {
     const res = await fetch(`${API_URL}${path}`, {
-      method: 'POST',
+      method,
       headers: {
         'content-type': 'application/json',
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(body),
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
       signal: controller.signal,
     });
     const json: unknown = await res.json().catch(() => null);
@@ -50,6 +69,8 @@ async function post(path: string, body: unknown, token?: string): Promise<HttpRe
     clearTimeout(timer);
   }
 }
+
+const post = (path: string, body: unknown, token?: string) => request('POST', path, body, token);
 
 async function register(lang: Lang): Promise<string> {
   const res = await post('/app/devices', { platform: Platform.OS === 'ios' ? 'ios' : 'android', lang });
@@ -100,4 +121,106 @@ export async function checkText(text: string, lang: Lang, opts: CheckOptions = {
   } catch (error) {
     return checkOutcome({ error });
   }
+}
+
+// --- Spec 007: complaints (contracts/app-complaints.md) ---------------------------------------
+
+/** A complaint call's result. `notice` is the server's own text in the user's language. */
+export type ComplaintResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; notice: string | null; body: unknown };
+
+async function complaintCall<T>(
+  lang: Lang,
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  path: string,
+  body: unknown,
+  accept: (v: unknown) => v is T,
+  okStatus: number[] = [200, 201]
+): Promise<ComplaintResult<T>> {
+  try {
+    const token = await ensureDevice(lang);
+    const res = await request(method, path, body, token);
+    if (okStatus.includes(res.status) && accept(res.body)) return { ok: true, data: res.body };
+    const notice =
+      typeof res.body === 'object' && res.body !== null && typeof (res.body as { notice?: unknown }).notice === 'string'
+        ? (res.body as { notice: string }).notice
+        : null;
+    return { ok: false, status: res.status, notice, body: res.body };
+  } catch {
+    return { ok: false, status: 0, notice: null, body: null };
+  }
+}
+
+const anything = (_v: unknown): _v is null => true;
+
+export function startComplaint(
+  lang: Lang,
+  checkId: number,
+  followups: Record<string, boolean>,
+  departments: string[] | null = null
+): Promise<ComplaintResult<ComplaintView>> {
+  return complaintCall(lang, 'POST', '/app/complaints', { check_id: checkId, followups, departments }, isComplaintView);
+}
+
+/** One helper turn. Free text is masked on the phone first (constitution V). */
+export function answerComplaint(
+  lang: Lang,
+  view: ComplaintView,
+  body: AnswerBody
+): Promise<ComplaintResult<ComplaintView>> {
+  return complaintCall(
+    lang,
+    'POST',
+    `/app/complaints/${view.complaint_id}/answer`,
+    maskAnswer(body, view.fields),
+    isComplaintView
+  );
+}
+
+export function putComplaintFields(
+  lang: Lang,
+  view: ComplaintView,
+  values: Record<string, string | number | boolean>
+): Promise<ComplaintResult<ComplaintView>> {
+  const fields: ComplaintField[] = view.fields;
+  return complaintCall(
+    lang,
+    'PUT',
+    `/app/complaints/${view.complaint_id}/fields`,
+    { values: maskValues(values, fields) },
+    isComplaintView
+  );
+}
+
+export function reviewComplaint(lang: Lang, complaintId: number): Promise<ComplaintResult<ReviewView>> {
+  return complaintCall(lang, 'POST', `/app/complaints/${complaintId}/review`, undefined, isReviewView);
+}
+
+/** Identity is never masked and never sent to the AI; the server stores it encrypted. */
+export function putIdentity(lang: Lang, complaintId: number, identity: Identity): Promise<ComplaintResult<null>> {
+  return complaintCall(lang, 'PUT', `/app/complaints/${complaintId}/identity`, identity, anything, [204]);
+}
+
+export function submitComplaint(
+  lang: Lang,
+  complaintId: number,
+  draftHash: string
+): Promise<ComplaintResult<Submitted>> {
+  return complaintCall(
+    lang,
+    'POST',
+    `/app/complaints/${complaintId}/submit`,
+    { draft_hash: draftHash, approve: true },
+    isSubmitted
+  );
+}
+
+export function discardComplaint(lang: Lang, complaintId: number): Promise<ComplaintResult<null>> {
+  return complaintCall(lang, 'DELETE', `/app/complaints/${complaintId}`, undefined, anything, [204]);
+}
+
+export function listDepartments(lang: Lang): Promise<ComplaintResult<Department[]>> {
+  const isList = (v: unknown): v is Department[] => Array.isArray(v);
+  return complaintCall(lang, 'GET', `/app/departments?lang=${lang}`, undefined, isList);
 }

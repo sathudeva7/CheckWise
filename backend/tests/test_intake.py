@@ -214,3 +214,18 @@ async def test_gemini_failure_or_timeout_switches_to_the_basic_form(failure: str
 async def test_no_ai_configured_means_the_basic_form() -> None:
     form = await say(bank_form(), "they took 25000 from me", None)
     assert form.mode == "form"
+
+
+async def test_bank_fields_offer_the_bank_codes_to_gemini() -> None:
+    seen: list[object] = []
+
+    def capture(inp: object) -> list[object]:
+        seen.append(inp)
+        return []
+
+    ai = FakeComplaints(extract=capture)  # type: ignore[arg-type]
+    await say(bank_form(), "they took money from my BOC account", ai)
+    inp = seen[0]
+    bank = next(f for f in inp.open_fields if f.key == "bank")  # type: ignore[attr-defined]
+    assert "BOC" in bank.options
+    assert "Bank of Ceylon" in bank.hint

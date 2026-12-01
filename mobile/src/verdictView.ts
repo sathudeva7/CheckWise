@@ -29,6 +29,8 @@ export type Wording = {
   offer_report: boolean;
   universal_rule: string;
   notice: string | null;
+  /** Spec 007 FR-003: one-tap questions on a High verdict (missing from older servers). */
+  followups?: { key: string; text: string }[];
 };
 
 export type CheckResponse = {
