@@ -50,6 +50,7 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`, app 
 | Dashboard checks | `pnpm lint && pnpm format:check && pnpm test && pnpm build` |
 | Dashboard dev server | `pnpm dev` (from `dashboard/`; `VITE_DESK_AUTH=dev` in `dashboard/.env.local` for local sign-in) |
 | Seed the Authority Desk demo (admins + fake tickets) | `uv run python scripts/seed_desk.py` (from `backend/`; sign in as `dev-admin-1` when `DESK_AUTH=dev`) |
+| Let a Firebase user into the Authority Desk | `uv run python scripts/add_officer.py --uid <Firebase User UID> --email <email>` (from `backend/`; the UID is in Firebase console > Authentication > Users; set `DESK_AUTH=firebase` and `FIREBASE_PROJECT_ID`) |
 | Score the complaint helper | `uv run --project backend python eval/complaints/score.py [--gemini-off] [--timeout 20]` (repo root; about 5 min on the free Gemini tier) |
 | New migration | `uv run alembic revision --autogenerate -m "..."`, then read it; `uv run alembic upgrade head` |
 | Eval | `uv run --project backend python eval/score.py [--gemini-off]` (repo root) |
