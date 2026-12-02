@@ -1,9 +1,9 @@
 """Step 1: receive and redact.
 
-Mask secrets the user sent (OTP, PIN, CVV, password, full card number) BEFORE the
-text is stored or sent to Gemini. Card numbers keep their last 4 digits so a user
-or officer can still tell which card it was. OTPs, PINs, CVVs and passwords are
-masked completely: keeping 4 digits of a 6-digit OTP would leak most of it.
+Mask secrets the user sent (OTP, PIN, CVV, password, full card number, NIC number) BEFORE
+the text is stored or sent to Gemini. Card and NIC numbers keep their last 4 digits so a user
+or officer can still tell which one it was (NIC: spec 007 research R4b). OTPs, PINs, CVVs and
+passwords are masked completely: keeping 4 digits of a 6-digit OTP would leak most of it.
 
 Phone numbers, account numbers, amounts and URLs are NOT secrets here: they are the
 scam indicators the rest of the pipeline needs, so they are left alone.
@@ -16,6 +16,11 @@ from dataclasses import dataclass, field
 
 # 13-19 digits, optionally grouped with spaces or dashes (card-number shaped).
 _CARD_RE = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+
+# Sri Lankan NIC: old (9 digits + V/X) or new (12 digits, starting with the birth year 19xx or
+# 20xx). The day-of-year part is checked in code (001-366, or 501-866 for women), so most
+# other 12-digit numbers, such as account numbers, are left alone.
+_NIC_RE = re.compile(r"(?<![0-9A-Za-z])(?:\d{9}[VvXx]|(?:19|20)\d{10})(?![0-9A-Za-z])")
 
 # Keywords that introduce a one-time code or PIN. Sinhala/Tamil words are listed
 # without \b because word boundaries are unreliable around combining marks.
@@ -54,6 +59,12 @@ def _luhn_ok(digits: str) -> bool:
     return total % 10 == 0
 
 
+def _nic_day_ok(nic: str) -> bool:
+    digits = re.sub(r"\D", "", nic)
+    day = int(digits[2:5]) if len(digits) == 9 else int(digits[4:7])
+    return 1 <= day <= 366 or 501 <= day <= 866
+
+
 def _secret_label(word: str) -> str:
     w = word.lower()
     if "pin" in w or "රහස්" in w:
@@ -73,6 +84,13 @@ def redact(text: str) -> RedactionResult:
         kinds.append("card")
         return f"[CARD ••••{digits[-4:]}]"
 
+    def mask_nic(m: re.Match[str]) -> str:
+        if not _nic_day_ok(m.group(0)):
+            return m.group(0)
+        kinds.append("nic")
+        digits = re.sub(r"\D", "", m.group(0))
+        return f"[NIC ••••{digits[-4:]}]"
+
     def mask_before(m: re.Match[str]) -> str:
         kinds.append("otp_pin")
         return f"{m.group('word')}{m.group('gap')}{_secret_label(m.group('word'))}"
@@ -86,6 +104,7 @@ def redact(text: str) -> RedactionResult:
         return f"{m.group('word')}: [PASSWORD REDACTED]"
 
     out = _CARD_RE.sub(mask_card, text)
+    out = _NIC_RE.sub(mask_nic, out)
     out = _SECRET_BEFORE_RE.sub(mask_before, out)
     out = _SECRET_AFTER_RE.sub(mask_after, out)
     out = _PASSWORD_RE.sub(mask_password, out)

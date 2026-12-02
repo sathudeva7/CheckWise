@@ -9,6 +9,12 @@
 /backend/app/prompts/               @sathudeva7
 /backend/app/data/                  @sathudeva7
 /backend/app/workers/filing_worker.py @sathudeva7
+# Spec 007: complaint routing, the AI helper's checks, the draft guard and identity handling.
+/backend/app/complaints/routing.py  @sathudeva7
+/backend/app/complaints/intake.py   @sathudeva7
+/backend/app/complaints/draft.py    @sathudeva7
+/backend/app/complaints/identity.py @sathudeva7
+/backend/app/api/desk_auth.py       @sathudeva7
 /backend/migrations/                @sathudeva7
 /.specify/memory/constitution.md    @sathudeva7
 /.github/                           @sathudeva7

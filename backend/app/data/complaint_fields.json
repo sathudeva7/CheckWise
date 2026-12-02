@@ -1,0 +1,104 @@
+{
+  "_readme": "Complaint form fields (spec 007). The helper asks only for required fields that are still empty, in 'order'. Questions and labels are templates question.<key> and label.<key>.",
+  "fields": {
+    "what_happened": {
+      "kind": "text",
+      "order": 5
+    },
+    "amount_lost": {
+      "kind": "amount",
+      "order": 10
+    },
+    "date_lost": {
+      "kind": "date",
+      "order": 20
+    },
+    "payment_method": {
+      "kind": "choice",
+      "order": 30,
+      "options": [
+        "bank_transfer",
+        "card",
+        "ez_cash",
+        "cash_deposit",
+        "other"
+      ]
+    },
+    "bank": {
+      "kind": "bank",
+      "order": 40
+    },
+    "card_last4": {
+      "kind": "last4",
+      "order": 50
+    },
+    "transaction_ref": {
+      "kind": "text",
+      "order": 60
+    },
+    "insurer": {
+      "kind": "insurer",
+      "order": 70
+    },
+    "policy_number": {
+      "kind": "text",
+      "order": 80
+    },
+    "agent_contact": {
+      "kind": "text",
+      "order": 90
+    },
+    "account_hijacked": {
+      "kind": "choice",
+      "order": 100,
+      "options": [
+        "whatsapp",
+        "facebook",
+        "telegram",
+        "email",
+        "other"
+      ]
+    }
+  },
+  "required_by": {
+    "BANK": [
+      "what_happened",
+      "bank",
+      "card_last4",
+      "amount_lost",
+      "date_lost",
+      "transaction_ref"
+    ],
+    "INS": [
+      "what_happened",
+      "insurer",
+      "policy_number",
+      "agent_contact",
+      "amount_lost",
+      "date_lost"
+    ],
+    "POLICE": [
+      "what_happened",
+      "amount_lost",
+      "payment_method",
+      "date_lost"
+    ],
+    "CYBER": [
+      "what_happened",
+      "account_hijacked"
+    ],
+    "TELCO": [
+      "what_happened"
+    ]
+  },
+  "only_if_money_lost": [
+    "amount_lost",
+    "payment_method",
+    "date_lost",
+    "transaction_ref"
+  ],
+  "only_if_bank_involved": [
+    "bank",
+    "card_last4"
+  ]
+}

@@ -15,6 +15,7 @@ export const colors = {
   danger: '#B42318',
   dangerDark: '#912018',
   dangerBorder: '#D92D20',
+  dangerTint: '#FEF3F2',
   emergency: '#7A271A',
   okBg: '#ECFDF3',
   okBorder: '#ABEFC6',

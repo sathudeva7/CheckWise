@@ -168,6 +168,10 @@ export default {
       "source": "(?<!\\d)(?:\\d[ -]?){12,18}\\d(?!\\d)",
       "flags": ""
     },
+    "nic": {
+      "source": "(?<![0-9A-Za-z])(?:\\d{9}[VvXx]|(?:19|20)\\d{10})(?![0-9A-Za-z])",
+      "flags": ""
+    },
     "secret_before": {
       "source": "(?<word>\\b(?:one[- ]time (?:password|code)|verification code|security code|otp|pin|cvv|cvc|passcode|code)\\b|කේතය|රහස් අංකය|குறியீடு|ஓடிபி)(?<gap>[^0-9\\n]{0,25}?)(?<secret>(?<![\\d•])(?<!\\d[ -])\\d{3,8}(?![ -]?\\d))",
       "flags": "i"
@@ -255,6 +259,55 @@ export default {
         "word.code"
       ],
       "masked": "Mama dan code eka ewwa. Message eke thibbe: Zoom meeting ekata join wenna oyata awa 6-digit code eka mata ewanna kiyala."
+    },
+    {
+      "text": "Dear customer, your life insurance policy has matured. To release your payout of Rs 450,000, pay a processing fee of Rs 7,500 to agent account 8001234567 today.",
+      "needs_check": true,
+      "hits": [
+        "extract.account",
+        "extract.amount"
+      ],
+      "masked": "Dear customer, your life insurance policy has matured. To release your payout of Rs 450,000, pay a processing fee of Rs 7,500 to agent account 8001234567 today."
+    },
+    {
+      "text": "Special vehicle insurance offer, 70% off! Pay Rs 12,000 to our agent on eZ Cash 0761234567 and get your policy within 1 hour. Offer ends tonight.",
+      "needs_check": true,
+      "hits": [
+        "extract.phone",
+        "extract.amount"
+      ],
+      "masked": "Special vehicle insurance offer, 70% off! Pay Rs 12,000 to our agent on eZ Cash 0761234567 and get your policy within 1 hour. Offer ends tonight."
+    },
+    {
+      "text": "Your insurance claim of Rs 85,000 is approved. Enter your card details to receive it: http://claim-release-lk.top/pay",
+      "needs_check": true,
+      "hits": [
+        "extract.url",
+        "extract.domain",
+        "extract.amount"
+      ],
+      "masked": "Your insurance claim of Rs 85,000 is approved. Enter your card details to receive it: http://claim-release-lk.top/pay"
+    },
+    {
+      "text": "Oyage insurance policy eka mature wela. Salli release karanna Rs 5,000 processing fee eka 0771239876 ta eZ Cash karanna ada.",
+      "needs_check": true,
+      "hits": [
+        "extract.phone",
+        "extract.amount"
+      ],
+      "masked": "Oyage insurance policy eka mature wela. Salli release karanna Rs 5,000 processing fee eka 0771239876 ta eZ Cash karanna ada."
+    },
+    {
+      "text": "Reminder: your motor insurance premium is due on 15 Dec. Pay at any branch or through our official app. Ignore if already paid.",
+      "needs_check": false,
+      "hits": [],
+      "masked": "Reminder: your motor insurance premium is due on 15 Dec. Pay at any branch or through our official app. Ignore if already paid."
+    },
+    {
+      "text": "Your claim has been registered. Our assessor will call you within 2 working days. For queries visit your nearest branch.",
+      "needs_check": false,
+      "hits": [],
+      "masked": "Your claim has been registered. Our assessor will call you within 2 working days. For queries visit your nearest branch."
     },
     {
       "text": "See you at 7 for dinner",
@@ -388,6 +441,20 @@ export default {
       "needs_check": false,
       "hits": [],
       "masked": "உங்கள் குறியீடு [OTP REDACTED], யாருடனும் பகிர வேண்டாம்"
+    },
+    {
+      "text": "My NIC is 912345678V and new one 199175012345",
+      "needs_check": false,
+      "hits": [],
+      "masked": "My NIC is [NIC ••••5678] and new one [NIC ••••2345]"
+    },
+    {
+      "text": "account 200199912345 is not a NIC",
+      "needs_check": true,
+      "hits": [
+        "extract.account"
+      ],
+      "masked": "account 200199912345 is not a NIC"
     }
   ]
 };
