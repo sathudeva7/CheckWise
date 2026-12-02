@@ -42,6 +42,11 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
         : `Request failed (${res.status})`;
     throw new ApiError(res.status, detail);
   }
+  // A page that is not the backend (for example the site's own index.html, when /api is not
+  // connected to a backend yet) answers 200 with no JSON. Say so instead of handing pages null.
+  if (json === null) {
+    throw new ApiError(502, "The desk could not reach its backend. Please try again later.");
+  }
   return json as T;
 }
 
