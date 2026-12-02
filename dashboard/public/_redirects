@@ -1,0 +1,7 @@
+# Netlify reads this file from the published folder (dist/).
+# 1. Send /api/* to the backend. The dashboard calls /api/..., which only Vite's dev server
+#    answers on its own. Uncomment and put the real backend address (Cloud Run URL, no trailing
+#    slash) once it exists:
+# /api/*  https://BACKEND-ADDRESS/:splat  200
+# 2. Single-page app: every other path serves index.html so a refresh on /tickets/12 works.
+/*  /index.html  200
