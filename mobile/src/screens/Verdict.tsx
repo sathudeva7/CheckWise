@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { checkText } from '../api';
+import { checkText, startComplaint } from '../api';
+import { bankFirst } from '../complaint';
 import { Icon } from '../components/Icon';
-import { Button, Card, H1, H2, Label, Lead, Note, NumBadge, Screen, Small } from '../components/ui';
+import { Button, Card, H1, H2, Label, Lead, Note, NumBadge, Pill, Screen, Small } from '../components/ui';
 import { MAX_TEXT_LENGTH } from '../config';
 import { SAMPLE_PASTE, scenario } from '../data/samples';
 import { useApp } from '../state';
@@ -132,21 +133,44 @@ export function VerdictScreen() {
 
 /** A real verdict from /app/check. All verdict wording comes from the server (FR-017). */
 function ServerVerdict({ check }: { check: CheckResponse }) {
-  const { t, go, state } = useApp();
+  const { t, go, state, set } = useApp();
   const from = state.verdictFrom;
   const v = toVerdictView(check, t.v_basic);
   const rs = riskStyle[v.tone];
+  const followups = check.wording.followups ?? [];
+  const answers = state.followups;
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  // Spec 007: a complaint can be started from High, Critical and Medium verdicts; Low and
+  // "not a scam" checks can still be reported from "Report this message anyway" (FR-022).
+  const canReport = check.check_id !== null && !check.off_topic;
+  const routed = canReport && (v.offerReport || check.risk === 'Medium');
+
+  const report = async () => {
+    if (check.check_id === null || busy) return;
+    setBusy(true);
+    setProblem(null);
+    const res = await startComplaint(state.lang, check.check_id, answers);
+    setBusy(false);
+    if (res.ok) go('complaint', { complaint: res.data, review: null, reviewChanged: false });
+    else setProblem(res.notice ?? t.c_fail);
+  };
+
   return (
     <Screen
       footer={
         <>
-          {v.offerReport ? (
-            <Button label={t.v_report} onPress={() => go('details', { reportFrom: 'verdict' })} />
+          {routed ? <Button label={busy ? t.chk_title : t.v_report} onPress={() => void report()} /> : null}
+          {canReport && !routed ? (
+            <Button label={t.report_anyway} kind="secondary" onPress={() => go('pick', { followups: {} })} />
           ) : null}
-          <Button label={t.done} kind="ghost" onPress={() => go('home')} />
+          <Button label={t.done} kind="ghost" onPress={() => go('home', { followups: {} })} />
         </>
       }
     >
+      {problem ? (
+        <Note icon="info" text={problem} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+      ) : null}
       {v.basicLabel ? (
         <View style={styles.basic}>
           <Icon name="info" color={colors.textBody} />
@@ -171,6 +195,23 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
           <View style={[styles.row, { alignItems: 'flex-start' }]}>
             <NumBadge n={1} color={colors.danger} />
             <Lead style={styles.todo}>{v.bankStep}</Lead>
+          </View>
+        </Card>
+      ) : null}
+
+      {check.wording.todo ? (
+        <Card>
+          <Lead style={styles.todo}>{check.wording.todo}</Lead>
+        </Card>
+      ) : null}
+
+      {(check.wording.report_to ?? []).length > 0 ? (
+        <Card>
+          <H2>{t.rt_title}</H2>
+          <View style={[styles.row, { flexWrap: 'wrap', gap: 8 }]}>
+            {(check.wording.report_to ?? []).map((d, i) => (
+              <Pill key={d.code} text={d.name} bg={i === 0 ? colors.primary : colors.primaryTint} fg={i === 0 ? colors.white : colors.primary} />
+            ))}
           </View>
         </Card>
       ) : null}
@@ -227,7 +268,37 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
         <Small style={[styles.rule, !v.advice && styles.ruleAlone]}>{v.universalRule}</Small>
       </Card>
 
-      {v.showActed ? (
+      {followups.length > 0 ? (
+        <Card>
+          <H2>{t.fu_title}</H2>
+          <Small>{t.fu_sub}</Small>
+          {followups.map((q) => (
+            <View key={q.key} style={{ gap: 8 }}>
+              <Text style={styles.question}>{q.text}</Text>
+              <View style={[styles.row, { gap: 10 }]}>
+                <Button
+                  label={t.fu_yes}
+                  kind={answers[q.key] === true ? 'danger' : 'secondary'}
+                  style={{ flex: 1 }}
+                  onPress={() => set({ followups: { ...answers, [q.key]: true } })}
+                />
+                <Button
+                  label={t.fu_no}
+                  kind={answers[q.key] === false ? 'primary' : 'secondary'}
+                  style={{ flex: 1 }}
+                  onPress={() => set({ followups: { ...answers, [q.key]: false } })}
+                />
+              </View>
+            </View>
+          ))}
+          {bankFirst(answers) ? (
+            <>
+              <Note icon="call" text={t.fu_bank} bg={colors.dangerTint} border={colors.danger} iconColor={colors.danger} textColor={colors.text} bold />
+              <Button label={t.em_call} kind="danger" icon="call" onPress={() => go('emergency', { acted: answers.sent_money ? 'paid' : 'shared' })} />
+            </>
+          ) : null}
+        </Card>
+      ) : v.showActed ? (
         <>
           {/* Opens the local emergency screen; the server is told from Dec 4 (FR-020). */}
           <Label style={{ marginTop: 4 }}>{t.v_acted}</Label>
@@ -349,6 +420,7 @@ function SampleVerdict() {
 }
 
 const styles = StyleSheet.create({
+  question: { fontSize: 17, fontWeight: '600', color: colors.text },
   fieldLabel: { fontSize: 16, fontWeight: '600', color: colors.text },
   input: {
     minHeight: 52,

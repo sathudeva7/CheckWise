@@ -1,5 +1,8 @@
-import { Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { putIdentity, reviewComplaint, startComplaint, submitComplaint } from '../api';
+import { DISTRICTS, type Identity, identityProblems, isReviewView } from '../complaint';
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, Lead, Note, NumBadge, Pill, Screen, Small, Switch } from '../components/ui';
 import { draftComplaint, scenario } from '../data/samples';
@@ -13,6 +16,22 @@ export function EmergencyScreen() {
   // The bank's 24-hour number will come from the checked directory (backend data/directory.json).
   // Until the app knows the user's bank, open the dialer empty: never a number we made up.
   const callBank = () => void Linking.openURL('tel:');
+  // Spec 007: after a real check, "Prepare my report" starts the complaint with what the user
+  // said they did; the server decides Critical. Sample (demo) verdicts keep the prototype flow.
+  const report = async () => {
+    const checkId = state.lastCheck?.check_id;
+    if (state.scen !== 'server' || checkId == null) {
+      go('details', { reportFrom: 'emergency' });
+      return;
+    }
+    const answers: Record<string, boolean> = { ...state.followups };
+    const allowed = new Set((state.lastCheck?.wording.followups ?? []).map((f) => f.key));
+    if (state.acted === 'paid' && allowed.has('sent_money')) answers.sent_money = true;
+    if (state.acted === 'shared' && allowed.has('shared_code')) answers.shared_code = true;
+    if (state.acted === 'clicked' && allowed.has('opened_link')) answers.opened_link = true;
+    const res = await startComplaint(state.lang, checkId, answers);
+    if (res.ok) go('complaint', { complaint: res.data, review: null, reviewChanged: false });
+  };
   return (
     <Screen>
       <View style={styles.banner}>
@@ -33,7 +52,7 @@ export function EmergencyScreen() {
 
       <Card>
         <Step n={2} title={t.em_s2} body={t.em_s2_b} />
-        <Button label={t.em_report} onPress={() => go('details', { reportFrom: 'emergency' })} />
+        <Button label={t.em_report} onPress={() => void report()} />
       </Card>
 
       <Card>
@@ -57,8 +76,88 @@ function Step({ n, title, body, color }: { n: number; title: string; body: strin
   );
 }
 
-/** Screen 18: complaint details, asked for only when filing. No account, no sign-in. */
+/** Spec 007: who the complainant is, given for this complaint only, with consent (FR-015, FR-016). */
 export function DetailsScreen() {
+  const { state } = useApp();
+  return state.complaint ? <IdentityScreen /> : <SampleDetailsScreen />;
+}
+
+function IdentityScreen() {
+  const { t, go, state, set } = useApp();
+  const [problems, setProblems] = useState<(keyof Identity)[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const complaint = state.complaint;
+  const identity: Identity = {
+    name: state.name,
+    nic: state.nic,
+    phone: state.phone,
+    district: state.district,
+    consent: state.consent,
+  };
+
+  const next = async () => {
+    if (!complaint || busy) return;
+    const found = identityProblems(identity);
+    setProblems(found);
+    if (found.length > 0) return;
+    setBusy(true);
+    setFailed(false);
+    const saved = await putIdentity(state.lang, complaint.complaint_id, identity);
+    const review = saved.ok ? await reviewComplaint(state.lang, complaint.complaint_id) : null;
+    setBusy(false);
+    if (review?.ok) go('draft', { review: review.data, reviewChanged: false });
+    else setFailed(true);
+  };
+
+  const bad = (k: keyof Identity) => problems.includes(k);
+  return (
+    <Screen footer={<Button label={busy ? t.chk_title : t.det_btn} onPress={() => void next()} />}>
+      <H1>{t.det_title}</H1>
+      <Lead>{t.det_sub}</Lead>
+      {problems.length > 0 ? (
+        <Note icon="info" text={t.det_fix} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+      ) : null}
+      {failed ? (
+        <Note icon="info" text={t.c_fail} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+      ) : null}
+      <Field label={t.det_name} value={state.name} onChange={(name) => set({ name })} autoComplete="name" invalid={bad('name')} />
+      <Field label={t.det_nic} value={state.nic} onChange={(nic) => set({ nic })} invalid={bad('nic')} />
+      <Field
+        label={t.det_phone}
+        value={state.phone}
+        onChange={(phone) => set({ phone })}
+        autoComplete="tel"
+        keyboardType="phone-pad"
+        invalid={bad('phone')}
+      />
+      <View style={{ gap: 6 }}>
+        <Text style={[styles.fieldLabel, bad('district') && { color: colors.danger }]}>{t.det_district}</Text>
+        <View style={styles.wrap}>
+          {DISTRICTS.map((d) => (
+            <Pressable
+              key={d}
+              accessibilityRole="button"
+              onPress={() => set({ district: d })}
+              style={[styles.chip, state.district === d && styles.chipOn]}
+            >
+              <Text style={[styles.chipText, state.district === d && { color: colors.white }]}>{d}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+      <View style={styles.calledRow}>
+        <Text style={[styles.calledText, { fontSize: 16, flex: 1 }, bad('consent') && { color: colors.danger }]}>
+          {t.det_consent}
+        </Text>
+        <Switch value={state.consent} onChange={(consent) => set({ consent })} label={t.det_consent} />
+      </View>
+    </Screen>
+  );
+}
+
+/** The design prototype's details screen, for sample (demo) verdicts only. */
+function SampleDetailsScreen() {
   const { t, go, state, set } = useApp();
   return (
     <Screen footer={<Button label={t.det_btn} onPress={() => go('draft')} />}>
@@ -87,30 +186,134 @@ function Field({
   onChange,
   autoComplete,
   keyboardType,
+  invalid,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
   autoComplete?: 'name' | 'tel';
   keyboardType?: 'phone-pad';
+  invalid?: boolean;
 }) {
   return (
     <View style={{ gap: 6 }}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={[styles.fieldLabel, invalid && { color: colors.danger }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         value={value}
         onChangeText={onChange}
         autoComplete={autoComplete}
         keyboardType={keyboardType}
-        style={styles.input}
+        style={[styles.input, invalid && { borderColor: colors.danger }]}
       />
     </View>
   );
 }
 
-/** Screen 19: the drafted complaint. Nothing is sent until the user approves. */
+/** Spec 007: the statement the user reads and approves. Nothing is sent before "Approve and send". */
 export function DraftScreen() {
+  const { state } = useApp();
+  return state.review ? <ReviewScreen /> : <SampleDraftScreen />;
+}
+
+function ReviewScreen() {
+  const { t, go, state, set } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const review = state.review;
+  if (!review) return null;
+
+  const send = async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const res = await submitComplaint(state.lang, review.complaint_id, review.draft_hash);
+    setBusy(false);
+    if (res.ok) {
+      const filed = {
+        ref: res.data.ref_no,
+        at: Date.now(),
+        departments: review.departments.map((d) => d.name),
+        statusText: res.data.status_text,
+      };
+      go('sent', { filed: true, filedReports: [filed, ...state.filedReports] });
+    } else if (res.status === 409 && isReviewView(res.body)) {
+      // The text changed since the user read it: show the new text to approve (FR-018).
+      set({ review: res.body, reviewChanged: true });
+    } else {
+      setProblem(res.notice ?? t.c_fail);
+    }
+  };
+
+  return (
+    <Screen
+      footer={
+        <>
+          <Button label={busy ? t.chk_title : t.dr_approve} icon="check" onPress={() => void send()} />
+          <Button label={t.dr_edit} kind="secondary" onPress={() => go('complaint')} />
+        </>
+      }
+    >
+      <H1>{t.dr_title}</H1>
+      <Lead>{t.dr_sub}</Lead>
+      {state.reviewChanged ? (
+        <Note icon="info" text={t.rv_changed} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} bold />
+      ) : null}
+      {problem ? (
+        <Note icon="info" text={problem} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+      ) : null}
+      <View style={styles.wrap}>
+        <Small>{t.rv_to}</Small>
+        {review.departments.map((d) => (
+          <Pill key={d.code} text={d.name} bg={colors.primaryTint} fg={colors.primary} />
+        ))}
+      </View>
+      {review.statement_local ? (
+        <Card>
+          <Text style={styles.draft}>{review.statement_local}</Text>
+        </Card>
+      ) : null}
+      <Card>
+        <Small>{t.rv_en}</Small>
+        <Text style={styles.draft}>{review.statement_en}</Text>
+      </Card>
+    </Screen>
+  );
+}
+
+/** Shown only after the server returned a reference: the complaint really was sent. */
+export function SentScreen() {
+  const { t, go, state } = useApp();
+  const last = state.filedReports[0];
+  const done = { complaint: null, review: null, followups: {}, reviewChanged: false };
+  return (
+    <Screen
+      footer={
+        <>
+          <Button label={t.rep_title} onPress={() => go('reports', done)} />
+          <Button label={t.done} kind="ghost" onPress={() => go('home', done)} />
+        </>
+      }
+    >
+      <View style={[styles.banner, { backgroundColor: colors.primary }]}>
+        <Icon name="check" size={40} color={colors.white} />
+        <H1 style={{ color: colors.white }}>{t.sent_title}</H1>
+      </View>
+      {last ? (
+        <Card>
+          <Small>{t.rep_ref}</Small>
+          <Text style={styles.ref}>{last.ref}</Text>
+          <Small>{last.departments.join(' · ')}</Small>
+        </Card>
+      ) : null}
+      <Lead>{t.sent_sub}</Lead>
+      <Note icon="info" text={t.rep_note} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+    </Screen>
+  );
+}
+
+/** The design prototype's draft, for sample (demo) verdicts only: nothing is sent. */
+function SampleDraftScreen() {
   const { t, go, state } = useApp();
   // The complaint is always written in English (for CERT and the CID).
   const key = state.scen === 'low' ? 'high' : state.scen === 'server' ? 'paste' : state.scen;
@@ -186,4 +389,9 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   draft: { fontSize: 15, lineHeight: 24, color: colors.text },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' },
+  chip: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
+  chipOn: { backgroundColor: colors.primary },
+  chipText: { fontSize: 15, color: colors.primary, fontWeight: '600' },
+  ref: { fontSize: 24, fontWeight: '800', color: colors.text, letterSpacing: 0.5 },
 });

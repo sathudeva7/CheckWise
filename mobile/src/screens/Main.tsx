@@ -1,4 +1,7 @@
-import { Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { deleteMyDetails, listReports, type MyReport } from '../api';
 
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, InfoRow, Label, Note, Pill, Screen, Small, SwitchRow } from '../components/ui';
@@ -239,35 +242,56 @@ export function HomeScreen() {
   );
 }
 
-/** Screen 20: complaints with reference numbers and status. */
+/** Screen 20: the citizen's complaints with their read-only status (spec 007 FR-035). */
 export function ReportsScreen() {
   const { t, state } = useApp();
-  // SAMPLE until the filing agent is built (Dec 7): nothing has been sent, and the screen says so
-  // (spec 002 FR-021).
-  const reports = [
-    ...(state.filed ? [{ ref: 'SP-2026-000123', date: t.r_today }] : []),
-    { ref: 'SP-2026-000098', date: '12 Nov' },
-  ];
+  const [reports, setReports] = useState<MyReport[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  // Refreshed every time the screen opens and when the app comes back (no push in the MVP).
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      void listReports(state.lang).then((res) => {
+        if (!live) return;
+        if (res.ok) {
+          setReports(res.data);
+          setFailed(false);
+        } else setFailed(true);
+      });
+    load();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && load());
+    return () => {
+      live = false;
+      sub.remove();
+    };
+  }, [state.lang]);
+
+  // Until the server answers, show what this install filed since the app opened.
+  const shown =
+    reports ??
+    state.filedReports.map((r) => ({
+      ref_no: r.ref,
+      submitted_at: new Date(r.at).toISOString(),
+      departments: r.departments,
+      status_text: r.statusText,
+      details_deleted: false,
+    }));
   return (
     <Screen>
       <H1>{t.rep_title}</H1>
-      <Note
-        icon="info"
-        text={t.demo_not_sent}
-        bg={colors.quoteBg}
-        border={colors.border}
-        iconColor={colors.textBody}
-        textColor={colors.text}
-      />
-      {reports.map((r) => (
-        <Card key={r.ref} style={{ gap: 8 }}>
+      {failed ? (
+        <Note icon="info" text={t.c_fail} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+      ) : null}
+      {shown.map((r) => (
+        <Card key={r.ref_no} style={{ gap: 8 }}>
           <View style={styles.spaceBetween}>
             <Label>{t.rep_ref}</Label>
-            <Small>{r.date}</Small>
+            <Small>{new Date(r.submitted_at).toLocaleDateString()}</Small>
           </View>
-          <Text style={styles.ref}>{r.ref}</Text>
-          <Small style={{ fontSize: 16, color: colors.text }}>Sri Lanka CERT</Small>
-          <Pill text={t.rep_demo} bg={colors.quoteBg} fg={colors.textBody} />
+          <Text style={styles.ref}>{r.ref_no}</Text>
+          <Small style={{ fontSize: 16, color: colors.text }}>{r.departments.join(' · ')}</Small>
+          <Pill text={r.status_text} bg={colors.primaryTint} fg={colors.primary} />
         </Card>
       ))}
       <Note
@@ -401,22 +425,44 @@ function DemoButton({ label, onPress }: { label: string; onPress: () => void }) 
 
 /** Screen 23: what "Delete my data" deletes, and what it cannot take back. */
 export function DeleteScreen() {
-  const { t, go } = useApp();
+  const { t, go, state } = useApp();
+  const [failed, setFailed] = useState(false);
+  const deleteEverything = async () => {
+    // Spec 007 FR-036: first remove name, NIC and phone from complaints on the server, so the
+    // phone never says "deleted" while the server still holds them.
+    const res = await deleteMyDetails(state.lang);
+    if (!res.ok) {
+      setFailed(true);
+      return;
+    }
+    // "Delete my data" on the phone: found scams, waiting messages and the counter (FR-018).
+    void appStore.update((s) => deleteAll(s, Date.now()));
+    resetContactSkips(); // the count of skipped contact messages (spec 005)
+    go('deleted', {
+      captured: [],
+      recentChecks: [],
+      lastCheck: null,
+      filedReports: [],
+      name: '',
+      nic: '',
+      phone: '',
+      district: '',
+      consent: false,
+    });
+  };
   return (
     <Screen
       footer={
         <>
-          <Button label={t.del_btn} kind="danger" onPress={() => {
-            // "Delete my data" on the phone: found scams, waiting messages and the counter (FR-018).
-            void appStore.update((s) => deleteAll(s, Date.now()));
-            resetContactSkips(); // the count of skipped contact messages (spec 005)
-            go('deleted', { captured: [], recentChecks: [], lastCheck: null });
-          }} />
+          <Button label={t.del_btn} kind="danger" onPress={() => void deleteEverything()} />
           <Button label={t.del_cancel} kind="secondary" onPress={() => go('settings')} />
         </>
       }
     >
       <H1>{t.del_title}</H1>
+      {failed ? (
+        <Note icon="info" text={t.c_fail} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+      ) : null}
       <Card>
         <InfoRow icon="phone" title={t.del_phone} body={t.del_phone_b} tile={false} color={colors.textMuted} />
       </Card>

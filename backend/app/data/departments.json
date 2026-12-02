@@ -1,0 +1,148 @@
+{
+  "_readme": "Demo Authority Desk departments (spec 007) and the routing table. Generic names only (FR-023); names are templates dept.<CODE>. 'counterpart' documents the real body for a future tie-up and is never shown as a department name. No phone numbers, emails or links here: contacts live in directory.json.",
+  "departments": [
+    {
+      "code": "BANK",
+      "counterpart": "The user's bank fraud line; CBSL Financial Consumer Relations Department",
+      "active": true
+    },
+    {
+      "code": "INS",
+      "counterpart": "Insurance Regulatory Commission of Sri Lanka",
+      "active": true
+    },
+    {
+      "code": "POLICE",
+      "counterpart": "Police CID Computer Crime Investigation Division",
+      "active": true
+    },
+    {
+      "code": "CYBER",
+      "counterpart": "Sri Lanka CERT",
+      "active": true
+    },
+    {
+      "code": "TELCO",
+      "counterpart": "TRCSL and the mobile operators",
+      "active": false
+    }
+  ],
+  "routing": {
+    "OTP": {
+      "always": [
+        "CYBER"
+      ],
+      "money_lost": [
+        "POLICE"
+      ],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "IMP": {
+      "always": [
+        "POLICE"
+      ],
+      "money_lost": [],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "BNK": {
+      "always": [
+        "BANK",
+        "CYBER"
+      ],
+      "money_lost": [
+        "POLICE"
+      ],
+      "bank_used": []
+    },
+    "APK": {
+      "always": [
+        "CYBER"
+      ],
+      "money_lost": [
+        "POLICE"
+      ],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "JOB": {
+      "always": [
+        "POLICE"
+      ],
+      "money_lost": [],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "INV": {
+      "always": [
+        "BANK"
+      ],
+      "money_lost": [
+        "POLICE"
+      ],
+      "bank_used": []
+    },
+    "LOT": {
+      "always": [
+        "POLICE"
+      ],
+      "money_lost": [],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "LOAN": {
+      "always": [
+        "POLICE",
+        "CYBER"
+      ],
+      "money_lost": [],
+      "bank_used": []
+    },
+    "ROM": {
+      "always": [
+        "POLICE"
+      ],
+      "money_lost": [],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "SHOP": {
+      "always": [
+        "POLICE"
+      ],
+      "money_lost": [],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "FAM": {
+      "always": [
+        "CYBER"
+      ],
+      "money_lost": [
+        "POLICE"
+      ],
+      "bank_used": [
+        "BANK"
+      ]
+    },
+    "INS": {
+      "always": [
+        "INS"
+      ],
+      "money_lost": [
+        "POLICE"
+      ],
+      "bank_used": [
+        "BANK"
+      ]
+    }
+  }
+}

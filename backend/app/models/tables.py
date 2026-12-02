@@ -12,12 +12,15 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    CHAR,
     BigInteger,
     Boolean,
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
+    LargeBinary,
     Sequence,
     String,
     Text,
@@ -62,10 +65,35 @@ class MessageType(StrEnum):
 
 
 class CaseStatus(StrEnum):
+    """Ticket status in the Authority Desk (spec 007 FR-029)."""
+
     NEW = "New"
-    TRIAGED = "Triaged"
-    REFERRED = "Referred"
+    IN_REVIEW = "In review"
+    ACTION_TAKEN = "Action taken"
     CLOSED = "Closed"
+
+
+class CaseOutcome(StrEnum):
+    RESOLVED = "resolved"
+    NOT_ACTIONABLE = "not_actionable"
+    DUPLICATE = "duplicate"
+
+
+class ComplaintStatus(StrEnum):
+    COLLECTING = "collecting"
+    REVIEW = "review"
+    SUBMITTED = "submitted"
+    ABANDONED = "abandoned"
+
+
+class ComplaintSource(StrEnum):
+    HELPER = "helper"  # the AI helper filled it with the user
+    FORM = "form"  # basic form: Gemini failed or timed out (research R6)
+
+
+class StatementSource(StrEnum):
+    GEMINI = "gemini"
+    TEMPLATE = "template"
 
 
 class ReferralTarget(StrEnum):
@@ -76,9 +104,7 @@ class ReferralTarget(StrEnum):
 
 
 class OfficerRole(StrEnum):
-    ADMIN = "admin"
-    ANALYST = "analyst"
-    BANK_OFFICER = "bank_officer"
+    ADMIN = "admin"  # spec 007: one role, which sees every ticket
 
 
 # Numbers the public case reference SP-<year>-<seq>; see app/ref_no.py.
@@ -206,6 +232,8 @@ class Officer(Base):
     org: Mapped[str] = mapped_column(String(200))
     role: Mapped[OfficerRole] = mapped_column(_enum(OfficerRole, "officer_role"))
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
+    email: Mapped[str | None] = mapped_column(String(200))  # shown in ticket timelines
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=text("true"))
 
 
 class Case(Base):
@@ -226,6 +254,80 @@ class Case(Base):
     assigned_to: Mapped[int | None] = mapped_column(ForeignKey("officers.id"))
     ai_summary: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Spec 007: the case is the Authority Desk ticket (data-model.md "cases").
+    complaint_id: Mapped[int | None] = mapped_column(
+        ForeignKey("complaints.id", ondelete="SET NULL"), unique=True
+    )
+    departments: Mapped[list[str]] = mapped_column(
+        JSONB, default=list, server_default=text("'[]'::jsonb")
+    )  # department codes, lead first
+    suggested_department: Mapped[str | None] = mapped_column(String(16))
+    not_judged_scam: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    outcome: Mapped[CaseOutcome | None] = mapped_column(_enum(CaseOutcome, "case_outcome"))
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    risk: Mapped[Risk | None] = mapped_column(_enum(Risk, "risk"))  # set by code at submit
+
+
+class Complaint(Base):
+    """One citizen's complaint, linked to one check (spec 007 data-model.md "complaints")."""
+
+    __tablename__ = "complaints"
+    __table_args__ = (
+        # One open complaint per check (research R12); submitted ones are guarded in code.
+        Index(
+            "uq_complaints_open_per_check",
+            "user_id",
+            "message_id",
+            unique=True,
+            postgresql_where=text("status IN ('collecting', 'review')"),
+        ),
+        Index("ix_complaints_user_submitted", "user_id", "submitted_at"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id", ondelete="CASCADE"))
+    status: Mapped[ComplaintStatus] = mapped_column(
+        _enum(ComplaintStatus, "complaint_status"), default=ComplaintStatus.COLLECTING
+    )
+    source: Mapped[ComplaintSource] = mapped_column(
+        _enum(ComplaintSource, "complaint_source"), default=ComplaintSource.HELPER
+    )
+    lang: Mapped[str] = mapped_column(String(8))
+    followups: Mapped[dict[str, bool]] = mapped_column(JSONB, default=dict)
+    departments: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    fields: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    pending: Mapped[dict[str, Any]] = mapped_column(JSONB, default=dict)
+    questions_asked: Mapped[int] = mapped_column(Integer, default=0)
+    narrative_masked: Mapped[str] = mapped_column(Text, default="")
+    statement_en: Mapped[str | None] = mapped_column(Text)
+    statement_local: Mapped[str | None] = mapped_column(Text)
+    statement_source: Mapped[StatementSource | None] = mapped_column(
+        _enum(StatementSource, "statement_source")
+    )
+    suggested_department: Mapped[str | None] = mapped_column(String(16))
+    draft_hash: Mapped[str | None] = mapped_column(CHAR(64))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Complainant(Base):
+    """Identity for one complaint, encrypted (spec 007 data-model.md "complainants", R8)."""
+
+    __tablename__ = "complainants"
+
+    complaint_id: Mapped[int] = mapped_column(
+        ForeignKey("complaints.id", ondelete="CASCADE"), primary_key=True
+    )
+    name_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    nic_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    phone_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    district: Mapped[str] = mapped_column(String(32))
+    consent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class CaseEvent(Base):

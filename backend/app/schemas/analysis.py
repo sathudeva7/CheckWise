@@ -25,6 +25,7 @@ class ScamType(StrEnum):
     ROM = "ROM"  # Romance / sextortion
     SHOP = "SHOP"  # Online shopping / marketplace
     FAM = "FAM"  # Friend-in-need
+    INS = "INS"  # Insurance scam (spec 007)
     OK = "OK"  # Not a scam / genuine
 
 

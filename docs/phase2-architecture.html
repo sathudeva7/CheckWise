@@ -1,0 +1,541 @@
+<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><title>Suraksha-Pay Phase 2</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one reading column (max 920px) with full-width tables and diagrams; a sticky contents bar on wide screens. */
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --sunk: #eef2f7;
+  --fg: #142033;
+  --muted: #4d5b70;
+  --line: #d6dde8;
+  --accent: #0b4f9c;
+  --accent-tint: #e6eefa;
+  --danger: #b42318;
+  --danger-tint: #fdecea;
+  --warn: #8a5a00;
+  --warn-tint: #fdf3dc;
+  --ok: #1f6f43;
+  --ok-tint: #e5f4ea;
+  --new: #6b3fa0;
+  --new-tint: #f1eafa;
+  --display: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1520; --surface: #151f2d; --sunk: #1b2738; --fg: #e4eaf3; --muted: #a3b0c2; --line: #2b3a50;
+    --accent: #7fb0f0; --accent-tint: #19304f; --danger: #f2877c; --danger-tint: #3a1d1b;
+    --warn: #e8bd62; --warn-tint: #3a2e14; --ok: #7fd1a0; --ok-tint: #17331f; --new: #c6a6f0; --new-tint: #2b2140;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1520; --surface: #151f2d; --sunk: #1b2738; --fg: #e4eaf3; --muted: #a3b0c2; --line: #2b3a50;
+  --accent: #7fb0f0; --accent-tint: #19304f; --danger: #f2877c; --danger-tint: #3a1d1b;
+  --warn: #e8bd62; --warn-tint: #3a2e14; --ok: #7fd1a0; --ok-tint: #17331f; --new: #c6a6f0; --new-tint: #2b2140;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 17px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 920px; margin: 0 auto; padding-block: 40px 80px; display: flex; flex-direction: column; gap: 56px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 2.3rem; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: 1.55rem; font-weight: 800; letter-spacing: -0.01em; }
+h3 { font-size: 1.12rem; font-weight: 700; }
+p { margin: 0; max-width: 68ch; }
+section { display: flex; flex-direction: column; gap: 18px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+.muted { color: var(--muted); }
+code, .mono { font-family: var(--mono); font-size: 0.86em; }
+code { background: var(--sunk); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--accent); }
+ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+
+header.top { display: flex; flex-direction: column; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-family: var(--mono); font-size: 0.75rem; padding: 3px 9px; border-radius: 999px; background: var(--sunk); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.chip.accent { background: var(--accent-tint); color: var(--accent); border-color: transparent; }
+.lead { font-size: 1.2rem; color: var(--muted); max-width: 62ch; }
+
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.95rem; }
+nav.toc a { text-decoration: none; color: var(--muted); border-bottom: 1px dotted var(--line); }
+nav.toc a:hover, nav.toc a:focus-visible { color: var(--accent); border-color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.summary div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.summary b { font-family: var(--display); font-size: 1.02rem; }
+.summary span { color: var(--muted); font-size: 0.95rem; line-height: 1.5; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.95rem; }
+th, td { text-align: left; vertical-align: top; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--display); font-size: 0.82rem; font-weight: 700; color: var(--muted); background: var(--sunk); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.tag { display: inline-block; font-family: var(--mono); font-size: 0.74rem; font-weight: 600; padding: 2px 7px; border-radius: 5px; white-space: nowrap; }
+.t-new { background: var(--new-tint); color: var(--new); }
+.t-ok { background: var(--ok-tint); color: var(--ok); }
+.t-warn { background: var(--warn-tint); color: var(--warn); }
+.t-danger { background: var(--danger-tint); color: var(--danger); }
+.t-acc { background: var(--accent-tint); color: var(--accent); }
+
+/* Architecture diagram: three lanes */
+.arch { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 14px; align-items: stretch; }
+.lane { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 14px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.lane > h3 { font-size: 0.95rem; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.box { border-radius: 8px; padding: 9px 11px; font-size: 0.9rem; line-height: 1.4; background: var(--sunk); border: 1px solid transparent; }
+.box b { display: block; font-family: var(--display); font-size: 0.88rem; }
+.box small { color: var(--muted); display: block; }
+.box.newbox { background: var(--new-tint); border-color: color-mix(in srgb, var(--new) 35%, transparent); }
+.box.ext { background: transparent; border: 1px dashed var(--line); }
+.arrows { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 14px; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); }
+.arrows div { text-align: center; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.85rem; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+@media (max-width: 760px) { .arch, .arrows { grid-template-columns: 1fr; } .arrows { display: none; } }
+
+/* Flow steps */
+ol.flow { list-style: none; padding: 0; counter-reset: step; gap: 0; max-width: none; }
+ol.flow li { counter-increment: step; display: grid; grid-template-columns: 40px 1fr; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+ol.flow li:last-child { border-bottom: 0; }
+ol.flow li::before { content: counter(step); font-family: var(--display); font-weight: 800; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-tint); color: var(--accent); display: grid; place-items: center; font-size: 0.95rem; }
+ol.flow li > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+ol.flow .who { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* Phone mock of the complaint helper */
+.helper { display: grid; grid-template-columns: minmax(0, 330px) 1fr; gap: 24px; align-items: start; }
+.phone { border: 1px solid var(--line); border-radius: 26px; background: var(--surface); padding: 16px 14px; display: flex; flex-direction: column; gap: 10px; font-size: 0.92rem; }
+.phone .bar { font-family: var(--display); font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+.progress { height: 6px; background: var(--sunk); border-radius: 3px; overflow: hidden; }
+.progress span { display: block; height: 100%; width: 62%; background: var(--accent); }
+.bubble { padding: 9px 12px; border-radius: 14px; max-width: 92%; line-height: 1.45; }
+.bubble.bot { background: var(--sunk); border-bottom-left-radius: 4px; }
+.bubble.me { background: var(--accent); color: var(--bg); align-self: flex-end; border-bottom-right-radius: 4px; }
+.filled { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; }
+.filled div { display: flex; justify-content: space-between; gap: 8px; }
+.filled span:first-child { color: var(--muted); }
+.filled .empty { color: var(--warn); font-style: italic; }
+.btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+.fakebtn { flex: 1; text-align: center; padding: 8px; border-radius: 8px; font-weight: 600; font-size: 0.85rem; border: 1px solid var(--line); white-space: nowrap; }
+.fakebtn.primary { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+@media (max-width: 700px) { .helper { grid-template-columns: 1fr; } }
+
+/* Desk mock */
+.desk { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.desk .dbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; background: var(--sunk); border-bottom: 1px solid var(--line); font-size: 0.88rem; }
+.desk .dbar b { font-family: var(--display); }
+.demo-banner { background: var(--warn-tint); color: var(--warn); font-size: 0.82rem; font-weight: 600; padding: 6px 14px; border-bottom: 1px solid var(--line); }
+.desk .cols { display: grid; grid-template-columns: 170px 1fr; min-height: 240px; }
+.desk .side { border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 0.88rem; }
+.desk .side div { padding: 5px 8px; border-radius: 6px; display: flex; justify-content: space-between; }
+.desk .side div.on { background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+.desk .main { min-width: 0; overflow-x: auto; }
+.desk table { font-size: 0.86rem; }
+@media (max-width: 640px) { .desk .cols { grid-template-columns: 1fr; } .desk .side { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; } }
+
+.callout { border-left: 4px solid var(--accent); background: var(--accent-tint); padding: 12px 16px; border-radius: 0 8px 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.callout.warn { border-color: var(--warn); background: var(--warn-tint); }
+.callout.danger { border-color: var(--danger); background: var(--danger-tint); }
+.callout p { max-width: none; }
+
+.twocol { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.twocol > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+@media (max-width: 700px) { .twocol { grid-template-columns: 1fr; } }
+
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; margin: 0; }
+.decisions { counter-reset: d; list-style: none; padding: 0; gap: 12px; max-width: none; }
+.decisions li { counter-increment: d; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.decisions li > b { font-family: var(--display); }
+.decisions li > b::before { content: "D" counter(d) "  "; font-family: var(--mono); color: var(--accent); }
+.rec { font-size: 0.92rem; }
+.rec::before { content: "Recommended: "; font-weight: 700; color: var(--ok); }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+
+<style>
+@page { size: A4; margin: 14mm 12mm; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-size: 13px; padding: 0 !important; }
+.wrap { padding-block: 0; gap: 30px; max-width: none; }
+nav.toc { display: none; }
+h1 { font-size: 1.9rem; }
+.tablewrap, .lane, .twocol > div, .summary div, .callout, .phone, .desk, pre.mermaid, ol.flow li, tr { break-inside: avoid; }
+h2, h3, .eyebrow { break-after: avoid; }
+.arrows { display: none; }
+pre.mermaid { text-align: center; }
+pre.mermaid svg { max-width: 100%; height: auto; }
+</style>
+</head><body><div class="wrap">
+
+<header class="top">
+  <span class="eyebrow">Architecture · as built on feat/007-complaint-desk</span>
+  <h1>Phase 2: complaints and the Authority Desk</h1>
+  <p class="lead">What happens after the phone sends a scam to the server. Gemini explains it and asks what the user did. The citizen files a complaint with an AI helper. A ticket lands in a React web app that plays the authorities' role.</p>
+  <div class="meta">
+    <span class="chip accent">Spec 007</span>
+    <span class="chip">Updated 1 Dec 2026</span>
+    <span class="chip">79 of 87 tasks done</span>
+    <span class="chip">Due 10 Dec 2026</span>
+  </div>
+  <nav class="toc" aria-label="Contents">
+    <a href="#arch">Architecture</a><a href="#flow">End-to-end flow</a>
+    <a href="#advice">A · Advice</a><a href="#desks">Departments</a><a href="#helper">B · Complaint helper</a>
+    <a href="#portal">C · Authority Desk</a><a href="#data">Data model</a><a href="#api">API</a>
+    <a href="#safety">Safety</a><a href="#results">Results</a><a href="#risks">Risks</a>
+  </nav>
+</header>
+
+<section>
+  <h2>In short</h2>
+  <div class="summary">
+    <div><b>A · Explain, ask, advise</b><span>The verdict names the scam type, says what to do for that type, and asks one-tap questions such as "Did you share a code?" and "Did you send money?". It also lists the departments to report to.</span></div>
+    <div><b>B · AI complaint helper</b><span>The form starts filled from the check. The helper asks only for what is missing, in the user's own words. Gemini proposes values, and the user confirms each one.</span></div>
+    <div><b>C · Authority Desk (React)</b><span>A demo portal for admin officers. Each ticket is labelled with its departments: Banking, Insurance, Police and Cyber. Admins change status, add notes and close tickets.</span></div>
+    <div><b>Back to the citizen</b><span>A reference (SP-2026-000123) and a read-only status in "My reports". There are no messages in either direction.</span></div>
+  </div>
+  <div class="callout"><p><b>Clarified on 1 Dec 2026:</b> there is no communication between the citizen and the people in the web app. There is one admin role, which sees every ticket, and departments are labels on tickets, not separate logins.</p></div>
+</section>
+
+<section id="arch">
+  <span class="eyebrow">Architecture</span>
+  <h2>Three parts, one backend</h2>
+  <p>The app and the Authority Desk both talk only to the FastAPI backend. Only the backend calls Gemini, and the Gemini key never reaches the phone or the browser. The parts added in phase 2 are shown in purple.</p>
+  <div class="legend"><span><i style="background:var(--sunk)"></i>from phase 1</span><span><i style="background:var(--new-tint);border:1px solid var(--new)"></i>phase 2</span><span><i style="border:1px dashed var(--line)"></i>outside service</span></div>
+  <div class="arch">
+    <div class="lane">
+      <h3>Citizen phone <span class="chip">React Native</span></h3>
+      <div class="box"><b>Watcher + on-device filter</b><small>specs 003, 005, 006</small></div>
+      <div class="box newbox"><b>Verdict + follow-up questions</b><small>what to do, "Report to", bank first</small></div>
+      <div class="box newbox"><b>Complaint helper</b><small>one question at a time; Yes / Change / Skip</small></div>
+      <div class="box newbox"><b>Identity + consent</b><small>name, NIC, phone, district</small></div>
+      <div class="box newbox"><b>Review and approve</b><small>the exact statement, then "Approve and send"</small></div>
+      <div class="box newbox"><b>My reports</b><small>reference and read-only status</small></div>
+    </div>
+    <div class="lane">
+      <h3>Backend <span class="chip">FastAPI · Postgres</span></h3>
+      <div class="box"><b>Check pipeline</b><small>redact (now with NIC) → rules → Gemini → guard → respond</small></div>
+      <div class="box newbox"><b>complaints/routing.py</b><small>scam type + answers → departments (data/departments.json)</small></div>
+      <div class="box newbox"><b>complaints/intake.py: the helper</b><small>next question in code; Gemini extracts values with a quote; code validates</small></div>
+      <div class="box newbox"><b>complaints/draft.py</b><small>English statement with {placeholders}; guard; local language from template</small></div>
+      <div class="box newbox"><b>complaints/identity.py</b><small>Fernet encryption, formats, delete, 180-day retention</small></div>
+      <div class="box newbox"><b>api/complaints.py · api/desk.py</b><small>app routes (device token) · desk routes (Firebase, logged)</small></div>
+      <div class="box newbox"><b>AI summary (background task)</b><small>after submit; no identity sent</small></div>
+      <div class="box ext"><b>Gemini Flash</b><small>check · fact extraction · English statement · summary</small></div>
+    </div>
+    <div class="lane">
+      <h3>Authority Desk <span class="chip">React + Vite</span></h3>
+      <div class="box ext"><b>Firebase Auth</b><small>admin email sign-in (dev mode locally)</small></div>
+      <div class="box newbox"><b>Inbox</b><small>every department, Critical first, filters, 10 s refresh</small></div>
+      <div class="box newbox"><b>Ticket page</b><small>statement, facts, evidence, similar tickets, timeline</small></div>
+      <div class="box newbox"><b>Actions</b><small>status, outcome, department labels, internal note, view identity (logged)</small></div>
+      <div class="box newbox"><b>Overview</b><small>counts and trends, top links and numbers</small></div>
+      <div class="box newbox"><b>Demo notice</b><small>"Demo portal… Not a government system." on every page</small></div>
+    </div>
+  </div>
+  <div class="arrows"><div>HTTPS · device token →</div><div>← one Postgres, one API →</div><div>← HTTPS · Firebase ID token</div></div>
+</section>
+
+<section id="flow">
+  <span class="eyebrow">End-to-end</span>
+  <h2>From a scam SMS to a closed ticket</h2>
+  <ol class="flow">
+    <li><div><span class="who">Phone → server</span><b>The scam reaches the server, masked</b><span class="muted"><code>/app/check</code> returns the verdict, a <code>check_id</code>, what to do, the follow-up questions and "Report to".</span></div></li>
+    <li><div><span class="who">Phone</span><b>One-tap questions</b><span class="muted">For example: "Did you open the link? Did you share a code? Did you send money?" A yes that involves money or credentials shows "Call your bank first".</span></div></li>
+    <li><div><span class="who">Phone ↔ server · AI agent</span><b>The complaint helper fills the form</b><span class="muted">It starts from what the check knows. It asks only for missing facts, and the user confirms each value.</span></div></li>
+    <li><div><span class="who">Phone</span><b>Identity, with consent</b><span class="muted">Typed into plain fields, sent encrypted, never to Gemini.</span></div></li>
+    <li><div><span class="who">Server → phone</span><b>Statement and approval</b><span class="muted">An English statement from Gemini (placeholders only) and the user's language from a reviewed template. Submit needs the approved hash.</span></div></li>
+    <li><div><span class="who">Server</span><b>One ticket</b><span class="muted">An SP reference, labelled with the routed departments (lead first). The AI summary follows in the background.</span></div></li>
+    <li><div><span class="who">Authority Desk</span><b>An admin works the ticket</b><span class="muted">New → In review → Action taken → Closed, with notes and labels. Every action is logged.</span></div></li>
+    <li><div><span class="who">Phone</span><b>The citizen sees the status</b><span class="muted">Received, Being looked at, Action taken, Closed. Refreshed when the app opens, with no push.</span></div></li>
+  </ol>
+  <pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant P as Phone app
+  participant B as Backend
+  participant G as Gemini Flash
+  participant D as Authority Desk
+  P->>B: POST /app/check (masked text)
+  B->>G: analyse
+  B-->>P: verdict + todo + follow-up questions + report_to
+  P->>B: POST /app/complaints {check_id, answers}
+  B-->>P: prefilled form + first question
+  loop until done, skipped or 10 questions
+    P->>B: answer (masked on the phone)
+    B->>G: extract values with quotes
+    B-->>P: proposals for Yes / Change / Skip
+  end
+  P->>B: PUT identity (encrypted; never to Gemini)
+  P->>B: POST review
+  B->>G: English statement with placeholders
+  B-->>P: statements + draft_hash
+  P->>B: POST submit {draft_hash, approve}
+  B-->>P: SP reference
+  D->>B: GET /desk/tickets, PATCH status, notes
+  P->>B: GET /app/reports
+  </pre>
+</section>
+
+<section id="advice">
+  <span class="eyebrow">Part A</span>
+  <h2>Explain the scam, ask, and say who to tell</h2>
+  <div class="twocol">
+    <div>
+      <h3>What to do, for each scam type</h3>
+      <p class="muted">Reviewed templates <code>todo.&lt;TYPE&gt;</code> for all 12 scam types, for example BNK: "Do not open the link. If you entered your card number, password or a code, call your bank now…". Gemini still writes only the "why" lines.</p>
+    </div>
+    <div>
+      <h3>Follow-up questions and "Report to"</h3>
+      <p class="muted">The questions come from <code>data/followups.json</code>. A yes to an "acted" question makes the ticket Critical, set by code. The "Report to" card lists the routed departments, lead first, below "Call your bank first".</p>
+    </div>
+  </div>
+  <p class="muted">There is a new 13th scam type, <b>INS</b> (insurance scams). In the eval, Gemini classified all four insurance scams as High INS and both genuine insurer messages as OK.</p>
+</section>
+
+<section id="desks">
+  <span class="eyebrow">Departments</span>
+  <h2>Labels in the demo portal</h2>
+  <p>The names are generic, so the demo never looks like a real agency. One ticket carries every department it was routed to, and the lead is first. Admins can add, remove or reorder the labels, but at least one always remains.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Code</th><th>Department</th><th>Handles</th><th>Real counterpart (future)</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag t-acc">BANK</span></td><td>Banking Fraud Desk</td><td>Card, account or code misuse; pyramid schemes</td><td>Bank fraud lines; CBSL FCRD</td></tr>
+      <tr><td><span class="tag t-acc">INS</span></td><td>Insurance Fraud Desk</td><td>Fake policies, fake agents, payout fees</td><td>IRCSL</td></tr>
+      <tr><td><span class="tag t-acc">POLICE</span></td><td>Police Cyber Crime Desk</td><td>Money lost, impersonation, job, lottery, shopping, romance</td><td>Police CID CCID</td></tr>
+      <tr><td><span class="tag t-acc">CYBER</span></td><td>Cyber Incident Desk</td><td>Hijacked accounts, phishing sites, malicious apps</td><td>Sri Lanka CERT</td></tr>
+      <tr><td><span class="tag t-new">TELCO</span></td><td>Telecom Fraud Desk (off)</td><td>Scam numbers, SIM swap</td><td>TRCSL</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Scam type</th><th>Always</th><th>+ money lost</th><th>+ bank, card or code involved</th></tr></thead>
+    <tbody>
+      <tr><td><b>OTP</b></td><td>CYBER</td><td>POLICE</td><td>BANK</td></tr>
+      <tr><td><b>IMP</b></td><td>POLICE</td><td>—</td><td>BANK</td></tr>
+      <tr><td><b>BNK</b></td><td>BANK, CYBER</td><td>POLICE</td><td>—</td></tr>
+      <tr><td><b>APK</b></td><td>CYBER</td><td>POLICE</td><td>BANK</td></tr>
+      <tr><td><b>INV</b></td><td>BANK</td><td>POLICE</td><td>—</td></tr>
+      <tr><td><b>JOB · LOT · ROM · SHOP</b></td><td>POLICE</td><td>—</td><td>BANK</td></tr>
+      <tr><td><b>LOAN</b></td><td>POLICE, CYBER</td><td>—</td><td>—</td></tr>
+      <tr><td><b>FAM</b></td><td>CYBER</td><td>POLICE</td><td>BANK</td></tr>
+      <tr><td><b>INS</b></td><td>INS</td><td>POLICE</td><td>BANK</td></tr>
+      <tr><td><b>Low / OK</b></td><td colspan="3" class="muted">"Report this message anyway": the user picks the departments, and the ticket says "Not judged a scam by the check".</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="helper">
+  <span class="eyebrow">Part B · AI agent</span>
+  <h2>The complaint helper</h2>
+  <div class="helper">
+    <div class="phone" aria-label="Mock-up of the complaint helper screen">
+      <div class="bar"><span>Your complaint</span><span class="muted mono" style="font-size:.75rem">Cyber · Police · Bank</span></div>
+      <div class="filled">
+        <div><span>Scam type</span><span>account takeover</span></div>
+        <div><span>Received</span><span>01 Dec, 19:23</span></div>
+        <div><span>Amount lost</span><span>LKR 25,000</span></div>
+        <div><span>Bank</span><span>Bank of Ceylon</span></div>
+      </div>
+      <div class="bubble bot">Is this right? Date of the loss: <b>2026-11-30</b></div>
+      <div class="btnrow"><span class="fakebtn primary">Yes</span><span class="fakebtn">Change</span><span class="fakebtn">Skip</span></div>
+      <div class="bubble bot">How was the money paid or taken?</div>
+      <div class="btnrow"><span class="fakebtn">Bank transfer</span><span class="fakebtn">Card</span><span class="fakebtn">eZ Cash</span></div>
+      <small class="muted">Taken from the emulator test on 1 Dec</small>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+      <h3>How the agent works</h3>
+      <ol>
+        <li><b>Prefill</b> from the check: scam type, origin, time, masked message, links and numbers, and the follow-up answers.</li>
+        <li><b>Code picks the next question</b>, in form order, from reviewed templates. Questions with choices show buttons.</li>
+        <li><b>Each answer is masked on the phone and again on the server</b>, then Gemini proposes values for the open fields. Each value needs an exact quote from the answer, and amounts and card digits must come from that quote. Banks and insurers come from fixed code lists.</li>
+        <li><b>The user confirms</b> each proposal (Yes, Change or Skip). A fact the user didn't give stays empty.</li>
+        <li><b>The helper stops</b> when every required field is filled or skipped, or after 10 questions.</li>
+      </ol>
+      <div class="callout warn"><p><b>Gemini down, slow (over 8 s) or over quota:</b> the form switches to the "Basic form (AI unavailable)" with every field shown, and stays there. The statement then comes from the template.</p></div>
+    </div>
+  </div>
+  <div class="twocol">
+    <div>
+      <h3>Statement without invented facts</h3>
+      <p class="muted">Gemini writes only the English statement, using <code>{placeholders}</code> such as <code>{amount_lost}</code>. Code rejects any draft with a digit Gemini wrote itself or an unknown placeholder, then fills in the confirmed values. The Sinhala or Tamil version is the reviewed template.</p>
+    </div>
+    <div>
+      <h3>Identity stays away from Gemini</h3>
+      <p class="muted">Name, NIC, phone and district are encrypted with Fernet, given per complaint with consent, and shown only to signed-in admins. Each view is logged before the details are shown. They are deleted on "Delete my data" or 180 days after the ticket closes.</p>
+    </div>
+  </div>
+</section>
+
+<section id="portal">
+  <span class="eyebrow">Part C · React web app</span>
+  <h2>The Authority Desk</h2>
+  <div class="desk" aria-label="Mock-up of the Authority Desk inbox">
+    <div class="demo-banner">Demo portal for DevFest AI Kasthiram. Not a government system.</div>
+    <div class="dbar"><b>Tickets · every department</b><span class="muted">admin1@desk.demo</span></div>
+    <div class="cols">
+      <div class="side">
+        <div class="on"><span>All</span><span>11</span></div>
+        <div><span>New</span><span>5</span></div>
+        <div><span>In review</span><span>4</span></div>
+        <div><span>Action taken</span><span>1</span></div>
+        <div><span>Closed</span><span>1</span></div>
+      </div>
+      <div class="main"><table>
+        <thead><tr><th>Ref</th><th>Risk</th><th>Type</th><th>Departments</th><th>Lost</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">SP-2026-000027</td><td><span class="tag t-danger">Critical</span></td><td>OTP</td><td>Cyber, Police, Banking</td><td class="n">25,000</td></tr>
+          <tr><td class="mono">SP-2026-000078</td><td><span class="tag t-danger">Critical</span></td><td>INS</td><td>Insurance, Police</td><td class="n">7,500</td></tr>
+          <tr><td class="mono">SP-2026-000075</td><td><span class="tag t-warn">Medium</span></td><td>INV</td><td>Banking, Police</td><td class="n">180,000</td></tr>
+        </tbody>
+      </table><p class="muted" style="padding:8px 14px;font-size:.8rem">Seeded demo data and the emulator test ticket.</p></div>
+    </div>
+  </div>
+  <div class="twocol">
+    <div>
+      <h3>Pages</h3>
+      <ul>
+        <li><b>Sign in</b>: Firebase email (dev mode with a seeded officer id locally)</li>
+        <li><b>Tickets</b>: every department, Critical first; filters by department, status, risk, type, district and dates; refreshes every 10 s</li>
+        <li><b>Ticket</b>: approved statement, confirmed facts, follow-up answers, masked message, indicators with counts, similar tickets, AI summary, timeline</li>
+        <li><b>Overview</b>: counts by status, department, type, district and day; most reported links and numbers</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Admin actions (all logged)</h3>
+      <ul>
+        <li>Move status forward; close with an outcome (resolved, not actionable, duplicate)</li>
+        <li>Add, remove or reorder department labels</li>
+        <li>Internal notes, never shown to the citizen</li>
+        <li>View the complainant's details (logged first)</li>
+      </ul>
+    </div>
+  </div>
+  <pre class="mermaid">
+stateDiagram-v2
+  direction LR
+  [*] --> New: citizen approves
+  New --> InReview
+  InReview --> ActionTaken
+  ActionTaken --> Closed: resolved
+  New --> Closed: duplicate / not actionable
+  InReview --> Closed: duplicate / not actionable
+  Closed --> [*]
+  </pre>
+  <p class="muted">The citizen sees: New → Received · In review → Being looked at · Action taken → Action taken · Closed → Closed.</p>
+</section>
+
+<section id="data">
+  <span class="eyebrow">Data model</span>
+  <h2>Schema changes (one Alembic migration)</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Table</th><th>Change</th><th>Key fields</th></tr></thead>
+    <tbody>
+      <tr><td><code>complaints</code></td><td><span class="tag t-new">new</span></td><td>user, check, status (collecting, review, submitted, abandoned), source (helper or form), lang, follow-up answers, departments, fields, pending proposals, questions asked, masked narrative, statements, approved draft hash, approved and submitted times</td></tr>
+      <tr><td><code>complainants</code></td><td><span class="tag t-new">new</span></td><td>name, NIC, phone (encrypted), district, consent time</td></tr>
+      <tr><td><code>cases</code> (the ticket)</td><td><span class="tag t-warn">changed</span></td><td>+ complaint, department labels, suggested department, not judged a scam, outcome, closed time, risk; statuses New, In review, Action taken, Closed</td></tr>
+      <tr><td><code>officers</code></td><td><span class="tag t-warn">changed</span></td><td>one role (admin), + email, + active</td></tr>
+      <tr><td><code>case_events</code></td><td><span class="tag t-acc">reused</span></td><td>timeline and audit: submitted, status changed, note added, departments changed, closed, identity viewed, identity deleted, AI summary added</td></tr>
+      <tr><td>Departments</td><td><span class="tag t-acc">JSON file</span></td><td><code>data/departments.json</code> with the routing table; no table needed</td></tr>
+      <tr><td><code>ScamType</code></td><td><span class="tag t-warn">changed</span></td><td>+ INS in the enum, the prompt, the templates, the dashboard types and the eval</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="api">
+  <span class="eyebrow">API</span>
+  <h2>Routes added in phase 2</h2>
+  <div class="twocol">
+    <div>
+      <h3>App (device token)</h3>
+      <div class="tablewrap"><table><tbody>
+        <tr><td class="mono">POST /app/complaints</td><td>start or resume, from a check</td></tr>
+        <tr><td class="mono">POST …/{id}/answer</td><td>text, or confirm / change / skip</td></tr>
+        <tr><td class="mono">PUT …/{id}/fields</td><td>whole form and basic form</td></tr>
+        <tr><td class="mono">POST …/{id}/review</td><td>statements + draft_hash</td></tr>
+        <tr><td class="mono">PUT …/{id}/identity</td><td>with consent; encrypted</td></tr>
+        <tr><td class="mono">POST …/{id}/submit</td><td>approved hash → SP reference</td></tr>
+        <tr><td class="mono">GET /app/reports</td><td>my complaints, read-only status</td></tr>
+        <tr><td class="mono">DELETE /app/me/details</td><td>remove my identity everywhere</td></tr>
+        <tr><td class="mono">GET /app/departments</td><td>picker for Low checks</td></tr>
+      </tbody></table></div>
+    </div>
+    <div>
+      <h3>Authority Desk (Firebase ID token)</h3>
+      <div class="tablewrap"><table><tbody>
+        <tr><td class="mono">GET /desk/me</td><td>the signed-in admin</td></tr>
+        <tr><td class="mono">GET /desk/tickets</td><td>inbox with filters</td></tr>
+        <tr><td class="mono">GET /desk/tickets/{id}</td><td>detail, no identity</td></tr>
+        <tr><td class="mono">GET …/{id}/identity</td><td>logged first</td></tr>
+        <tr><td class="mono">PATCH /desk/tickets/{id}</td><td>status, outcome, departments</td></tr>
+        <tr><td class="mono">POST …/{id}/notes</td><td>internal note</td></tr>
+        <tr><td class="mono">GET /desk/stats</td><td>overview</td></tr>
+        <tr><td class="mono">GET /desk/departments</td><td>labels and filters</td></tr>
+      </tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="safety">
+  <span class="eyebrow">Safety</span>
+  <h2>How phase 2 keeps the constitution</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Rule</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Mask before Gemini or storage</td><td>Answers are masked on the phone and on the server. NIC numbers are now masked too. Identity never goes to Gemini (tested).</td></tr>
+      <tr><td>Never invent a fact</td><td>Each value needs a quote, the user confirms each one, and empty stays empty. Statements use placeholders only (tested: 0 invented).</td></tr>
+      <tr><td>Code decides</td><td>Routing comes from a table, and Critical is set by code. A Gemini department suggestion is never applied.</td></tr>
+      <tr><td>User approves every filing</td><td>Submit needs the approved <code>draft_hash</code>. Nothing goes to a real authority.</td></tr>
+      <tr><td>Sinhala/Tamil reviewed</td><td>The local statement and all questions are templates. They wait for the native speaker and fall back to English.</td></tr>
+      <tr><td>No hidden fallback</td><td>"Basic form (AI unavailable)" and "AI summary" labels.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout warn"><p><b>Constitution amendment needed before merge (owner: Sathursan):</b> principle I (new Gemini uses), principle V (identity per complaint, encrypted, with consent), and principle VI (the Authority Desk replaces the CERT-form copy). The draft is in <code>specs/007-complaint-desk/amendment-draft.md</code>.</p></div>
+</section>
+
+<section id="results">
+  <span class="eyebrow">Results, 1 Dec 2026</span>
+  <h2>What was measured</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Complaint helper, 20 scripted conversations (en, si, ta, Singlish, Tanglish), real Gemini</td><td>93% of facts captured (100% in every case where Gemini answered) · 0 wrong or invented · median 2.5 questions · PASS</td></tr>
+      <tr><td>Same, with the AI off</td><td>20/20 end in the labelled basic form · PASS</td></tr>
+      <tr><td>End to end on the Android emulator</td><td>SMS check → follow-ups → helper → identity → approve → SP-2026-000027 → seen and worked in the Authority Desk → "Being looked at" in the app</td></tr>
+      <tr><td>Automated tests</td><td>Backend 631 · mobile 203 · dashboard 5 (demo notice on every page)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="risks">
+  <span class="eyebrow">Risks</span>
+  <h2>What to watch before the demo</h2>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>Free Gemini plan: 15 requests per minute; one complaint uses 3–5 calls</td><td>Turn on billing for the demo key. The app falls back to the labelled basic form, so it stays safe.</td></tr>
+      <tr><td>Gemini slower than 8 s at busy times</td><td>The same labelled fallback. Watch latency on the demo day.</td></tr>
+      <tr><td>Sinhala and Tamil text not yet reviewed</td><td>The native speaker fills <code>si.json</code> and <code>ta.json</code> and checks the app's drafts.</td></tr>
+      <tr><td>Firebase sign-in not yet tried</td><td>Create the project and admin users; dev sign-in works locally.</td></tr>
+      <tr><td>An amount a few words after "code" is masked as a possible OTP</td><td>The helper asks for the amount on its own next. The masking stays cautious on purpose.</td></tr>
+      <tr><td>The demo portal is mistaken for a real agency</td><td>Generic names, no logos, the demo notice on every page.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+mermaid.initialize({ startOnLoad: false, theme: 'neutral', securityLevel: 'loose' });
+mermaid.run({ querySelector: 'pre.mermaid' }).then(() => { document.body.setAttribute('data-ready','1'); });
+</script>
+</body></html>

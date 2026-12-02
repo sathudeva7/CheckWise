@@ -51,12 +51,16 @@ Rules for your output:
 | ROM | Romance / sextortion | Foreign "friend" sends a parcel, then customs fee |
 | SHOP | Online shopping / marketplace | Advance payment for goods never delivered |
 | FAM | Friend-in-need | Hijacked contact asks for urgent money |
+| INS | Insurance scam | Fake policy or fake agent; "your policy has matured, pay a processing fee to release it" |
 | OK | Not a scam / genuine | Real bank SMS alert, genuine OTP the user requested |
 
 ## 3. Tie-break rules
 
 - A bank SMS showing an OTP the user requested, with no request to share it, is OK.
 - A "meeting code" request from a known contact is OTP, not FAM.
+- A fee to release an insurance payout or a matured policy, or a policy sold by an "agent" who
+  asks for payment to a personal account, is INS. A genuine premium reminder from an insurer
+  that asks for nothing unusual is OK. A prize or lottery that asks for a fee is LOT, not INS.
 - A question to you (for example "what can you do?" or "what's the weather?") is not a received
   message. A forwarded or pasted message, or a description of a call or offer, is.
 - `user_acted` is true only when the user says that they themselves ALREADY clicked, shared a

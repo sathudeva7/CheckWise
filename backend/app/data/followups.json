@@ -1,0 +1,64 @@
+{
+  "_readme": "Follow-up questions a High verdict asks (spec 007 FR-003). Texts are templates followup.<key>. A 'yes' to any acted key makes a High check Critical (code, constitution II). used_bank_card only adds the bank to the routing.",
+  "acted_keys": [
+    "opened_link",
+    "shared_code",
+    "installed_app",
+    "sent_money"
+  ],
+  "by_type": {
+    "OTP": [
+      "shared_code",
+      "sent_money"
+    ],
+    "IMP": [
+      "shared_code",
+      "sent_money",
+      "used_bank_card"
+    ],
+    "BNK": [
+      "opened_link",
+      "shared_code",
+      "sent_money"
+    ],
+    "APK": [
+      "installed_app",
+      "shared_code",
+      "sent_money"
+    ],
+    "JOB": [
+      "sent_money",
+      "used_bank_card"
+    ],
+    "INV": [
+      "sent_money",
+      "used_bank_card"
+    ],
+    "LOT": [
+      "shared_code",
+      "sent_money",
+      "used_bank_card"
+    ],
+    "LOAN": [
+      "installed_app",
+      "sent_money"
+    ],
+    "ROM": [
+      "sent_money",
+      "used_bank_card"
+    ],
+    "SHOP": [
+      "sent_money",
+      "used_bank_card"
+    ],
+    "FAM": [
+      "shared_code",
+      "sent_money"
+    ],
+    "INS": [
+      "shared_code",
+      "sent_money",
+      "used_bank_card"
+    ]
+  }
+}
