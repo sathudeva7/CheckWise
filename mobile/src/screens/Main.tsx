@@ -8,13 +8,14 @@ import { Button, Card, H1, H2, InfoRow, Label, Note, Pill, Screen, Small, Switch
 import { appStore } from '../alerts/appStore';
 import { deleteAll } from '../alerts/store';
 import { scenario, type ScenarioKey } from '../data/samples';
-import { languages } from '../i18n';
+import { fill, languages } from '../i18n';
 import {
   areAlertsAllowed,
   openAccessSettings,
   postAlert,
   resetContactSkips,
 } from '../../modules/notification-listener';
+import { hasUpdate } from '../reports';
 import { clearShared } from '../shared';
 import { APP_LABELS, type AppKey, appNameFor, useApp } from '../state';
 import { colors, riskStyle, type } from '../theme';
@@ -230,7 +231,7 @@ export function HomeScreen() {
 
 /** Screen 20: the citizen's complaints with their read-only status (spec 007 FR-035). */
 export function ReportsScreen() {
-  const { t, state } = useApp();
+  const { t, state, go } = useApp();
   const [reports, setReports] = useState<MyReport[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -260,6 +261,7 @@ export function ReportsScreen() {
       ref_no: r.ref,
       submitted_at: new Date(r.at).toISOString(),
       departments: r.departments,
+      status: 'received' as const,
       status_text: r.statusText,
       details_deleted: false,
     }));
@@ -270,15 +272,31 @@ export function ReportsScreen() {
         <Note icon="info" text={t.c_fail} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
       ) : null}
       {shown.map((r) => (
-        <Card key={r.ref_no} style={{ gap: 8 }}>
-          <View style={styles.spaceBetween}>
-            <Label>{t.rep_ref}</Label>
-            <Small>{new Date(r.submitted_at).toLocaleDateString()}</Small>
-          </View>
-          <Text style={styles.ref}>{r.ref_no}</Text>
-          <Small style={{ fontSize: 16, color: colors.text }}>{r.departments.join(' · ')}</Small>
-          <Pill text={r.status_text} bg={colors.primaryTint} fg={colors.primary} />
-        </Card>
+        <Pressable
+          key={r.ref_no}
+          accessibilityRole="button"
+          accessibilityLabel={fill(t.rep_open, { ref: r.ref_no })}
+          onPress={() => go('reportDetail', { reportRef: r.ref_no })}
+          style={({ pressed }) => pressed && { opacity: 0.7 }}
+        >
+          <Card style={{ gap: 8 }}>
+            <View style={styles.spaceBetween}>
+              <Label>{t.rep_ref}</Label>
+              <Small>{new Date(r.submitted_at).toLocaleDateString()}</Small>
+            </View>
+            <Text style={styles.ref}>{r.ref_no}</Text>
+            <Small style={{ fontSize: 16, color: colors.text }}>{r.departments.join(' · ')}</Small>
+            <View style={styles.spaceBetween}>
+              <View style={{ flexDirection: 'row', gap: 8, flexShrink: 1, flexWrap: 'wrap' }}>
+                <Pill text={r.status_text} bg={colors.primaryTint} fg={colors.primary} />
+                {hasUpdate(r, state.reportsSeen) ? (
+                  <Pill text={t.rep_updated} bg={colors.primary} fg={colors.white} />
+                ) : null}
+              </View>
+              <Icon name="chevron" color={colors.textFaint} />
+            </View>
+          </Card>
+        </Pressable>
       ))}
       <Note
         icon="info"

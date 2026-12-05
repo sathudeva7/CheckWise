@@ -125,6 +125,7 @@
   "report_status.looking": "Being looked at",
   "report_status.action": "Action taken",
   "report_status.closed": "Closed",
+  "report_wait": "While you wait: if more money leaves your account, call your bank's 24-hour line ({bank_note}). The authorities never ask for money or a code to move your report forward. Anyone who does is a scammer.",
   "not_judged_scam": "Not judged a scam by the check",
   "todo.OTP": "Do not share any code. If you already shared it, open WhatsApp now, re-register your number, turn on two-step verification, and warn your contacts.",
   "todo.IMP": "Police, CID and CBSL officers never ask for money or codes by phone or message. Do not pay or share anything. End the call or chat.",

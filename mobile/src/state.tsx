@@ -8,6 +8,7 @@ import { type Lang, type Strings, stringsFor } from './i18n';
 import { IOS_MESSAGES_SOURCE } from './iphoneFound';
 import { readIphoneFound, setSharedSettings } from './shared';
 import type { ComplaintView, ReviewView } from './complaint';
+import type { SeenReports } from './reports';
 import type { CheckResponse } from './verdictView';
 
 /** A complaint this install filed (spec 007); kept in memory until "My reports" reads the server. */
@@ -34,6 +35,7 @@ export type ScreenName =
   | 'draft'
   | 'sent'
   | 'reports'
+  | 'reportDetail'
   | 'settings'
   | 'delete'
   | 'deleted'
@@ -102,6 +104,10 @@ export type State = {
   consent: boolean;
   /** Complaints filed from this install since the app opened, newest first. */
   filedReports: FiledReport[];
+  /** The report "My reports" opened (its reference). */
+  reportRef: string | null;
+  /** Reference -> status the user last opened (from storage), for the "Updated" badge. */
+  reportsSeen: SeenReports;
 };
 
 /** How often Home re-reads the iPhone action's found scams while the app is open (spec 003). */
@@ -145,6 +151,8 @@ export const initialState: State = {
   district: '',
   consent: false,
   filedReports: [],
+  reportRef: null,
+  reportsSeen: {},
 };
 
 type Action =
@@ -161,6 +169,7 @@ function fromStore(s: StoredState): Partial<State> {
     kept: s.counter.weekStart === weekStartOf(Date.now()) ? s.counter.kept : 0,
     waitingCount: s.waiting.length,
     decisions: s.log,
+    reportsSeen: s.reportsSeen,
   };
 }
 

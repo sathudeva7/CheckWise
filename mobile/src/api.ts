@@ -250,7 +250,34 @@ export type MyReport = {
 
 export function listReports(lang: Lang): Promise<ComplaintResult<MyReport[]>> {
   const isList = (v: unknown): v is MyReport[] => Array.isArray(v);
-  return complaintCall(lang, 'GET', '/app/reports', undefined, isList);
+  return complaintCall(lang, 'GET', `/app/reports?lang=${lang}`, undefined, isList);
+}
+
+/** One step of a report's progress; `at` is null until the desk reaches it. */
+export type ReportStep = {
+  status: MyReport['status'];
+  text: string;
+  at: string | null;
+  done: boolean;
+  current: boolean;
+};
+
+/** One report opened from "My reports": still read-only, never notes or the AI summary. */
+export type ReportDetail = MyReport & {
+  steps: ReportStep[];
+  statement_local: string | null;
+  statement_en: string | null;
+  advice: string | null;
+  wait_advice: string;
+};
+
+function isReportDetail(v: unknown): v is ReportDetail {
+  const d = v as Partial<ReportDetail> | null;
+  return typeof d === 'object' && d !== null && typeof d.ref_no === 'string' && Array.isArray(d.steps);
+}
+
+export function getReport(lang: Lang, refNo: string): Promise<ComplaintResult<ReportDetail>> {
+  return complaintCall(lang, 'GET', `/app/reports/${encodeURIComponent(refNo)}?lang=${lang}`, undefined, isReportDetail);
 }
 
 /** "Delete my data" (spec 007 FR-036): the server removes name, NIC and phone from every complaint. */

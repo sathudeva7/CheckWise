@@ -8,6 +8,8 @@ PUT    /app/complaints/{id}/identity    name, NIC, phone, district, with consent
 POST   /app/complaints/{id}/submit      the approved text -> one ticket with an SP reference
 DELETE /app/complaints/{id}             discard an unfinished complaint
 GET    /app/departments                 the department picker for Low / "not a scam" reports
+GET    /app/reports                     "My reports": the device's complaints, read-only status
+GET    /app/reports/{ref_no}            one report: status steps, approved statement, advice
 
 Every user-facing string comes from the templates in the complaint's language. Identity is
 never returned to the app and never sent to Gemini.
@@ -19,7 +21,16 @@ import logging
 from datetime import UTC, datetime, timedelta, timezone
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Path,
+    Query,
+    Response,
+    status,
+)
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 from sqlalchemy import select
@@ -54,6 +65,7 @@ from app.db import db_session
 from app.models import (
     Analysis,
     Case,
+    CaseEvent,
     CaseStatus,
     Complainant,
     Complaint,
@@ -565,16 +577,77 @@ _CITIZEN_STATUS = {
     CaseStatus.ACTION_TAKEN: "action",
     CaseStatus.CLOSED: "closed",
 }
+# "My reports" follows the app's language at once; the saved one is only the fallback.
+LangQuery = Annotated[ReplyLanguage | None, Query()]
+_STEPS = (CaseStatus.NEW, CaseStatus.IN_REVIEW, CaseStatus.ACTION_TAKEN, CaseStatus.CLOSED)
+
+
+def _report_row(
+    t: dict[str, str], case: Case, comp: Complaint, has_identity: bool
+) -> dict[str, Any]:
+    key = _CITIZEN_STATUS[case.status]
+    return {
+        "ref_no": case.ref_no,
+        "submitted_at": (comp.submitted_at or case.created_at).isoformat(),
+        "scam_type_label": comp.fields.get("scam_type", {}).get("value"),
+        "departments": [t.get(f"dept.{d}", d) for d in case.departments],
+        "status": key,
+        "status_text": t[f"report_status.{key}"],
+        "details_deleted": not has_identity,
+    }
+
+
+def _report_steps(
+    t: dict[str, str], case: Case, comp: Complaint, events: list[CaseEvent]
+) -> list[dict[str, Any]]:
+    """Received → Being looked at → Action taken → Closed, with the day each was reached.
+
+    Only the desk's status moves are read; notes and other events never reach the citizen.
+    A step the desk skipped on the way to Closed is left out.
+    """
+    reached: dict[CaseStatus, datetime | None] = {
+        CaseStatus.NEW: comp.submitted_at or case.created_at
+    }
+    for e in events:
+        if e.action != "status_changed" or not e.note:
+            continue
+        try:
+            target = CaseStatus(e.note.rsplit(" -> ", 1)[-1])
+        except ValueError:
+            continue
+        reached.setdefault(target, e.created_at)
+    if case.status == CaseStatus.CLOSED and reached.get(CaseStatus.CLOSED) is None:
+        reached[CaseStatus.CLOSED] = case.closed_at
+    now = _STEPS.index(case.status)
+    out: list[dict[str, Any]] = []
+    for i, step in enumerate(_STEPS):
+        if case.status == CaseStatus.CLOSED and step not in reached:
+            continue
+        at = reached.get(step) if i <= now else None
+        key = _CITIZEN_STATUS[step]
+        out.append(
+            {
+                "status": key,
+                "text": t[f"report_status.{key}"],
+                "at": at.isoformat() if at else None,
+                "done": i <= now,
+                "current": i == now,
+            }
+        )
+    return out
 
 
 @router.get("/reports")
-async def my_reports(device: DeviceDep, session: SessionDep) -> list[dict[str, Any]]:
+async def my_reports(
+    device: DeviceDep, session: SessionDep, lang: LangQuery = None
+) -> list[dict[str, Any]]:
     """The device's own complaints, newest first, with a read-only status (FR-035).
 
-    Internal notes, the AI summary and outcomes are never included.
+    Internal notes, the AI summary and outcomes are never included. `lang` is the app's current
+    language; without it, the language the server last saw from this install.
     """
     user = await session.get(User, device.user_id)
-    t = load_templates(_lang(user))
+    t = load_templates(lang or _lang(user))
     rows = (
         await session.execute(
             select(Case, Complaint, Complainant.complaint_id)
@@ -585,21 +658,52 @@ async def my_reports(device: DeviceDep, session: SessionDep) -> list[dict[str, A
             .limit(50)
         )
     ).all()
-    out: list[dict[str, Any]] = []
-    for case, comp, complainant_id in rows:
-        key = _CITIZEN_STATUS[case.status]
-        out.append(
-            {
-                "ref_no": case.ref_no,
-                "submitted_at": (comp.submitted_at or case.created_at).isoformat(),
-                "scam_type_label": comp.fields.get("scam_type", {}).get("value"),
-                "departments": [t.get(f"dept.{d}", d) for d in case.departments],
-                "status": key,
-                "status_text": t[f"report_status.{key}"],
-                "details_deleted": complainant_id is None,
-            }
+    return [_report_row(t, case, comp, cid is not None) for case, comp, cid in rows]
+
+
+@router.get("/reports/{ref_no}")
+async def my_report(
+    ref_no: Annotated[str, Path(max_length=32)],
+    device: DeviceDep,
+    session: SessionDep,
+    lang: LangQuery = None,
+) -> dict[str, Any]:
+    """One of the device's own complaints: its status steps, the statement the user approved,
+    and what to do while waiting (FR-035). Still read-only: no notes, AI summary or outcome.
+    """
+    row = (
+        await session.execute(
+            select(Case, Complaint, Complainant.complaint_id)
+            .join(Complaint, Case.complaint_id == Complaint.id)
+            .outerjoin(Complainant, Complainant.complaint_id == Complaint.id)
+            .where(Case.ref_no == ref_no, Complaint.user_id == device.user_id)
         )
-    return out
+    ).first()
+    if row is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "unknown report")
+    case, comp, complainant_id = row
+    user = await session.get(User, device.user_id)
+    t = load_templates(lang or _lang(user))
+    events = list(
+        await session.scalars(
+            select(CaseEvent).where(CaseEvent.case_id == case.id).order_by(CaseEvent.id)
+        )
+    )
+    analysis = await session.get(Analysis, case.analysis_id)
+    scam_type = analysis.scam_type if analysis else None
+    advice = (
+        t.get(f"todo.{scam_type.value}")
+        if scam_type is not None and scam_type != ScamType.OK
+        else None
+    )
+    return {
+        **_report_row(t, case, comp, complainant_id is not None),
+        "steps": _report_steps(t, case, comp, events),
+        "statement_local": comp.statement_local,
+        "statement_en": comp.statement_en,
+        "advice": advice,
+        "wait_advice": t["report_wait"].format(bank_note=t["bank_note"]),
+    }
 
 
 @router.delete("/me/details", status_code=status.HTTP_204_NO_CONTENT)

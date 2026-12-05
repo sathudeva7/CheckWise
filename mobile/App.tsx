@@ -28,6 +28,7 @@ import { useInsets } from './src/insets';
 import { verdictIdOf } from './src/iphoneFound';
 import { DeveloperScreen } from './src/screens/Developer';
 import { IphoneSetupScreen } from './src/screens/IphoneSetup';
+import { ReportDetailScreen } from './src/screens/ReportDetail';
 import { readIphoneFound } from './src/shared';
 import {
   DeleteScreen,
@@ -103,6 +104,7 @@ const SCREENS: Record<ScreenName, () => JSX.Element> = {
   draft: DraftScreen,
   sent: SentScreen,
   reports: ReportsScreen,
+  reportDetail: ReportDetailScreen,
   settings: SettingsScreen,
   delete: DeleteScreen,
   deleted: DeletedScreen,
@@ -135,6 +137,7 @@ function backTarget(state: State): ScreenName | null {
     draft: 'details',
     sent: 'home',
     reports: 'home',
+    reportDetail: 'reports',
     settings: 'home',
     delete: 'settings',
     developer: 'settings',
@@ -254,7 +257,9 @@ function Router() {
         ? 'Developer'
         : state.screen === 'iphoneSetup'
           ? t.ios_setup_row
-          : undefined;
+          : state.screen === 'reportDetail'
+            ? t.rep_title
+            : undefined;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
