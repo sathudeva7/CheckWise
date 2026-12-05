@@ -3,6 +3,7 @@ import { BrowserRouter, NavLink, Navigate, Route, Routes, useNavigate } from "re
 import { Brand } from "./components/Brand";
 import { DemoNotice } from "./components/DemoNotice";
 import { Alert, Chart, Inbox, LogOut } from "./components/Icons";
+import { ThemeSwitch } from "./components/ThemeSwitch";
 import { fetchMe } from "./lib/api";
 import { isSignedIn, onAuthChange, signOut } from "./lib/auth";
 import type { Me } from "./lib/types";
@@ -25,6 +26,7 @@ function Sidebar({ me }: { me: Me }) {
           <Chart /> Overview
         </NavLink>
       </nav>
+      <ThemeSwitch />
       <div className="side-foot">
         <span className="avatar" aria-hidden="true">
           {me.email.slice(0, 1).toUpperCase()}
