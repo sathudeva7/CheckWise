@@ -18,7 +18,7 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
         <li key={i}>
           <div className="timeline-head">
             <strong>{LABELS[e.action] ?? e.action}</strong>
-            <span className="muted">
+            <span className="timeline-meta">
               {new Date(e.at).toLocaleString()} · {e.actor}
             </span>
           </div>

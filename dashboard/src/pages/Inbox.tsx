@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Alert, Clock, Coins, Inbox as InboxIcon } from "../components/Icons";
 import { RiskTag, StatusTag } from "../components/RiskTag";
 import { fetchDepartments, fetchTickets } from "../lib/api";
 import type { Department, TicketFilters, TicketSummary } from "../lib/types";
@@ -29,7 +30,20 @@ function age(hours: number): string {
   return `${Math.floor(hours / 24)} d`;
 }
 
+function Stat(props: { icon: ReactNode; tone?: string; value: string; label: string }) {
+  return (
+    <div className="stat">
+      <span className={`stat-icon ${props.tone ?? ""}`}>{props.icon}</span>
+      <span>
+        <div className="stat-value">{props.value}</div>
+        <div className="stat-label">{props.label}</div>
+      </span>
+    </div>
+  );
+}
+
 export function InboxPage() {
+  const navigate = useNavigate();
   const [filters, setFilters] = useState<TicketFilters>({});
   const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
@@ -61,69 +75,122 @@ export function InboxPage() {
   const names = Object.fromEntries(departments.map((d) => [d.code, d.name]));
   const set = (key: keyof TicketFilters, value: string) =>
     setFilters({ ...filters, [key]: value || undefined });
+  const filtered = Object.values(filters).some(Boolean);
+
+  const list = tickets ?? [];
+  const open = list.filter((t) => t.status !== "Closed");
+  const urgent = open.filter((t) => t.risk === "Critical" || t.risk === "High").length;
+  const fresh = list.filter((t) => t.status === "New").length;
+  const lost = list.reduce((sum, t) => sum + (t.amount_lost ?? 0), 0);
 
   return (
     <section>
       <div className="page-head">
-        <h2>Tickets</h2>
-        <span className="muted">Every department · Critical first · updates every 10 seconds</span>
+        <div>
+          <h2>Tickets</h2>
+          <p className="page-sub">Every department · Critical first</p>
+        </div>
+        <span className="live">
+          <span className="live-dot" aria-hidden="true" />
+          Live · updates every 10 seconds
+        </span>
       </div>
-      <div className="filters">
-        <select
-          id="filter-department"
-          aria-label="Department"
-          value={filters.department ?? ""}
-          onChange={(e) => set("department", e.target.value)}
-        >
-          <option value="">All departments</option>
-          {departments.map((d) => (
-            <option key={d.code} value={d.code}>
-              {d.name}
-            </option>
-          ))}
-        </select>
-        <select
-          id="filter-status"
-          aria-label="Status"
-          value={filters.status ?? ""}
-          onChange={(e) => set("status", e.target.value)}
-        >
-          <option value="">Any status</option>
-          {STATUSES.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          id="filter-risk"
-          aria-label="Risk"
-          value={filters.risk ?? ""}
-          onChange={(e) => set("risk", e.target.value)}
-        >
-          <option value="">Any risk</option>
-          {RISKS.map((r) => (
-            <option key={r}>{r}</option>
-          ))}
-        </select>
-        <select
-          id="filter-type"
-          aria-label="Scam type"
-          value={filters.type ?? ""}
-          onChange={(e) => set("type", e.target.value)}
-        >
-          <option value="">Any type</option>
-          {TYPES.map((t) => (
-            <option key={t}>{t}</option>
-          ))}
-        </select>
-        <input
-          id="filter-district"
-          aria-label="District"
-          placeholder="District"
-          value={filters.district ?? ""}
-          onChange={(e) => set("district", e.target.value)}
-        />
-        <label className="inline">
-          From{" "}
+
+      {tickets ? (
+        <div className="stats" aria-label="Summary of the tickets shown">
+          <Stat icon={<InboxIcon size={20} />} value={String(open.length)} label="Open tickets" />
+          <Stat
+            icon={<Alert size={20} />}
+            tone="critical"
+            value={String(urgent)}
+            label="Critical or high, open"
+          />
+          <Stat
+            icon={<Clock size={20} />}
+            tone="info"
+            value={String(fresh)}
+            label="Not yet reviewed"
+          />
+          <Stat
+            icon={<Coins size={20} />}
+            tone="low"
+            value={`LKR ${lost.toLocaleString()}`}
+            label="Money reported lost"
+          />
+        </div>
+      ) : null}
+
+      <div className="toolbar">
+        <label className="field">
+          Department
+          <select
+            id="filter-department"
+            aria-label="Department"
+            value={filters.department ?? ""}
+            onChange={(e) => set("department", e.target.value)}
+          >
+            <option value="">All departments</option>
+            {departments.map((d) => (
+              <option key={d.code} value={d.code}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Status
+          <select
+            id="filter-status"
+            aria-label="Status"
+            value={filters.status ?? ""}
+            onChange={(e) => set("status", e.target.value)}
+          >
+            <option value="">Any status</option>
+            {STATUSES.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Risk
+          <select
+            id="filter-risk"
+            aria-label="Risk"
+            value={filters.risk ?? ""}
+            onChange={(e) => set("risk", e.target.value)}
+          >
+            <option value="">Any risk</option>
+            {RISKS.map((r) => (
+              <option key={r}>{r}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          Scam type
+          <select
+            id="filter-type"
+            aria-label="Scam type"
+            value={filters.type ?? ""}
+            onChange={(e) => set("type", e.target.value)}
+          >
+            <option value="">Any type</option>
+            {TYPES.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          District
+          <input
+            id="filter-district"
+            aria-label="District"
+            placeholder="Any district"
+            value={filters.district ?? ""}
+            onChange={(e) => set("district", e.target.value)}
+          />
+        </label>
+        <label className="field">
+          From
           <input
             id="filter-from"
             type="date"
@@ -131,8 +198,8 @@ export function InboxPage() {
             onChange={(e) => set("from", e.target.value)}
           />
         </label>
-        <label className="inline">
-          To{" "}
+        <label className="field">
+          To
           <input
             id="filter-to"
             type="date"
@@ -140,52 +207,112 @@ export function InboxPage() {
             onChange={(e) => set("to", e.target.value)}
           />
         </label>
+        <span className="spacer" />
+        {filtered ? (
+          <button type="button" className="secondary" onClick={() => setFilters({})}>
+            Clear filters
+          </button>
+        ) : null}
       </div>
 
-      {error ? <p role="alert">Could not load tickets: {error}</p> : null}
-      {tickets === null && !error ? <p>Loading tickets…</p> : null}
-      {tickets && tickets.length === 0 ? <p className="muted">No tickets match.</p> : null}
+      {error ? (
+        <p className="alert" role="alert">
+          <Alert size={18} /> Could not load tickets: {error}
+        </p>
+      ) : null}
+
+      {tickets === null && !error ? (
+        <div className="table-card" aria-busy="true">
+          <div style={{ padding: 20, display: "grid", gap: 14 }}>
+            <p className="muted" style={{ margin: 0 }}>
+              Loading tickets…
+            </p>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="skeleton" />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
+      {tickets && tickets.length === 0 ? (
+        <div className="state">
+          <span className="state-icon">
+            <InboxIcon size={24} />
+          </span>
+          <h3>{filtered ? "No tickets match these filters" : "No tickets yet"}</h3>
+          <p>
+            {filtered
+              ? "Try clearing a filter to see more tickets."
+              : "When a citizen sends a complaint from the Suraksha-Pay app, it appears here within 10 seconds."}
+          </p>
+        </div>
+      ) : null}
+
       {tickets && tickets.length > 0 ? (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Reference</th>
-                <th>Risk</th>
-                <th>Type</th>
-                <th>Departments</th>
-                <th>Status</th>
-                <th>Lost (LKR)</th>
-                <th>District</th>
-                <th>Age</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tickets.map((t) => (
-                <tr key={t.id}>
-                  <td>
-                    <Link to={`/tickets/${t.id}`}>{t.ref_no}</Link>
-                    {t.not_judged_scam ? (
-                      <span className="tag muted-tag">not judged a scam</span>
-                    ) : null}
-                  </td>
-                  <td>
-                    <RiskTag risk={t.risk} />
-                  </td>
-                  <td>{t.scam_type ?? "Unknown"}</td>
-                  <td>{t.departments.map((d) => names[d] ?? d).join(", ")}</td>
-                  <td>
-                    <StatusTag status={t.status} />
-                  </td>
-                  <td className="num">
-                    {t.amount_lost === null ? "—" : t.amount_lost.toLocaleString()}
-                  </td>
-                  <td>{t.district ?? "—"}</td>
-                  <td className="num">{age(t.age_hours)}</td>
+        <div className="table-card">
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Risk</th>
+                  <th>Type</th>
+                  <th>Departments</th>
+                  <th>Status</th>
+                  <th className="num">Lost (LKR)</th>
+                  <th>District</th>
+                  <th className="num">Age</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tickets.map((t) => (
+                  <tr
+                    key={t.id}
+                    className="clickable"
+                    onClick={(e) => {
+                      if ((e.target as HTMLElement).closest("a")) return;
+                      navigate(`/tickets/${t.id}`);
+                    }}
+                  >
+                    <td>
+                      <Link className="ref mono" to={`/tickets/${t.id}`}>
+                        {t.ref_no}
+                      </Link>
+                      {t.not_judged_scam ? (
+                        <span className="sub">Not judged a scam by the check</span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <RiskTag risk={t.risk} />
+                    </td>
+                    <td>
+                      <span className="chip">{t.scam_type ?? "Unknown"}</span>
+                    </td>
+                    <td>
+                      {t.departments.map((d) => names[d] ?? d).join(", ")}
+                      {t.departments.length > 1 ? (
+                        <span className="sub">
+                          Lead: {names[t.departments[0]] ?? t.departments[0]}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td>
+                      <StatusTag status={t.status} />
+                    </td>
+                    <td className="num">
+                      {t.amount_lost === null ? "—" : t.amount_lost.toLocaleString()}
+                    </td>
+                    <td>{t.district ?? "—"}</td>
+                    <td className="num">{age(t.age_hours)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="table-foot">
+            {tickets.length} {tickets.length === 1 ? "ticket" : "tickets"} shown · click a row to
+            open it
+          </div>
         </div>
       ) : null}
     </section>
