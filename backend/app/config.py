@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     # Authority Desk sign-in: "firebase" (ID tokens) or "dev" (`Bearer dev:<uid>`, local only).
     desk_auth: Literal["firebase", "dev"] = "firebase"
     firebase_project_id: str = ""
+    # Competition demo only: anyone who creates a Firebase account on the desk becomes an active
+    # admin, with full access including complainants' identity (still logged). Off by default.
+    desk_open_signup: bool = False
 
     def check_safe_to_start(self) -> None:
         """Refuse settings that must never run in production."""

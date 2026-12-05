@@ -11,6 +11,8 @@ vi.mock("./lib/auth", () => ({
   onAuthChange: () => () => undefined,
   signIn: async () => undefined,
   signOut: async () => undefined,
+  signUp: async () => undefined,
+  authErrorMessage: () => "failed",
   getToken: async () => (signedIn ? "dev:test" : null),
 }));
 
@@ -36,6 +38,7 @@ afterEach(() => {
 describe("demo notice", () => {
   for (const [path, who] of [
     ["/signin", false],
+    ["/signup", false],
     ["/", true],
     ["/tickets/1", true],
     ["/overview", true],

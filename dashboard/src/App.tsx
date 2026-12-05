@@ -10,6 +10,7 @@ import type { Me } from "./lib/types";
 import { InboxPage } from "./pages/Inbox";
 import { OverviewPage } from "./pages/Overview";
 import { SignInPage } from "./pages/SignIn";
+import { SignUpPage } from "./pages/SignUp";
 import { TicketPage } from "./pages/Ticket";
 
 function Sidebar({ me }: { me: Me }) {
@@ -106,6 +107,7 @@ export function AppRoutes() {
     <Shell me={signedIn ? me : null}>
       <Routes>
         <Route path="/signin" element={<SignInPage />} />
+        <Route path="/signup" element={<SignUpPage />} />
         <Route path="/" element={guard(<InboxPage />)} />
         <Route path="/tickets/:id" element={guard(<TicketPage />)} />
         <Route path="/overview" element={guard(<OverviewPage />)} />

@@ -142,6 +142,12 @@ Desk; one admin role sees every ticket, and departments (Banking, Insurance, Pol
 labels; the citizen sees the reference and a read-only status. Identity is deleted on request or
 180 days after a ticket closes.
 
+Settled (desk sign-up, 2026-12-05, competition demo only): the desk has a "Create an account" page.
+With `DESK_OPEN_SIGNUP=true` (off by default) the backend adds any verified Firebase user as an
+active admin on first use, with full access including complainants' identity (views still
+logged); an officer turned off stays off. Use test data only while it is on. Before any real
+authority uses the desk, turn it off and go back to officers added by an admin.
+
 Settled (app alerts, 2026-11-27): `/app/check` returns the verdict in the same request (8 s
 budget), and the app posts its own local notification. No push (Firebase Cloud Messaging) in the MVP.
 

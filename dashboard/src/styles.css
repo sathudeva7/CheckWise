@@ -1471,3 +1471,15 @@ details[open] summary {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Sign-in / sign-up switch ---------- */
+.switch {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.switch a {
+  font-weight: 600;
+}
