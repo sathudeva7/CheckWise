@@ -5,8 +5,10 @@
 // sign-in form takes a seeded officer uid and sends `Bearer dev:<uid>`.
 // The web page never decides who may see a ticket: the backend does (FR-025).
 import { type FirebaseApp, initializeApp } from "firebase/app";
+import { FirebaseError } from "firebase/app";
 import {
   type Auth,
+  createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
   signInWithEmailAndPassword,
@@ -68,6 +70,39 @@ export async function signIn(idOrEmail: string, password: string): Promise<void>
     return;
   }
   await signInWithEmailAndPassword(auth(), idOrEmail.trim(), password);
+}
+
+/**
+ * Create a Firebase account (and sign in). Whether the account may use the desk is still the
+ * backend's decision: with DESK_OPEN_SIGNUP it is let in on first use, otherwise it is refused.
+ */
+export async function signUp(email: string, password: string): Promise<void> {
+  if (AUTH_MODE === "dev") throw new Error("Sign-up needs Firebase; dev mode uses seeded ids.");
+  await createUserWithEmailAndPassword(auth(), email.trim(), password);
+}
+
+/** A plain message for a failed sign-in or sign-up. */
+export function authErrorMessage(e: unknown, action: "sign-in" | "sign-up"): string {
+  const code = e instanceof FirebaseError ? e.code : "";
+  switch (code) {
+    case "auth/email-already-in-use":
+      return "An account with this email already exists. Sign in instead.";
+    case "auth/weak-password":
+      return "Choose a stronger password: at least 6 characters.";
+    case "auth/invalid-email":
+      return "That email address does not look right.";
+    case "auth/operation-not-allowed":
+    case "auth/admin-restricted-operation":
+      return "Creating accounts is turned off for this desk.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Wait a minute and try again.";
+    case "auth/network-request-failed":
+      return "No connection. Check your internet and try again.";
+    default:
+      return action === "sign-in"
+        ? "Sign-in failed. Check your email and password."
+        : "Could not create the account. Please try again.";
+  }
 }
 
 export async function signOut(): Promise<void> {
