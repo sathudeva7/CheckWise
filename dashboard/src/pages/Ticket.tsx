@@ -1,5 +1,18 @@
-import { useCallback, useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  Alert,
+  ArrowLeft,
+  Building,
+  Flag,
+  FileText,
+  History,
+  ListCheck,
+  Lock,
+  Message,
+  Note,
+  Spark,
+} from "../components/Icons";
 import { RiskTag, StatusTag } from "../components/RiskTag";
 import { Timeline } from "../components/Timeline";
 import {
@@ -27,6 +40,18 @@ const OUTCOMES: { value: Outcome; label: string }[] = [
   { value: "duplicate", label: "Duplicate" },
 ];
 
+function CardHead({ icon, title, end }: { icon: ReactNode; title: ReactNode; end?: ReactNode }) {
+  return (
+    <div className="card-head">
+      <span className="card-icon">{icon}</span>
+      <h3>{title}</h3>
+      {end ? <span className="end">{end}</span> : null}
+    </div>
+  );
+}
+
+const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString() : "—");
+
 export function TicketPage() {
   const { id } = useParams();
   const ticketId = Number(id);
@@ -49,8 +74,21 @@ export function TicketPage() {
       .catch(() => setDepartments([]));
   }, [ticketId, show]);
 
-  if (error && !ticket) return <p role="alert">Could not load the ticket: {error}</p>;
-  if (!ticket) return <p>Loading ticket…</p>;
+  if (error && !ticket)
+    return (
+      <p className="alert" role="alert">
+        <Alert size={18} /> Could not load the ticket: {error}
+      </p>
+    );
+  if (!ticket)
+    return (
+      <div className="card" aria-busy="true">
+        <p className="muted">Loading ticket…</p>
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="skeleton" />
+        ))}
+      </div>
+    );
 
   const change = (body: { status?: CaseStatus; outcome?: Outcome; departments?: string[] }) => {
     setError(null);
@@ -90,30 +128,64 @@ export function TicketPage() {
 
   return (
     <article className="ticket">
-      <p>
-        <Link to="/">← All tickets</Link>
-      </p>
-      <header className="ticket-head">
-        <h2>{ticket.ref_no}</h2>
-        <RiskTag risk={ticket.risk} />
-        <StatusTag status={ticket.status} />
-        {ticket.outcome ? <span className="tag">{ticket.outcome.replace("_", " ")}</span> : null}
-        {ticket.not_judged_scam ? (
-          <span className="tag muted-tag">Not judged a scam by the check</span>
-        ) : null}
+      <Link className="back" to="/">
+        <ArrowLeft size={16} /> All tickets
+      </Link>
+
+      <header className="ticket-hero">
+        <div className="ticket-head">
+          <h2 className="mono">{ticket.ref_no}</h2>
+          <RiskTag risk={ticket.risk} />
+          <StatusTag status={ticket.status} />
+          {ticket.outcome ? (
+            <span className="tag muted-tag">{ticket.outcome.replace("_", " ")}</span>
+          ) : null}
+          {ticket.not_judged_scam ? (
+            <span className="tag muted-tag">Not judged a scam by the check</span>
+          ) : null}
+        </div>
+        <dl className="meta">
+          <div>
+            <dt>Scam type</dt>
+            <dd>{ticket.scam_type_label ?? ticket.scam_type ?? "Unknown"}</dd>
+          </div>
+          <div>
+            <dt>Filed</dt>
+            <dd>{when(ticket.created_at)}</dd>
+          </div>
+          <div>
+            <dt>District</dt>
+            <dd>{ticket.district ?? "—"}</dd>
+          </div>
+          <div>
+            <dt>Lead department</dt>
+            <dd>{ticket.departments[0]?.name ?? "—"}</dd>
+          </div>
+          {ticket.closed_at ? (
+            <div>
+              <dt>Closed</dt>
+              <dd>{when(ticket.closed_at)}</dd>
+            </div>
+          ) : null}
+        </dl>
       </header>
-      {error ? <p role="alert">{error}</p> : null}
+
+      {error ? (
+        <p className="alert" role="alert" style={{ marginTop: 16 }}>
+          <Alert size={18} /> {error}
+        </p>
+      ) : null}
 
       <div className="grid">
         <div className="col">
           <section className="card">
-            <h3>Complaint statement</h3>
-            <p className="muted">
+            <CardHead icon={<FileText size={16} />} title="Complaint statement" />
+            <p className="hint">
               {ticket.statement_source === "gemini"
                 ? "Written with AI from the citizen's confirmed answers"
                 : "Template statement"}{" "}
-              · approved by the citizen{" "}
-              {ticket.complaint_source === "form" ? "· basic form (AI unavailable)" : ""}
+              · approved by the citizen
+              {ticket.complaint_source === "form" ? " · basic form (AI unavailable)" : ""}
             </p>
             <p className="statement">{ticket.statement_en}</p>
             {ticket.statement_local ? (
@@ -125,7 +197,7 @@ export function TicketPage() {
           </section>
 
           <section className="card">
-            <h3>Facts the citizen confirmed</h3>
+            <CardHead icon={<ListCheck size={16} />} title="Facts the citizen confirmed" />
             <dl className="facts">
               {ticket.fields.map((f) => (
                 <div key={f.key}>
@@ -136,61 +208,76 @@ export function TicketPage() {
               {Object.entries(ticket.followups).map(([k, v]) => (
                 <div key={k}>
                   <dt>{FOLLOWUP_LABELS[k] ?? k}</dt>
-                  <dd>{v ? "Yes" : "No"}</dd>
+                  <dd className={v ? "yes" : undefined}>{v ? "Yes" : "No"}</dd>
                 </div>
               ))}
             </dl>
             {ticket.skipped.length > 0 ? (
-              <p className="muted">Skipped by the citizen: {ticket.skipped.join(", ")}</p>
+              <p className="hint">Skipped by the citizen: {ticket.skipped.join(", ")}</p>
             ) : null}
           </section>
 
           <section className="card">
-            <h3>The message (masked)</h3>
-            <p className="muted">
-              {ticket.origin ?? "unknown"} ·{" "}
-              {ticket.received_at ? new Date(ticket.received_at).toLocaleString() : ""}
-            </p>
-            <blockquote>{ticket.message_masked}</blockquote>
+            <CardHead
+              icon={<Message size={16} />}
+              title="The message (masked)"
+              end={
+                <span className="muted" style={{ fontSize: "0.82rem" }}>
+                  {ticket.origin ?? "unknown"} · {when(ticket.received_at)}
+                </span>
+              }
+            />
+            <blockquote className="message">{ticket.message_masked}</blockquote>
             {ticket.indicators.length > 0 ? (
               <ul className="indicators">
                 {ticket.indicators.map((i) => (
                   <li key={i.value}>
-                    <code>{i.value}</code> <span className="muted">({i.kind})</span>
+                    <code>{i.value}</code>
+                    <span className="chip">{i.kind}</span>
                     {i.other_tickets > 0 ? (
-                      <span className="tag">seen in {i.other_tickets} other tickets</span>
+                      <span className="tag risk-high">
+                        Seen in {i.other_tickets} other{" "}
+                        {i.other_tickets === 1 ? "ticket" : "tickets"}
+                      </span>
                     ) : null}
                   </li>
                 ))}
               </ul>
             ) : null}
             {ticket.similar.length > 0 ? (
-              <p>
-                Similar tickets:{" "}
-                {ticket.similar.map((s, i) => (
-                  <span key={s.id}>
-                    {i > 0 ? ", " : ""}
-                    <Link to={`/tickets/${s.id}`}>{s.ref_no}</Link>
-                  </span>
+              <div className="chips">
+                <span className="hint">Similar tickets:</span>
+                {ticket.similar.map((s) => (
+                  <Link key={s.id} className="chip mono" to={`/tickets/${s.id}`}>
+                    {s.ref_no}
+                  </Link>
                 ))}
-              </p>
+              </div>
             ) : null}
           </section>
 
           <section className="card">
-            <h3>Timeline</h3>
+            <CardHead icon={<History size={16} />} title="Timeline" />
             <Timeline entries={ticket.timeline} />
           </section>
         </div>
 
         <aside className="col">
-          <section className="card">
-            <h3>{ticket.ai_summary_label}</h3>
+          <section className="card ai">
+            <CardHead
+              icon={<Spark size={16} />}
+              title={ticket.ai_summary_label}
+              end={<span className="ai-badge">AI</span>}
+            />
             <p>{ticket.ai_summary ?? <span className="muted">No AI summary.</span>}</p>
           </section>
 
           <section className="card">
-            <h3>Status</h3>
+            <CardHead
+              icon={<Flag size={16} />}
+              title="Status"
+              end={<StatusTag status={ticket.status} />}
+            />
             <div className="actions">
               {NEXT_STATUS[ticket.status]
                 .filter((s) => s !== "Closed")
@@ -226,34 +313,34 @@ export function TicketPage() {
           </section>
 
           <section className="card">
-            <h3>Departments</h3>
+            <CardHead icon={<Building size={16} />} title="Departments" />
             <ul className="depts">
               {departments.map((d) => (
-                <li key={d.code}>
+                <li key={d.code} className={codes.includes(d.code) ? "on" : undefined}>
                   <label>
                     <input
                       type="checkbox"
                       checked={codes.includes(d.code)}
                       onChange={() => toggleDept(d.code)}
-                    />{" "}
+                    />
                     {d.name}
                   </label>
-                  {codes[0] === d.code ? <span className="tag">lead</span> : null}
+                  {codes[0] === d.code ? <span className="tag">Lead</span> : null}
                   {codes.includes(d.code) && codes[0] !== d.code ? (
                     <button type="button" className="link" onClick={() => makeLead(d.code)}>
-                      make lead
+                      Make lead
                     </button>
                   ) : null}
                 </li>
               ))}
             </ul>
             {ticket.suggested_department ? (
-              <p className="muted">AI suggestion (not applied): {ticket.suggested_department}</p>
+              <p className="hint">AI suggestion (not applied): {ticket.suggested_department}</p>
             ) : null}
           </section>
 
           <section className="card">
-            <h3>Complainant</h3>
+            <CardHead icon={<Lock size={16} />} title="Complainant" />
             {identity ? (
               <dl className="facts">
                 <div>
@@ -275,18 +362,18 @@ export function TicketPage() {
               </dl>
             ) : ticket.identity_available ? (
               <>
-                <p className="muted">Shared with consent for this complaint. Viewing is logged.</p>
+                <p className="hint">Shared with consent for this complaint. Viewing is logged.</p>
                 <button type="button" className="secondary" onClick={viewIdentity}>
-                  View details
+                  <Lock size={16} /> View details
                 </button>
               </>
             ) : (
-              <p className="muted">The complainant deleted their details.</p>
+              <p className="hint">The complainant deleted their details.</p>
             )}
           </section>
 
           <section className="card">
-            <h3>Internal note</h3>
+            <CardHead icon={<Note size={16} />} title="Internal note" />
             <textarea
               id="note"
               aria-label="Internal note"
@@ -294,11 +381,12 @@ export function TicketPage() {
               onChange={(e) => setNote(e.target.value)}
               rows={3}
               maxLength={2000}
+              placeholder="Write a note for other officers…"
             />
             <button type="button" onClick={saveNote}>
               Add note
             </button>
-            <p className="muted">Notes are internal. The citizen never sees them.</p>
+            <p className="hint">Notes are internal. The citizen never sees them.</p>
           </section>
         </aside>
       </div>
