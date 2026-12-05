@@ -1,6 +1,15 @@
 <!--
 Sync Impact Report
-- Version: 1.3.0 -> 1.4.0 (MINOR, 2026-11-30): spec 005 (specs/005-skip-saved-contacts). V gains
+- Version: 1.4.0 -> 1.5.0 (MINOR, 2026-12-05): spec 003 User Story 2 (iPhone automatic warnings).
+  The iPhone "Check message" action now runs the on-device filter, so the v1.3.0 temporary inbox
+  exception in V ends. V gains a new bounded exception (owner decision, 5 Dec): the iPhone
+  automation does not skip saved contacts until spec 005 User Story 5 is built; it still runs the
+  on-device filter first and sends only flagged, masked messages. V also says the iPhone action
+  runs the same filter code as Android (the exported patterns and the phone classifier), in
+  JavaScriptCore, never a port.
+- Templates: no changes needed
+
+Previous: 1.3.0 -> 1.4.0 (MINOR, 2026-11-30): spec 005 (specs/005-skip-saved-contacts). V gains
   the contact lookup: the app asks the phone whether a message's sender is a saved contact, only
   after an in-app disclosure; a saved contact's message is not read further; contacts are never
   copied, stored or sent; without the lookup nothing is checked automatically. Constraints name the
@@ -120,14 +129,17 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
   filter and is not read further, kept or sent. A sender shown only as a name the sender could
   have chosen does not count as a saved contact. Without the contact lookup the app checks no
   message automatically and says so; it never presents that state as protection being on.
-- Temporary exception (spec 003, until the iPhone on-device filter is built in US2): the iPhone
-  app may keep the text, sender and time of each message the Shortcuts automation passes to it,
-  on the phone only, newest 20 and for at most 24 hours, to list them on Home as "not checked
-  yet". It never sends them anywhere, and Home says they stay on the phone. When the filter
-  lands, this exception ends and only flagged messages are kept.
+- Temporary exception (spec 003 and spec 005, owner decision 2026-12-05, until spec 005 User
+  Story 5 is built): the iPhone Shortcuts automation does not skip messages from saved contacts,
+  because the automation does not say whether a sender is saved. Everything else above still
+  holds: the on-device filter runs first, a message it does not flag is not sent or kept, and a
+  flagged message is masked before it is sent. The iPhone setup page says that saved contacts are
+  looked at too for now.
 - The on-device filter and on-phone masking use the same patterns as
   `backend/app/pipeline/rules.py` and the server's redaction step, exported at build time as one
-  export used by both platforms, never a hand-copied list.
+  export used by both platforms, never a hand-copied list. The iPhone action runs the same filter
+  code as the Android app (patterns, masking and the phone classifier from `mobile/src/filter/`),
+  packed at build time and run in JavaScriptCore, never a port.
 - Raw media is deleted after 30 days. Nothing goes to an authority without explicit consent for that
   filing (Personal Data Protection Act No. 9 of 2022).
 - Webhooks verify their signature or secret and fail closed when it is not configured.
@@ -193,4 +205,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-11-30
+**Version**: 1.5.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-05

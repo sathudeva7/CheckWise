@@ -253,3 +253,37 @@ land in Junk (FR-024). High-risk rules are precise enough to hide a message.
 
 **Alternatives**: Junk on any signal (rejected: hides genuine bank messages); server deferral
 (out of scope).
+
+## R13. Running the Android filter on iPhone (added 2026-12-05)
+
+**Question**: Android's filter (patterns and masking, `mobile/src/filter/`, from
+`export_mobile_patterns.py`) and the spec 006 phone classifier are TypeScript, run in the
+background JavaScript task. The iPhone action is a Swift App Intents extension with no React
+Native. How does it run the same filter?
+
+**Decision**: pack `mobile/src/filter/ios-entry.ts` and its imports into one plain JavaScript file
+(`targets/check-message/filter.js`) at build time with the TypeScript compiler already in the
+project (`scripts/build-ios-filter.mjs`), and run it in JavaScriptCore inside the action
+(`PhoneFilter.swift`). The decision itself (`decide.ts`: hits, masking, "warn now") is shared with
+Android's `process.ts`, so the two phones cannot drift.
+
+**Evidence (5 Dec, this Mac)**:
+- All 73 exported samples (33 pattern samples, 40 classifier samples) give exactly the same
+  decision in JavaScriptCore (`osascript -l JavaScript`) as in Node; classifier scores match
+  Python to 2e-16; 0.25–0.45 ms per message.
+- From Swift on macOS (`JSContext`), loading the 1 MB bundle takes about 44 ms; a Sinhala-script
+  message gets its OTP masked.
+- JavaScriptCore on iOS 17+ supports the regex features the patterns use (named groups,
+  look-behind, the `i` flag).
+
+**Why**: one copy of the filter for both phones (constitution V: never a hand-copied list); the
+existing Node tests cover it; retraining the classifier or changing `rules.py` reaches the iPhone
+on the next build; no Swift port of the classifier's normalisation and hashing to keep in step.
+
+**Alternatives**: a Swift port of the filter, masking and classifier with a separate Python export
+and vector tests (the original T020–T036; rejected: twice the code and a drift risk, five days
+before the deadline); opening the app for each message (rejected: intrusive); sending every
+message to the server (rejected: constitution V).
+
+**Limits**: the action loads the bundle once per run (tens of ms); the SMS filter extension
+(stretch, R12) has tighter memory limits and is not covered by this decision.

@@ -1,6 +1,7 @@
 // What the phone keeps for automatic alerts (spec 003 data-model.md). Pure functions plus a small
 // store that writes one JSON file through a queue, so the background task and the screens never
 // overwrite each other. No React Native imports: tested with Node (`pnpm test`).
+import type { SeenReports } from '../reports.ts';
 import type { CheckResponse } from '../verdictView.ts';
 
 export type Lang = 'en' | 'si' | 'ta';
@@ -58,6 +59,8 @@ export type StoredState = {
   counter: { weekStart: string; kept: number };
   handled: { id: string; at: number }[];
   log: Decision[];
+  /** "My reports": reference -> citizen status last opened, for the "Updated" badge. No content. */
+  reportsSeen: SeenReports;
 };
 
 export const MAX_FOUND = 50;
@@ -89,6 +92,7 @@ export function emptyState(now: number, settings: Settings = DEFAULT_SETTINGS): 
     counter: { weekStart: weekStartOf(now), kept: 0 },
     handled: [],
     log: [],
+    reportsSeen: {},
   };
 }
 

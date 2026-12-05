@@ -283,6 +283,11 @@ contact and one from an unsaved number; only the second may be checked.
 
 ## Assumptions
 
+- **iPhone deferred (owner decision 2026-12-05)**: User Story 5 (T032–T034) is not built yet. Until
+  it is, the iPhone "Check message" action (spec 003) does not skip saved contacts; it still runs
+  the on-device filter first and sends only flagged, masked messages. Constitution v1.5.0 records
+  this as a bounded exception to principle V, and the iPhone setup page says that saved contacts
+  are looked at too for now.
 - The contact check is always on once the lookup is allowed; there is no switch to turn it off
   and no per-contact list. A user who wants a contact's message checked pastes or shares it.
 - "Saved contact" means a number in the phone's own contact list at the moment the message

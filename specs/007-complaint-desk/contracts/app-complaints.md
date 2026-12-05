@@ -180,6 +180,10 @@ Side effects:
 
 ## `GET /app/reports`: "My reports"
 
+Optional `?lang=en|si|ta`: the app's current language, so a switch in Settings shows at once.
+Without it, the language the server last saw from this install (`users.preferred_lang`). The same
+parameter works on `GET /app/reports/{ref_no}`.
+
 Response `200`, newest first, up to 50:
 
 ```json
@@ -191,6 +195,27 @@ Response `200`, newest first, up to 50:
 ```
 
 Internal notes, the AI summary and outcomes other than "Closed" are never included (FR-035).
+
+## `GET /app/reports/{ref_no}`: one report
+
+The same fields as a "My reports" row, plus what the report page shows. `404` when the reference
+is unknown or belongs to another device.
+
+```json
+{ "...": "the My reports row",
+  "steps": [ { "status": "received", "text": "Received", "at": "2026-12-01T09:20:00+05:30",
+               "done": true, "current": false },
+             { "status": "looking", "text": "Being looked at", "at": "2026-12-02T10:05:00+05:30",
+               "done": true, "current": true },
+             { "status": "action", "text": "Action taken", "at": null, "done": false, "current": false },
+             { "status": "closed", "text": "Closed", "at": null, "done": false, "current": false } ],
+  "statement_local": null, "statement_en": "I received a message ...",
+  "advice": "todo.<scam type> from the templates, or null",
+  "wait_advice": "report_wait from the templates" }
+```
+
+Step dates come only from the desk's `status_changed` events; a step skipped on the way to
+Closed is left out. Notes and other events are never read. Still no messaging (FR-034).
 
 ## `DELETE /app/me/details`
 

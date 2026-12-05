@@ -1,3 +1,4 @@
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { type JSX, useEffect, useRef } from 'react';
 import {
@@ -5,6 +6,7 @@ import {
   BackHandler,
   Keyboard,
   Linking,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -23,7 +25,11 @@ import { Icon } from './src/components/Icon';
 import { TopBar } from './src/components/ui';
 import { fill } from './src/i18n';
 import { useInsets } from './src/insets';
+import { verdictIdOf } from './src/iphoneFound';
 import { DeveloperScreen } from './src/screens/Developer';
+import { IphoneSetupScreen } from './src/screens/IphoneSetup';
+import { ReportDetailScreen } from './src/screens/ReportDetail';
+import { readIphoneFound } from './src/shared';
 import {
   DeleteScreen,
   DeletedScreen,
@@ -52,6 +58,19 @@ import {
   useApp,
 } from './src/state';
 import { colors } from './src/theme';
+
+// iPhone: the "Check message" action's alerts also show while the app is open (iOS hides an app's
+// own notifications in the foreground unless the app says otherwise). Android posts its own.
+if (Platform.OS === 'ios') {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+}
 
 /** In development, also read test notifications posted with `adb shell cmd notification post`. */
 const DEV_PACKAGES = __DEV__ ? ['com.android.shell'] : [];
@@ -85,10 +104,12 @@ const SCREENS: Record<ScreenName, () => JSX.Element> = {
   draft: DraftScreen,
   sent: SentScreen,
   reports: ReportsScreen,
+  reportDetail: ReportDetailScreen,
   settings: SettingsScreen,
   delete: DeleteScreen,
   deleted: DeletedScreen,
   developer: DeveloperScreen,
+  iphoneSetup: IphoneSetupScreen,
 };
 
 const ONBOARDING_STEP: Partial<Record<ScreenName, number>> = {
@@ -116,9 +137,11 @@ function backTarget(state: State): ScreenName | null {
     draft: 'details',
     sent: 'home',
     reports: 'home',
+    reportDetail: 'reports',
     settings: 'home',
     delete: 'settings',
     developer: 'settings',
+    iphoneSetup: 'settings',
   };
   return back[state.screen] ?? null;
 }
@@ -183,6 +206,29 @@ function Router() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // iPhone: tapping an alert from the "Check message" action carries the verdict id in its data
+  // (targets/check-message/Alerts.swift). Open that found scam; Home if it is gone. Alerts with
+  // no verdict id ("looks like a scam", "could not check") just open the app.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const open = (response: Notifications.NotificationResponse | null) => {
+      const id = verdictIdOf(response?.notification.request.content.data);
+      if (!id) return;
+      const found = readIphoneFound().find((f) => f.id === id);
+      if (found) {
+        go('verdict', {
+          scen: 'server',
+          lastCheck: found.check,
+          verdictFrom: { app: appNameFor(found.app), sender: found.sender },
+        });
+      } else go('home');
+    };
+    void Notifications.getLastNotificationResponseAsync().then(open);
+    const sub = Notifications.addNotificationResponseReceivedListener(open);
+    return () => sub.remove();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Android back button follows the same back path as the top bar.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -209,7 +255,11 @@ function Router() {
       ? t.set_title
       : state.screen === 'developer'
         ? 'Developer'
-        : undefined;
+        : state.screen === 'iphoneSetup'
+          ? t.ios_setup_row
+          : state.screen === 'reportDetail'
+            ? t.rep_title
+            : undefined;
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>

@@ -46,6 +46,25 @@ not. It reuses spec 002's registration and check unchanged wherever it can.
   "not checked yet". Later, once the filter is built, only the suspicious ones. Constitution
   v1.3.0 adds a temporary exception to principle V for this (FR-027).
 
+### Session 2026-12-05
+
+- Q: How does the iPhone action run the on-device filter, now that Android's filter (patterns,
+  masking) and the spec 006 phone classifier are TypeScript in `mobile/src/filter/`? → A: The
+  action runs that same code: a build step packs `mobile/src/filter/` into one JavaScript file
+  that the Swift action runs in JavaScriptCore (research R13). No Swift port, so iPhone and Android
+  decide every message alike. This replaces the planned Swift filter, masking and pattern export
+  (contracts/device-patterns.md, superseded).
+- Q: Does the iPhone action also show the phone's early "looks like a scam" warning, like Android
+  (spec 006)? → A: Yes, with the same rule: a strong classifier flag or a full scam rule warns at
+  once, and the server's verdict replaces that warning (FR-028).
+- Q: The constitution (spec 005) says automatic checks skip saved contacts, and check nothing
+  without the contact lookup. The automation does not say whether the sender is saved. → A (owner,
+  5 Dec): defer. Until spec 005 User Story 5 is built, the iPhone action does not skip saved
+  contacts; the filter still runs first and only flagged, masked messages are sent. Constitution
+  v1.5.0 records this bounded exception, and the setup page says so.
+- Q: Who registers the device token the action uses? → A: The app, on the setup page ("Allow
+  warnings"). The action never registers a device; with no token it shows "could not check".
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Share a message from any app and see the verdict (Priority: P1)
@@ -260,10 +279,13 @@ stays in the inbox.
 - **FR-008**: The wake-up word MUST be a single broad string found in almost every message in any
   of the three languages (a space, or "." if iOS refuses a space). It only starts the action; it is
   not a scam filter and carries no scam keywords.
-- **FR-009**: The "Check message" action MUST run the on-device filter before anything else, using
-  the patterns exported from `backend/app/pipeline/rules.py` at build time, never a hand-copied list
-  (constitution V). The filter MUST pass at least 98% of the scams in the labelled test set
-  (constitution VII), measured by the same test as the Android filter.
+- **FR-009**: The "Check message" action MUST run the on-device filter before anything else: the
+  same filter code the Android app runs (`mobile/src/filter/`: the patterns exported from
+  `backend/app/pipeline/rules.py`, `extract.py` and `redact.py`, and the spec 006 phone classifier),
+  packed at build time, never a hand-copied list or a port (constitution V). The filter MUST pass
+  at least 98% of the scams in the labelled test set (constitution VII), measured by the same test
+  as the Android filter, and the packed copy MUST decide every exported sample exactly as the
+  Android code does.
 - **FR-010**: When the on-device filter finds nothing, the action MUST stop without sending
   anything, keeping any copy, or showing anything, and MUST NOT label the message safe
   (constitution III). Only a flagged message is masked and sent for a check.
@@ -286,8 +308,10 @@ stays in the inbox.
   be fetched from the server by the check's reference or shown from the reply; the message text
   MUST NOT be put in a link.
 - **FR-016**: The "Check message" action MUST use the install's device token from the phone's
-  secure storage. The token MUST NOT appear in the Shortcuts app, in the automation or on any setup
-  page.
+  secure storage, saved there by the app when the user allows warnings on the setup page and
+  readable while the phone is locked. The token MUST NOT appear in the Shortcuts app, in the
+  automation or on any setup page. A flagged message whose check fails is kept on the phone,
+  masked, for at most 24 hours and retried on later runs (as on Android).
 - **FR-017**: The setup page MUST state that the automation sees only messages in the Messages app
   (SMS and iMessage), not WhatsApp, and that a message the filter does not flag is not checked,
   which does not mean it is safe.
@@ -318,9 +342,14 @@ stays in the inbox.
 - **FR-025**: The filter MUST ship with a built-in copy of the exported patterns, so it works from
   the first install and offline.
 
-**Temporary inbox (until the on-device filter, owner decision 29 Nov)**
+- **FR-028**: When the phone classifier is sure (its alert threshold) or a full scam rule matches,
+  the action MUST show the app's reviewed "This looks like a scam" warning at once, before the
+  server answers, and the server's verdict MUST replace it (spec 006, as on Android).
 
-- **FR-027**: Until the "Check message" action runs the on-device filter (FR-009), the action
+**Temporary inbox (until the on-device filter, owner decision 29 Nov) — ended 5 Dec**
+
+- **FR-027** (ended 2026-12-05: the action now runs the filter and keeps only flagged messages;
+  constitution v1.5.0): Until the "Check message" action runs the on-device filter (FR-009), the action
   MUST save each message it receives (text, sender when the automation passes it, time) on the
   phone only, keep at most the newest 20 for at most 24 hours, and never send them anywhere. The
   app's Home MUST list them like Android's captured messages, marked "not checked yet", never with

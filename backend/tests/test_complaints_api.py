@@ -533,3 +533,105 @@ async def test_every_ticket_status_maps_to_a_citizen_status(
     )
     reports = (await cenv.client.get("/app/reports", headers=auth(token))).json()
     assert reports[0]["status"] == citizen
+
+
+async def _move(cenv: CEnv, ref_no: str, *moves: str) -> None:
+    """Move a ticket the way the desk does: a `status_changed` event per step."""
+    from sqlalchemy import update
+
+    from app.models import CaseEvent
+
+    case = await cenv.e.db.scalar(select(Case).where(Case.ref_no == ref_no))
+    assert case is not None
+    current = case.status.value
+    for target in moves:
+        cenv.e.db.add(
+            CaseEvent(
+                case_id=case.id,
+                actor="admin",
+                action="status_changed",
+                note=f"{current} -> {target}",
+            )
+        )
+        current = target
+    await cenv.e.db.execute(update(Case).where(Case.id == case.id).values(status=current))
+    await cenv.e.db.flush()
+
+
+async def test_report_detail_shows_steps_statement_and_advice_but_no_notes(cenv: CEnv) -> None:
+    from app.models import CaseEvent
+
+    token = await register(cenv.e)
+    filed = await file_complaint(cenv, token)
+    await _move(cenv, filed["ref_no"], "In review")
+    case = await cenv.e.db.scalar(select(Case).where(Case.ref_no == filed["ref_no"]))
+    assert case is not None
+    cenv.e.db.add(
+        CaseEvent(case_id=case.id, actor="admin", action="note_added", note="SECRET NOTE")
+    )
+    await cenv.e.db.flush()
+
+    r = await cenv.client.get(f"/app/reports/{filed['ref_no']}", headers=auth(token))
+    assert r.status_code == 200, r.text
+    d = r.json()
+    assert d["ref_no"] == filed["ref_no"]
+    assert d["status"] == "looking"
+    assert [(s["status"], s["done"], s["current"]) for s in d["steps"]] == [
+        ("received", True, False),
+        ("looking", True, True),
+        ("action", False, False),
+        ("closed", False, False),
+    ]
+    assert d["steps"][0]["at"] is not None and d["steps"][1]["at"] is not None
+    assert d["steps"][2]["at"] is None
+    assert d["statement_en"]
+    assert d["advice"], "the scam type's advice from the templates"
+    assert "bank" in d["wait_advice"]
+    assert "SECRET NOTE" not in r.text
+    assert "summary" not in r.text.lower()
+    assert "Nimal" not in r.text and "199175012345" not in r.text
+
+
+async def test_a_step_skipped_on_the_way_to_closed_is_left_out(cenv: CEnv) -> None:
+    token = await register(cenv.e)
+    filed = await file_complaint(cenv, token)
+    await _move(cenv, filed["ref_no"], "Closed")
+    d = (await cenv.client.get(f"/app/reports/{filed['ref_no']}", headers=auth(token))).json()
+    assert [(s["status"], s["current"]) for s in d["steps"]] == [
+        ("received", False),
+        ("closed", True),
+    ]
+    assert all(s["done"] and s["at"] for s in d["steps"])
+
+
+async def test_reports_follow_the_language_the_app_asks_for(cenv: CEnv) -> None:
+    """Switching language in Settings changes "My reports" at once, not after the next check."""
+    from app.data import load_templates
+
+    token = await register(cenv.e)  # the server last saw English
+    filed = await file_complaint(cenv, token)
+    ref = filed["ref_no"]
+    si, en = load_templates("si"), load_templates("en")
+
+    listed = (await cenv.client.get("/app/reports?lang=si", headers=auth(token))).json()
+    assert listed[0]["status_text"] == si["report_status.received"]
+    d = (await cenv.client.get(f"/app/reports/{ref}?lang=si", headers=auth(token))).json()
+    assert d["status_text"] == si["report_status.received"]
+    assert d["steps"][0]["text"] == si["report_status.received"]
+    assert d["wait_advice"] == si["report_wait"].format(bank_note=si["bank_note"])
+
+    # Without ?lang the saved language is still used.
+    d = (await cenv.client.get(f"/app/reports/{ref}", headers=auth(token))).json()
+    assert d["status_text"] == en["report_status.received"]
+    r = await cenv.client.get(f"/app/reports/{ref}?lang=fr", headers=auth(token))
+    assert r.status_code == 422
+
+
+async def test_someone_elses_report_is_404(cenv: CEnv) -> None:
+    token = await register(cenv.e)
+    other = await register(cenv.e)
+    theirs = await file_complaint(cenv, other)
+    r = await cenv.client.get(f"/app/reports/{theirs['ref_no']}", headers=auth(token))
+    assert r.status_code == 404
+    r = await cenv.client.get("/app/reports/SP-2026-999999", headers=auth(token))
+    assert r.status_code == 404

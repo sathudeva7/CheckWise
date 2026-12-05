@@ -1,14 +1,14 @@
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useReducer } from 'react';
 import { AppState, Platform } from 'react-native';
 
-import type { CapturedNotification } from '../modules/notification-listener';
 import { appStore } from './alerts/appStore';
 import { type Decision, type FoundScam, type StoredState, weekStartOf } from './alerts/store';
 import type { Acted, ScenarioKey } from './data/samples';
 import { type Lang, type Strings, stringsFor } from './i18n';
-import { IOS_MESSAGES_SOURCE } from './inbox';
-import { readInbox } from './inboxStore';
+import { IOS_MESSAGES_SOURCE } from './iphoneFound';
+import { readIphoneFound, setSharedSettings } from './shared';
 import type { ComplaintView, ReviewView } from './complaint';
+import type { SeenReports } from './reports';
 import type { CheckResponse } from './verdictView';
 
 /** A complaint this install filed (spec 007); kept in memory until "My reports" reads the server. */
@@ -35,10 +35,12 @@ export type ScreenName =
   | 'draft'
   | 'sent'
   | 'reports'
+  | 'reportDetail'
   | 'settings'
   | 'delete'
   | 'deleted'
-  | 'developer';
+  | 'developer'
+  | 'iphoneSetup';
 
 export type AppKey = 'sms' | 'wa' | 'wab' | 'viber';
 
@@ -68,11 +70,10 @@ export type State = {
   keep: boolean;
   pasteText: string;
   /**
-   * iPhone only (spec 003 iPhone FR-027, temporary): messages the "Check message" action saved,
-   * shown on Home as "not checked yet". Always empty on Android, where only found scams are
-   * listed (spec 003 automatic alerts FR-011).
+   * iPhone only (spec 003 User Story 2): scams the "Check message" action found, read from the
+   * App Group. Always empty on Android, where `found` holds them.
    */
-  captured: CapturedNotification[];
+  iosFound: FoundScam[];
   /** Messages the background check found to be scams, newest first (from storage, spec 003). */
   found: FoundScam[];
   /** Messages the on-device filter kept back this week (FR-014). */
@@ -103,10 +104,14 @@ export type State = {
   consent: boolean;
   /** Complaints filed from this install since the app opened, newest first. */
   filedReports: FiledReport[];
+  /** The report "My reports" opened (its reference). */
+  reportRef: string | null;
+  /** Reference -> status the user last opened (from storage), for the "Updated" badge. */
+  reportsSeen: SeenReports;
 };
 
-/** How often Home re-reads the iPhone inbox while the app is open (spec 003 iPhone FR-027). */
-const INBOX_POLL_MS = 3000;
+/** How often Home re-reads the iPhone action's found scams while the app is open (spec 003). */
+const IOS_FOUND_POLL_MS = 3000;
 
 export const initialState: State = {
   screen: 'lang',
@@ -129,7 +134,7 @@ export const initialState: State = {
   phone: '',
   keep: true,
   pasteText: '',
-  captured: [],
+  iosFound: [],
   found: [],
   kept: 0,
   waitingCount: 0,
@@ -146,13 +151,15 @@ export const initialState: State = {
   district: '',
   consent: false,
   filedReports: [],
+  reportRef: null,
+  reportsSeen: {},
 };
 
 type Action =
   | { type: 'go'; screen: ScreenName; patch?: Partial<State> }
   | { type: 'set'; patch: Partial<State> }
   | { type: 'stored'; stored: StoredState; first: boolean }
-  | { type: 'inbox'; messages: CapturedNotification[] }
+  | { type: 'iosFound'; found: FoundScam[] }
   | { type: 'reset' };
 
 /** The parts of storage the screens show. */
@@ -162,6 +169,7 @@ function fromStore(s: StoredState): Partial<State> {
     kept: s.counter.weekStart === weekStartOf(Date.now()) ? s.counter.kept : 0,
     waitingCount: s.waiting.length,
     decisions: s.log,
+    reportsSeen: s.reportsSeen,
   };
 }
 
@@ -180,13 +188,13 @@ function reducer(state: State, action: Action): State {
       const screen = state.screen === 'lang' && settings.onboarded ? 'home' : state.screen;
       return { ...state, ...fromStore(action.stored), ...settings, screen, storeReady: true };
     }
-    case 'inbox': {
-      // iPhone (spec 003 FR-027, temporary): the saved inbox replaces the list; skip identical
-      // updates so polling does not re-render Home.
+    case 'iosFound': {
+      // iPhone: the action's found scams replace the list; skip identical updates so polling does
+      // not re-render Home.
       const same =
-        action.messages.length === state.captured.length &&
-        action.messages.every((m, i) => m.key === state.captured[i]?.key);
-      return same ? state : { ...state, captured: action.messages };
+        action.found.length === state.iosFound.length &&
+        action.found.every((f, i) => f.id === state.iosFound[i]?.id);
+      return same ? state : { ...state, iosFound: action.found };
     }
     case 'reset':
       return { ...initialState };
@@ -206,15 +214,15 @@ const AppContext = createContext<Ctx | null>(null);
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
 
-  // iPhone (spec 003 FR-027, temporary): the "Check message" action saves each message in the App
-  // Group; read it on start, when the app comes back, and every few seconds while it is open.
+  // iPhone (spec 003 User Story 2): the "Check message" action saves the scams it finds in the App
+  // Group; read them on start, when the app comes back, and every few seconds while it is open.
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
-    const refresh = () => dispatch({ type: 'inbox', messages: readInbox() });
+    const refresh = () => dispatch({ type: 'iosFound', found: readIphoneFound() });
     refresh();
     const timer = setInterval(() => {
       if (AppState.currentState === 'active') refresh();
-    }, INBOX_POLL_MS);
+    }, IOS_FOUND_POLL_MS);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
     return () => {
       clearInterval(timer);
@@ -241,6 +249,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (JSON.stringify(appStore.get().settings) === JSON.stringify(settings)) return;
     void appStore.update((s) => ({ ...s, settings }));
   }, [storeReady, lang, onboarded, apps, paused]);
+
+  // iPhone: the "Check message" action reads the language and "Pause warnings" from the App Group.
+  useEffect(() => {
+    if (storeReady) setSharedSettings(lang, paused);
+  }, [storeReady, lang, paused]);
 
   const value = useMemo<Ctx>(
     () => ({
@@ -284,7 +297,7 @@ export function appNameFor(packageName: string): string {
   if (key) return APP_LABELS[key].short;
   // Development builds also read notifications posted with `adb shell cmd notification post`.
   if (packageName === 'com.android.shell') return 'adb test';
-  // iPhone messages passed by the Shortcuts automation (spec 003, src/inbox.ts).
+  // Scams the iPhone "Check message" action found (spec 003, src/iphoneFound.ts).
   if (packageName === IOS_MESSAGES_SOURCE) return APP_LABELS.sms.short;
   return packageName;
 }

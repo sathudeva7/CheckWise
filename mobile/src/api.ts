@@ -31,7 +31,8 @@ export type CheckOrigin = 'paste' | 'share' | 'sms' | 'whatsapp' | 'viber';
 /**
  * On iPhone the token lives in a keychain item shared with the "Check message" action, so both use
  * one install (spec 003 data-model.md "Keychain item": service `suraksha` + `:no-auth`, account
- * `suraksha_device_token`, access group `<TeamID>.lk.surakshapay.shared`). Android keeps the
+ * `suraksha_device_token`, access group `<TeamID>.lk.surakshapay.shared`). It is readable after
+ * the first unlock, because the action mostly runs while the phone is locked. Android keeps the
  * default options, so existing installs keep their token.
  */
 const IOS_TEAM_ID = Constants.expoConfig?.ios?.appleTeamId;
@@ -40,6 +41,7 @@ const STORE_OPTIONS: SecureStore.SecureStoreOptions | undefined =
     ? {
         keychainService: 'suraksha',
         accessGroup: IOS_TEAM_ID ? `${IOS_TEAM_ID}.lk.surakshapay.shared` : undefined,
+        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
       }
     : undefined;
 
@@ -82,9 +84,19 @@ async function register(lang: Lang): Promise<string> {
   return token;
 }
 
+/** iPhone: a token saved before the action needed it was readable only while unlocked. */
+let accessUpdated = false;
+
 /** The stored device token, registering this install first if there is none. */
 export async function ensureDevice(lang: Lang): Promise<string> {
-  return (await SecureStore.getItemAsync(TOKEN_KEY, STORE_OPTIONS)) ?? register(lang);
+  const token = await SecureStore.getItemAsync(TOKEN_KEY, STORE_OPTIONS);
+  if (!token) return register(lang);
+  if (Platform.OS === 'ios' && !accessUpdated) {
+    // Saving again updates the item to "after first unlock" (expo-secure-store updates in place).
+    await SecureStore.setItemAsync(TOKEN_KEY, token, STORE_OPTIONS);
+    accessUpdated = true;
+  }
+  return token;
 }
 
 export type CheckOptions = {
@@ -238,7 +250,34 @@ export type MyReport = {
 
 export function listReports(lang: Lang): Promise<ComplaintResult<MyReport[]>> {
   const isList = (v: unknown): v is MyReport[] => Array.isArray(v);
-  return complaintCall(lang, 'GET', '/app/reports', undefined, isList);
+  return complaintCall(lang, 'GET', `/app/reports?lang=${lang}`, undefined, isList);
+}
+
+/** One step of a report's progress; `at` is null until the desk reaches it. */
+export type ReportStep = {
+  status: MyReport['status'];
+  text: string;
+  at: string | null;
+  done: boolean;
+  current: boolean;
+};
+
+/** One report opened from "My reports": still read-only, never notes or the AI summary. */
+export type ReportDetail = MyReport & {
+  steps: ReportStep[];
+  statement_local: string | null;
+  statement_en: string | null;
+  advice: string | null;
+  wait_advice: string;
+};
+
+function isReportDetail(v: unknown): v is ReportDetail {
+  const d = v as Partial<ReportDetail> | null;
+  return typeof d === 'object' && d !== null && typeof d.ref_no === 'string' && Array.isArray(d.steps);
+}
+
+export function getReport(lang: Lang, refNo: string): Promise<ComplaintResult<ReportDetail>> {
+  return complaintCall(lang, 'GET', `/app/reports/${encodeURIComponent(refNo)}?lang=${lang}`, undefined, isReportDetail);
 }
 
 /** "Delete my data" (spec 007 FR-036): the server removes name, NIC and phone from every complaint. */
