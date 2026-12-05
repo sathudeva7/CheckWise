@@ -16,6 +16,30 @@ reply to the app's Verdict screen. Filter and masking patterns come from one bui
 filter can pass ≥ 98% of scams. A Message Filter extension that files High-risk SMS under Junk is
 the stretch goal. Day 1 is a device spike that confirms the iOS behaviour the design depends on.
 
+## Revision 2026-12-05 (User Story 2)
+
+The filter work in this plan predates Android's filter and the spec 006 phone classifier. User
+Story 2 is now built this way (research R13; spec Clarifications 2026-12-05):
+
+- **Filter**: no `device_patterns.py`, no `DEVICE_SIGNALS`, no Swift core. The action runs the
+  Android filter code (`mobile/src/filter/`) packed into `targets/check-message/filter.js` by
+  `mobile/scripts/build-ios-filter.mjs`, in JavaScriptCore (`PhoneFilter.swift`). `decide.ts` holds
+  the decision both phones use. contracts/device-patterns.md is superseded.
+- **Action**: `CheckMessageIntent.swift` (flow), `SurakshaApi.swift` (keychain token,
+  `/app/check`), `Alerts.swift` (early warning, verdict, "could not check"), `SharedStore.swift`
+  (App Group `lang`, `paused`, `found`, `waiting`). It never registers a device.
+- **App**: `IphoneSetup.tsx` (disclosure, notification permission, token, steps); Home lists the
+  action's `found` scams (`iphoneFound.ts`, `shared.ts`); an alert tap opens the verdict
+  (`App.tsx`); the token is saved "after first unlock". The FR-027 inbox is removed.
+- **Saved contacts**: not skipped on iPhone yet (constitution v1.5.0 exception).
+- **Checks**: `pnpm test` (bundle in a bare JS context, `decide.ts`, `iphoneFound.ts`),
+  `pnpm check:ios-filter` (the bundle in JavaScriptCore), `pnpm check:ios-swift` (type-checks
+  the Swift against the iOS SDK with the local Xcode). The app build itself still needs Xcode 26,
+  so iPhone builds use EAS.
+
+Constitution Check for this revision: V passes with the v1.5.0 exception; VII: the filter's recall
+gate is Android's (same code); VIII: no new dependency (the bundler uses `typescript`).
+
 ## Technical Context
 
 **Language/Version**: Python 3.12 (backend); TypeScript 6 strict with React Native 0.88 / Expo SDK

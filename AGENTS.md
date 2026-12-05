@@ -31,6 +31,7 @@ backend/tests/             pytest              eval/                 labelled te
 eval/complaints/           20 scripted helper conversations + scorer (spec 007)
 dashboard/                 React + Vite + TS Authority Desk (spec 007): sign-in, inbox, tickets, overview
 mobile/                    React Native (Expo dev build) citizen app; created by spec 002
+mobile/targets/            iPhone extensions (Swift); check-message runs src/filter/ as filter.js (spec 003)
 specs/                     Spec Kit feature specs (created by /speckit-specify)
 ```
 
@@ -57,6 +58,8 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`, app 
 | App: build and install on the emulator or phone | `pnpm android` (from `mobile/`; again after changing `modules/`, `app.json` or a native library) |
 | App: dev server | `pnpm start` (not with `CI=1`, which turns off reloads) |
 | App: reach the local API | `adb reverse tcp:8000 tcp:8000` and `adb reverse tcp:8081 tcp:8081` |
+| iPhone build (needs Xcode 26, so use EAS) | `eas build --platform ios --profile preview` (from `mobile/`; `EXPO_PUBLIC_API_URL` must be HTTPS in the EAS environment) |
+| iPhone action checks (macOS) | `pnpm check:ios-filter && pnpm check:ios-swift` (filter in JavaScriptCore; Swift type-check) |
 | App checks | `pnpm typecheck && pnpm test` |
 | Export the on-device filter patterns (after changing `rules.py`, `extract.py` or `redact.py`) | `uv run python scripts/export_mobile_patterns.py` (from `backend/`) |
 

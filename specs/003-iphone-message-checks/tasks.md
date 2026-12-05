@@ -35,7 +35,7 @@ US2 (their first user); US4 reuses them.
 - [X] T003 Install `@bacons/apple-targets`, `expo-share-intent` (with its `expo-linking` and `expo-constants` peers), `expo-notifications` and `expo-clipboard` with `npx expo install` in `mobile/package.json`, and register the plugins in `mobile/app.json`: `@bacons/apple-targets`; `expo-share-intent` with `disableAndroid: true`, `iosAppGroupIdentifier: "group.lk.surakshapay.app"` and activation rules for text and web URLs; `expo-notifications` (research R2, R7)
 - [X] T004 Add `"ios": "node scripts/sync-ios-resources.mjs && expo run:ios"` and `"test:ios-core": "swift test --package-path targets"` scripts to `mobile/package.json`, and a note in `mobile/.env.example` that the iPhone needs an HTTPS `EXPO_PUBLIC_API_URL` (research R4)
 - [X] T005 Create `mobile/scripts/sync-ios-resources.mjs` (also run on EAS through an `eas-build-post-install` script in `mobile/package.json`): copy the shared Swift core `mobile/targets/check-message/Core/` into `mobile/targets/message-filter/Core/` when that target exists (symlinks fail on EAS, research R1 results); copy `mobile/assets/device-patterns.json` into `mobile/targets/check-message/` and, when it exists, `mobile/targets/message-filter/`; write `notice-strings.json` next to each with `ios_could_not_check` and `v_rule` in en, si and ta from `mobile/src/i18n/strings.json`; list the generated files in `mobile/.gitignore` so they are never hand-edited (contracts/check-message-action.md)
-- [ ] T006 [P] Create the SwiftPM package `mobile/targets/Package.swift`: library target `SurakshaCore` with sources in `check-message/Core/`, test target `CoreTests` in `Tests/CoreTests/` that loads `../assets/device-patterns.json` and `../assets/device-patterns.vectors.json` by path relative to the test file (research R10, R11) — *Deferred to US2 (29 Nov): an empty package does not build; create it with the first `Core/` file (T031).*
+- [~] T006 [P] *Superseded 5 Dec (R13): no Swift core.* Create the SwiftPM package `mobile/targets/Package.swift`: library target `SurakshaCore` with sources in `check-message/Core/`, test target `CoreTests` in `Tests/CoreTests/` that loads `../assets/device-patterns.json` and `../assets/device-patterns.vectors.json` by path relative to the test file (research R10, R11) — *Deferred to US2 (29 Nov): an empty package does not build; create it with the first `Core/` file (T031).*
 
 ---
 
@@ -97,44 +97,69 @@ Messages on a real iPhone; each verdict matches the server's, in the app languag
 SMS and iMessage; only messages the on-device filter flags are masked and checked, and Medium+ or
 uncertain verdicts appear as a notification that opens the full verdict.
 
-**Independent Test**: quickstart.md §1, §2 and §5: tests and export are fresh; Swift core matches
-the Python vectors; on a real iPhone the three demo scams raise notifications within 10 s, 20
+**Independent Test**: `pnpm test`, `pnpm check:ios-filter` and `pnpm check:ios-swift` pass; on a
+real iPhone the three demo scams raise notifications within 10 s, 20
 ordinary messages send nothing, and an OTP arrives masked.
 
-### Tests for User Story 2
+**Revised 2026-12-05** (plan.md "Revision 2026-12-05", research R13): the action runs Android's
+filter code in JavaScriptCore instead of a Swift port. T020–T039 are superseded by T063–T074;
+T040 and T041 are done as T072 and T073. The old task text is in git history (commit 50d7871).
 
-- [ ] T020 [US2] Write failing tests in `backend/tests/test_rules.py` for `DEVICE_SIGNALS`: each signal (links and short links, `.apk`, OTP / PIN / CVV / password words in en, si and ta, money words and amounts, bank and authority names, prize and parcel words, urgency words) matches a real-looking example and not an ordinary chat message; adding the signals does not change any `run_rules` result (data-model.md Pattern export.signals)
-- [ ] T021 [P] [US2] Write failing tests in `backend/tests/test_device_patterns.py`: the committed `mobile/assets/device-patterns.json` and `device-patterns.vectors.json` equal a fresh export; `(?P<name>` is written as `(?<name>`; a pattern using a feature outside the shared Python/ICU subset is refused; every vector's `flagged`, `rule_ids`, `signal_ids`, `junk` and `masked_text` equal what Python's `rules.py` and `redact()` produce; `version` is the content hash (data-model.md Pattern export.version, Pattern export.rules, Pattern export.do_not_share, Pattern export.signals, Pattern export.redaction; contracts/device-patterns.md)
-- [ ] T022 [P] [US2] Write failing Swift tests in `mobile/targets/Tests/CoreTests/`: `VectorTests.swift` runs every vector through the Swift filter and masking and expects identical results; `NoticeTests.swift` checks the notification choice table in contracts/check-message-action.md (Low and `off_topic` → nothing; Medium/High/Critical/uncertain → title `basic_label` + `headline`, body `bank_step` ?? `advice` ?? first flag; failures and 429 → the could-not-check text; every notification body ends with the reminder: `universal_rule` from the reply, or the bundled `v_rule`); `GateTests.swift` uses fake `ApiClient`, `VerdictStore` and `Notifier` implementations and checks that an unflagged message never reaches the API client, that a missing or unknown-format export sends nothing, and that a cancellation before the reply is handled saves and shows nothing; `VectorTests.swift` also asserts all vectors run in under 50 ms on average per message
-- [ ] T023 [P] [US2] Write failing tests in `mobile/src/shared.test.ts` for `setSharedLang` and `takeSavedVerdict(id)` with an injected storage stub: the language is written under `lang`; a saved entry is parsed, validated like a spec 002 reply and removed; a missing or malformed entry returns null; on Android both are no-ops (data-model.md App Group.lang, App Group.verdict.<id>)
-- [ ] T024 [P] [US2] Extend `mobile/src/i18n/strings.test.ts` (failing first): `ios_could_not_check`, the setup page text and the disclosure exist in en, si and ta and contain no digits, links or email addresses; the English versions never use the word "safe" as a judgement (SC-006)
+- [~] T020–T036 Superseded: `DEVICE_SIGNALS`, `device_patterns.py`, the export and vectors, the Swift
+  core (Patterns, Masking, Filter, ApiClient, Notice) and its tests. Android's filter already exports
+  `rules.py`, `extract.py` and `redact.py` (`export_mobile_patterns.py` → `patterns.ts`) and has
+  the spec 006 classifier; its recall gate covers the iPhone because the code is the same.
+- [~] T037–T039 Superseded by T069–T071 (one `found` list instead of `verdict.<id>` keys).
 
-### Implementation for User Story 2: patterns
+### Tests for User Story 2 (revised)
 
-- [ ] T025 [US2] Add `DEVICE_SIGNALS` (id + `any_of` patterns, no risk) to `backend/app/pipeline/rules.py` until T020 passes; update the module docstring to say how signals differ from rules (CODEOWNERS: owner review)
-- [ ] T026 [US2] Implement `backend/app/device_patterns.py` (contracts/device-patterns.md): build the export from `rules.RULES`, `rules._DO_NOT_SHARE`, `rules.DEVICE_SIGNALS` and the `redact.py` patterns; convert and check the dialect; build vectors from the eval samples, the rules and redaction test inputs and hand-picked edge cases (Sinhala and Tamil script, genuine "do not share" OTP SMS, non-Luhn card numbers); expose `flag(text)` and `junk(text)` (used for the vectors and by `eval/score.py`); `python -m app.device_patterns` writes both files under `mobile/assets/`
-- [ ] T027 [US2] Generate and commit `mobile/assets/device-patterns.json` and `mobile/assets/device-patterns.vectors.json` with `uv run python -m app.device_patterns` from `backend/`; T021 passes
-- [ ] T028 [P] [US2] Add `--device-filter` to `eval/score.py`: run `app.device_patterns.flag` on every sample, print the share of scams flagged (exit non-zero below `--min-device-recall`, default 0.98) and the share of genuine messages flagged; document it in `eval/README.md` (research R6)
-- [X] T029 [US2] Only if the spike (T001) found that iOS refuses a space and "." as the wake-up word: add `wake_up_words()` to `backend/app/device_patterns.py` (a few words taken from `DEVICE_SIGNALS`, written into the export), show them on the setup page instead of the single word, and add a ≥ 80% gate for "scam contains a wake-up word" to `eval/score.py --device-filter` (spec Assumptions fallback); otherwise mark this task skipped — **Skipped 29 Nov: the space was accepted (research R1 results).**
+- [X] T063 [P] [US2] `mobile/src/filter/decide.test.ts`: nothing found → keep back; strong
+  classifier flag → send and warn now, model hit first; weak flag or only an indicator → send
+  quietly; codes masked; at most 20 hits
+- [X] T064 [P] [US2] `mobile/src/filter/iosBundle.test.ts`: the packed bundle runs in a bare
+  JavaScript context (no Node, no React Native) and decides every exported pattern and classifier
+  sample exactly as the app's TypeScript; an ordinary message is kept back; an OTP is masked
+- [X] T065 [P] [US2] `mobile/src/iphoneFound.test.ts` (replaces `inbox.test.ts`): valid `found`
+  entries become Home rows newest first; broken JSON or a reply that fails the spec 002 shape check
+  gives no row and never a risk; older than 7 days or beyond 20 dropped; the verdict id is read
+  from a tap's data directly or under `body`
 
-### Implementation for User Story 2: Swift core and the action
+### Implementation for User Story 2 (revised)
 
-- [ ] T030 [P] [US2] Implement `mobile/targets/check-message/Core/Patterns.swift`: load the bundled export, refuse an unknown `format`, compile every pattern with `NSRegularExpression` using the export's flags (data-model.md Pattern export.version, Pattern export.rules, Pattern export.signals, Pattern export.do_not_share)
-- [ ] T031 [P] [US2] Implement `mobile/targets/check-message/Core/Masking.swift`: apply the export's redaction in the order card → secret_before → secret_after → password with the Luhn check and labels, matching `redact()` (data-model.md Pattern export.redaction)
-- [ ] T032 [US2] Implement `mobile/targets/check-message/Core/Filter.swift`: `flagged` (any rule after the do-not-share exception, or any signal), matched rule and signal ids, and `junk` (any High rule) (depends on T030)
-- [ ] T033 [P] [US2] Implement `mobile/targets/check-message/Core/ApiClient.swift` behind an `ApiClient` protocol (the tests use a fake): read and write the token in the shared keychain item (data-model.md Keychain item.Service, Keychain item.Account, Keychain item.Access group); register with `platform: "ios"` when there is none (data-model.md devices.platform); `POST /app/check` with `origin: "automation"` (data-model.md messages.origin), `lang` and `device_hits`; 15 s timeout; on 401 register once and retry once; API address from the target's Info.plist
-- [ ] T034 [US2] Implement `mobile/targets/check-message/Core/Notice.swift`, taking `ApiClient`, `VerdictStore` (App Group) and `Notifier` (notifications) protocols so the tests run with fakes on macOS: the notification choice table from contracts/check-message-action.md, each body ending with the reminder; save Medium+ or uncertain replies as `verdict.<id>` JSON strings in the App Group and prune to the newest 20 and the last 7 days (data-model.md App Group.verdict.<id>); read `lang` (data-model.md App Group.lang, default `en`) for the bundled `notice-strings.json`; T022 passes with `pnpm test:ios-core`
-- [ ] T035 [US2] Create `mobile/targets/check-message/expo-target.config.js`: type `app-intent`, deployment target 17.0, the App Group and keychain group entitlements, Info.plist key `SurakshaApiUrl` from `EXPO_PUBLIC_API_URL`, and the resources `device-patterns.json` and `notice-strings.json` written by `scripts/sync-ios-resources.mjs`
-- [ ] T036 [US2] Implement `mobile/targets/check-message/CheckMessageIntent.swift`: an `AppIntent` titled "Check message" with a `message` text parameter and `openAppWhenRun = false`, plus an `AppShortcutsProvider`; `perform()` runs export → filter (stop silently when not flagged) → mask → cut to 4,000 characters → API client → notice, posts the local notification with `userInfo = { "verdict": id }` through `UNUserNotificationCenter`, and returns an empty result; if the task is cancelled before the reply is handled, nothing is saved or shown; nothing logs the message text (contracts/check-message-action.md)
-
-### Implementation for User Story 2: app side
-
-- [ ] T037 [US2] Implement `setSharedLang` and `takeSavedVerdict` in `mobile/src/shared.ts` with `ExtensionStorage` from `@bacons/apple-targets` until T023 passes
-- [ ] T038 [US2] Call `setSharedLang` on start and whenever the language changes in `mobile/src/state.tsx`
-- [ ] T039 [US2] Handle notification taps in `mobile/src/App.tsx` with `expo-notifications` (`getLastNotificationResponseAsync` and `addNotificationResponseReceivedListener`): read `verdict` from `userInfo`, `takeSavedVerdict`, show the reply on the existing Verdict screen; a missing entry goes to Home with no error (contracts/check-message-action.md "App side")
-- [ ] T040 [US2] Create `mobile/src/screens/IphoneSetup.tsx` (iPhone only, opened from Settings in `mobile/src/screens/Main.tsx`): the wake-up word with a copy button (`expo-clipboard`), a plain disclosure before the steps (every message the automation passes is looked at on the phone; only flagged messages are sent, with codes masked, to the Suraksha-Pay server), the setup steps, an "Open Shortcuts" button (`Linking.openURL('shortcuts://')`), the notification permission request, and the notes that only the Messages app is covered and that an unchecked message is not a safe one (FR-007, FR-017)
-- [ ] T041 [P] [US2] Add the setup page text (including the disclosure), the wake-up-word label and `ios_could_not_check` in en, si and ta to `mobile/src/i18n/strings.json` (si and ta marked as drafts for native review)
-- [ ] T042 [US2] Run quickstart.md §1, §2 and §5 (export fresh, `--device-filter` figure, Swift tests, automation setup time, three demo scams, 20 ordinary messages, masked OTP, backend stopped) and record the results in the pull request
+- [X] T066 [US2] Move the decision out of `mobile/src/alerts/process.ts` into
+  `mobile/src/filter/decide.ts` (Android behaviour unchanged; `process.test.ts` green)
+- [X] T067 [US2] `mobile/src/filter/ios-entry.ts` and `mobile/scripts/build-ios-filter.mjs` (pack
+  with the `typescript` compiler; only `./x.ts` imports inside `src/filter/`); `mobile/scripts/
+  sync-ios-resources.mjs` writes `filter.js`, `notice-strings.json` (`auto_flag_*`, `auto_wait_*`,
+  `v_rule`) and `api.json` (HTTPS `EXPO_PUBLIC_API_URL`; an EAS build fails without one);
+  `pnpm check:ios-filter` runs the bundle in JavaScriptCore against every sample
+- [X] T068 [US2] The action in `mobile/targets/check-message/`: `PhoneFilter.swift`
+  (JavaScriptCore; any failure sends nothing), `SurakshaApi.swift` (shared keychain token, `POST
+  /app/check` with `origin: "automation"`, 15 s), `Alerts.swift` (early warning, verdict, "could
+  not check"; text only from the reply or `notice-strings.json`), `SharedStore.swift` (`lang`,
+  `paused`, `found`, `waiting`), `CheckMessageIntent.swift` (flow, retries while the server
+  answers); `expo-target.config.js` adds JavaScriptCore, UserNotifications, Security and the
+  keychain group; `pnpm check:ios-swift` type-checks it against the iOS SDK
+- [X] T069 [US2] `mobile/src/shared.ts` (`readIphoneFound`, `setSharedSettings`, `clearShared`) and
+  `mobile/src/iphoneFound.ts`; remove `inbox.ts` and `inboxStore.ts` (FR-027 ends)
+- [X] T070 [US2] `mobile/src/state.tsx`: poll `found` instead of the inbox; write `lang` and
+  `paused` to the App Group; `mobile/src/screens/Main.tsx`: list the iPhone found scams with
+  Android's, drop the inbox rows and note; "Delete my data" clears the App Group
+- [X] T071 [US2] `mobile/App.tsx`: an alert tap (`expo-notifications`) opens that found scam's
+  verdict, or Home when it is gone
+- [X] T072 [US2] `mobile/src/screens/IphoneSetup.tsx` (Settings → "Automatic SMS warnings" on
+  iPhone): disclosure first, "Allow warnings" (notification permission and the device token),
+  the steps, copy the space, Open Shortcuts, the limits (Messages only, unflagged not checked,
+  saved contacts looked at for now)
+- [X] T073 [P] [US2] Setup page text in en, si and ta in `mobile/src/i18n/strings.json` (si and ta
+  drafts for native review, T057); remove `home_ios_kept`, `home_unchecked`,
+  `home_unknown_sender`
+- [X] T074 [US2] `mobile/src/api.ts`: save the token "after first unlock" on iPhone and update an
+  existing token's access once, so the action can read it while the phone is locked
+- [ ] T042 [US2] Build with EAS (`eas build --platform ios --profile preview`) and run on a real
+  iPhone: the three demo scams raise a warning within 10 s (SC-002); 20 ordinary messages send
+  nothing (SC-003, server log); an OTP arrives masked; with the backend stopped, "could not check"
+  and a later retry; a tap opens the verdict. Record the results in the pull request
 
 **Checkpoint**: Stories 1 and 2 work on a real iPhone; the iPhone demo is complete.
 
@@ -184,10 +209,10 @@ a genuine "do not share this OTP" SMS stays in the inbox; same with data and Wi-
 ## Phase 7: Polish & cross-cutting concerns
 
 - [ ] T052 [P] Add an iPhone section to `mobile/README.md`: team ID, HTTPS backend, `pnpm ios --device`, Shortcuts setup, what the simulator cannot test
-- [ ] T053 [P] Update `AGENTS.md`: commands `pnpm ios`, `pnpm test:ios-core`, `uv run python -m app.device_patterns`; `mobile/targets/` in the repo map
+- [X] T053 [P] Update `AGENTS.md`: commands `pnpm check:ios-filter`, `pnpm check:ios-swift`, EAS for iPhone builds; `mobile/targets/` in the repo map (revised 5 Dec: no `test:ios-core`, no `app.device_patterns`)
 - [ ] T054 [P] Extend the Claude row in `AI_TOOLS.md` for spec 003
 - [ ] T055 Prepare the iPhone build for App Store review (FR-026): declare the privacy manifest in `mobile/app.json` (`ios.privacyManifests`: no tracking; collected data = masked message text and a device identifier used only for app functionality), fill in App Privacy details in App Store Connect to match, upload a TestFlight build, and note the TestFlight link and review status in `mobile/README.md`
-- [ ] T056 Add a macOS CI job in `.github/workflows/` that runs `pnpm test:ios-core`, and add `--device-filter` to the existing rules-only eval step (CODEOWNERS: owner review)
+- [ ] T056 Add a macOS CI job in `.github/workflows/` that runs `pnpm check:ios-filter` and `pnpm check:ios-swift` (revised 5 Dec; CODEOWNERS: owner review)
 - [ ] T057 Get the new Sinhala and Tamil strings in `mobile/src/i18n/strings.json` reviewed by a native speaker and remove the draft marks (FR-020)
 - [ ] T058 Run all checks (`uv run ruff check . && uv run ruff format --check . && uv run pyright && uv run pytest` in `backend/`; `uv run --project backend python eval/score.py --gemini-off --device-filter`; `pnpm typecheck && pnpm test && pnpm test:ios-core` in `mobile/`) and the full quickstart; report the output in the pull request
 

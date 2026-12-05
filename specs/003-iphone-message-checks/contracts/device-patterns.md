@@ -1,5 +1,11 @@
 # Contract: on-device pattern export
 
+> **Superseded 2026-12-05 (research R13).** This export was never built. The Android filter was
+> built first from `backend/scripts/export_mobile_patterns.py` → `mobile/src/filter/patterns.ts`,
+> and spec 006 added the phone classifier (`mobile/src/filter/classifier.ts`). The iPhone action
+> runs that same TypeScript, packed into `filter.js`, so there is no second export and no Swift
+> port. Kept for the record.
+
 Produced by `backend/app/device_patterns.py`, the only source of the patterns the phones use
 (constitution V). Read by the iPhone Swift core now and the Android filter later.
 
