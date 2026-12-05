@@ -15,6 +15,7 @@ import {
   postAlert,
   resetContactSkips,
 } from '../../modules/notification-listener';
+import { clearShared } from '../shared';
 import { APP_LABELS, type AppKey, appNameFor, useApp } from '../state';
 import { colors, riskStyle, type } from '../theme';
 import { toVerdictView } from '../verdictView';
@@ -41,10 +42,10 @@ export function HomeScreen() {
   const recent: ScenarioKey[] = [...(state.seenHigh ? (['high'] as const) : []), 'medium', 'low'];
   // Sample rows (prototype) only in development, and only until there is a real verdict.
   const sampleRecent: ScenarioKey[] =
-    __DEV__ && state.recentChecks.length + state.found.length === 0 ? recent : [];
-  // iPhone only (spec 003 iPhone FR-027, temporary): messages saved by the "Check message" action.
-  const inbox = Platform.OS === 'ios' ? state.captured : [];
-  const rows = inbox.length + state.found.length + state.recentChecks.length + sampleRecent.length;
+    __DEV__ && state.recentChecks.length + state.found.length + state.iosFound.length === 0 ? recent : [];
+  // Android's background check keeps its found scams in `found`; the iPhone action in `iosFound`.
+  const found = [...state.found, ...state.iosFound].sort((a, b) => b.receivedAt - a.receivedAt);
+  const rows = found.length + state.recentChecks.length + sampleRecent.length;
   const alertsAllowed = areAlertsAllowed();
 
   const turnOn = () => {
@@ -110,15 +111,20 @@ export function HomeScreen() {
       ) : null}
 
       <Card style={{ gap: 6 }}>
-        <View style={styles.stayedRow}>
-          {/* Real count of messages the on-device filter kept back this week (FR-014). */}
-          <Text style={styles.bigNum}>{state.kept}</Text>
-          <Text style={[type.lead, { color: colors.text, fontWeight: '600', flex: 1 }]}>{t.home_stayed}</Text>
-        </View>
-        <Small>{t.home_stayed_sub}</Small>
-        <View style={styles.counts}>
+        {/* Android's count of messages the on-device filter kept back this week (FR-014). The
+            iPhone action does not count them, so iPhone shows only the warnings. */}
+        {Platform.OS === 'android' ? (
+          <>
+            <View style={styles.stayedRow}>
+              <Text style={styles.bigNum}>{state.kept}</Text>
+              <Text style={[type.lead, { color: colors.text, fontWeight: '600', flex: 1 }]}>{t.home_stayed}</Text>
+            </View>
+            <Small>{t.home_stayed_sub}</Small>
+          </>
+        ) : null}
+        <View style={Platform.OS === 'android' ? styles.counts : undefined}>
           <Small style={{ fontSize: 15 }}>
-            <Text style={styles.bold}>{state.found.length}</Text> {t.home_warned}
+            <Text style={styles.bold}>{found.length}</Text> {t.home_warned}
           </Small>
         </View>
       </Card>
@@ -130,30 +136,12 @@ export function HomeScreen() {
         <>
           <Label style={{ marginTop: 8 }}>{t.home_recent}</Label>
           <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
-            {/* iPhone inbox: not checked yet, never shown with a risk level. */}
-            {inbox.map((m, i) => (
-              <View key={`${m.key}-${m.postedAt}`} style={[styles.rowBtn, i < rows - 1 && styles.rowDivider]}>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Pill text={t.home_unchecked} bg={colors.primaryTint} fg={colors.primary} />
-                  <Text style={styles.capSender} numberOfLines={1}>
-                    {m.sender || t.home_unknown_sender}
-                    {m.conversation ? ` · ${m.conversation}` : ''}
-                  </Text>
-                  <Text style={styles.capText} numberOfLines={2}>
-                    {m.text}
-                  </Text>
-                  <Small>
-                    {appNameFor(m.packageName)} ·{' '}
-                    {new Date(m.postedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-                  </Small>
-                </View>
-              </View>
-            ))}
-            {/* Scam messages the background check found (spec 003), kept on the phone. */}
-            {state.found.map((f, i) => {
+            {/* Scam messages the background check (Android) or the "Check message" action (iPhone)
+                found (spec 003), kept on the phone. */}
+            {found.map((f, i) => {
               const v = toVerdictView(f.check, t.v_basic);
               const rs = riskStyle[v.tone];
-              const last = inbox.length + i === rows - 1;
+              const last = i === rows - 1;
               return (
                 <Pressable
                   key={`found-${f.id}`}
@@ -190,7 +178,7 @@ export function HomeScreen() {
             {state.recentChecks.map((c, i) => {
               const v = toVerdictView(c, t.v_basic);
               const rs = riskStyle[v.tone];
-              const last = inbox.length + state.found.length + i === rows - 1;
+              const last = found.length + i === rows - 1;
               return (
                 <Pressable
                   key={`check-${c.check_id ?? i}-${i}`}
@@ -230,8 +218,6 @@ export function HomeScreen() {
               );
             })}
           </Card>
-          {/* iPhone (spec 003 FR-027, temporary): where the listed messages are kept. */}
-          {Platform.OS === 'ios' && state.captured.length > 0 ? <Small>{t.home_ios_kept}</Small> : null}
         </>
       ) : (
         <Small style={{ textAlign: 'center', marginTop: 8 }}>{t.home_found_none}</Small>
@@ -366,6 +352,18 @@ export function SettingsScreen() {
         </Card>
       )}
 
+      {/* iPhone: the Shortcuts automation that runs the "Check message" action (spec 003). */}
+      {Platform.OS === 'ios' ? (
+        <Button
+          label={t.ios_setup_row}
+          icon="bell"
+          kind="secondary"
+          onPress={() => go('iphoneSetup')}
+          style={{ minHeight: 48 }}
+          textStyle={{ fontSize: 16 }}
+        />
+      ) : null}
+
       <Label>{t.set_lang}</Label>
       <View style={styles.langRow}>
         {languages.map((l) => {
@@ -437,9 +435,10 @@ export function DeleteScreen() {
     }
     // "Delete my data" on the phone: found scams, waiting messages and the counter (FR-018).
     void appStore.update((s) => deleteAll(s, Date.now()));
+    clearShared(); // iPhone: the action's found scams and waiting messages (spec 003)
     resetContactSkips(); // the count of skipped contact messages (spec 005)
     go('deleted', {
-      captured: [],
+      iosFound: [],
       recentChecks: [],
       lastCheck: null,
       filedReports: [],

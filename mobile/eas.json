@@ -7,6 +7,9 @@
     "preview": {
       "distribution": "internal",
       "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://suraksha-api-572815496947.asia-southeast1.run.app"
+      },
       "node": "26.10.0",
       "pnpm": "11.5.0",
       "ios": {

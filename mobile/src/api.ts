@@ -31,7 +31,8 @@ export type CheckOrigin = 'paste' | 'share' | 'sms' | 'whatsapp' | 'viber';
 /**
  * On iPhone the token lives in a keychain item shared with the "Check message" action, so both use
  * one install (spec 003 data-model.md "Keychain item": service `suraksha` + `:no-auth`, account
- * `suraksha_device_token`, access group `<TeamID>.lk.surakshapay.shared`). Android keeps the
+ * `suraksha_device_token`, access group `<TeamID>.lk.surakshapay.shared`). It is readable after
+ * the first unlock, because the action mostly runs while the phone is locked. Android keeps the
  * default options, so existing installs keep their token.
  */
 const IOS_TEAM_ID = Constants.expoConfig?.ios?.appleTeamId;
@@ -40,6 +41,7 @@ const STORE_OPTIONS: SecureStore.SecureStoreOptions | undefined =
     ? {
         keychainService: 'suraksha',
         accessGroup: IOS_TEAM_ID ? `${IOS_TEAM_ID}.lk.surakshapay.shared` : undefined,
+        keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK,
       }
     : undefined;
 
@@ -82,9 +84,19 @@ async function register(lang: Lang): Promise<string> {
   return token;
 }
 
+/** iPhone: a token saved before the action needed it was readable only while unlocked. */
+let accessUpdated = false;
+
 /** The stored device token, registering this install first if there is none. */
 export async function ensureDevice(lang: Lang): Promise<string> {
-  return (await SecureStore.getItemAsync(TOKEN_KEY, STORE_OPTIONS)) ?? register(lang);
+  const token = await SecureStore.getItemAsync(TOKEN_KEY, STORE_OPTIONS);
+  if (!token) return register(lang);
+  if (Platform.OS === 'ios' && !accessUpdated) {
+    // Saving again updates the item to "after first unlock" (expo-secure-store updates in place).
+    await SecureStore.setItemAsync(TOKEN_KEY, token, STORE_OPTIONS);
+    accessUpdated = true;
+  }
+  return token;
 }
 
 export type CheckOptions = {

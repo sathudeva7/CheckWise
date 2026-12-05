@@ -30,7 +30,8 @@
     "doctor": "expo-doctor",
     "test": "node --test \"src/**/*.test.ts\"",
     "ios": "node scripts/sync-ios-resources.mjs && expo run:ios",
-    "test:ios-core": "swift test --package-path targets",
+    "check:ios-filter": "node scripts/check-ios-filter.mjs",
+    "check:ios-swift": "node scripts/sync-ios-resources.mjs && sh scripts/typecheck-ios-action.sh",
     "eas-build-post-install": "node scripts/sync-ios-resources.mjs"
   },
   "private": true

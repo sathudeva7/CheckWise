@@ -13,9 +13,8 @@
 //   an indicator (a link, a number)
 //   nothing                                     -> counted, forgotten
 // A missing or broken model never flags, so the patterns work alone.
-import { filterHits } from '../filter/index.ts';
+import { decide, MODEL_CHECK_HIT, MODEL_HIT } from '../filter/decide.ts';
 import type { ModelLevel } from '../filter/model.ts';
-import { mask } from '../filter/redact.ts';
 import type { CheckOutcome, CheckResponse } from '../verdictView.ts';
 import {
   addFound,
@@ -65,12 +64,9 @@ export type Deps = {
   now(): number;
 };
 
-const MAX_HITS = 20; // spec 002 contract: device_hits
 const MAX_SENDER = 100; // spec 002 contract: sender
-/** The device hit when the phone itself says "scam"; the server raises Low to Medium on it (spec 006 R6). */
-export const MODEL_HIT = 'model.scam';
-/** The device hit for a weaker classifier flag: worth checking, but the phone did not say "scam". */
-export const MODEL_CHECK_HIT = 'model.check';
+// The filter + classifier decision lives in src/filter/decide.ts, shared with the iPhone action.
+export { MODEL_CHECK_HIT, MODEL_HIT };
 
 /** Same notification key and same text = the same message (research R6). FNV-1a, 32 bit. */
 export function messageId(key: string, text: string): string {
@@ -159,23 +155,19 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
     return 'duplicate';
   }
 
-  const patternHits = filterHits(text);
-  const level = deps.classify(text);
-  // The classifier's hit goes first so the 20-hit limit never drops it.
-  const modelHits = level === 'scam' ? [MODEL_HIT] : level === 'check' ? [MODEL_CHECK_HIT] : [];
-  const hits = [...modelHits, ...patternHits].slice(0, MAX_HITS);
-  if (hits.length === 0) {
+  const decision = decide(text, deps.classify(text));
+  if (!decision.send) {
     // Stays on the phone: only counted (FR-004). The text goes no further than this function.
     await deps.store.update((s) => logDecision(countKept(s, now), { at: now, app, outcome: 'kept_back' }));
     return 'kept_back';
   }
 
-  const masked = mask(text);
+  const { hits, masked } = decision;
   const sender = msg.sender ? msg.sender.slice(0, MAX_SENDER) : null;
   const meta: Meta = { id, app, sender, receivedAt: msg.postedAt || now };
 
   // Spec 006: the phone is sure enough to warn before the network answers (SC-003).
-  const phoneAlerted = level === 'scam' || patternHits.some((h) => h.startsWith('rule.'));
+  const phoneAlerted = decision.warnNow;
   if (phoneAlerted) {
     const t = deps.strings(settings.lang);
     deps.alerts.post(id, t.auto_flag_title, t.auto_flag_body.replace('{app}', deps.appName(app)), true);
