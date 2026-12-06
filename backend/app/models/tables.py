@@ -33,7 +33,6 @@ from sqlalchemy import Enum as SAEnum
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from app.conversation.states import State
 from app.schemas import Risk, ScamType, VerdictSource
 
 
@@ -53,8 +52,6 @@ def _enum(cls: type[StrEnum], name: str) -> SAEnum:
 
 
 class Channel(StrEnum):
-    WHATSAPP = "wa"
-    TELEGRAM = "tg"
     APP = "app"  # the mobile app (spec 002); one users row per install
 
 
@@ -117,7 +114,7 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     channel: Mapped[Channel] = mapped_column(_enum(Channel, "channel"))
-    channel_user_hash: Mapped[str] = mapped_column(String(128))  # hash, never the raw chat id
+    channel_user_hash: Mapped[str] = mapped_column(String(128))  # random per install
     preferred_lang: Mapped[str | None] = mapped_column(String(16))
     consent_report_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -157,19 +154,6 @@ class FamilyContact(Base):
     email_enc: Mapped[bytes] = mapped_column(LargeBinary)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_alert_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-
-
-class Session(Base):
-    __tablename__ = "sessions"
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
-    state: Mapped[State] = mapped_column(_enum(State, "session_state"), default=State.IDLE)
-    last_analysis_id: Mapped[int | None] = mapped_column(ForeignKey("analyses.id"))
-    open_case_id: Mapped[int | None] = mapped_column(ForeignKey("cases.id"))
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
 
 
 class Message(Base):

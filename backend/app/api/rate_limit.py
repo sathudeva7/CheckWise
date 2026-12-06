@@ -3,7 +3,7 @@
 Redis holds them by default. `RATE_LIMIT_STORE=memory` keeps them in the API process instead, so
 a demo deployment needs no Redis server. That is for ONE server process only: the counts are lost
 when the process restarts and are not shared between instances, so the limits are weaker than
-with Redis. The Telegram worker's queue still needs Redis.
+with Redis.
 """
 
 from __future__ import annotations

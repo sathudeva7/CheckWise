@@ -1,6 +1,17 @@
 <!--
 Sync Impact Report
-- Version: 1.4.0 -> 1.5.0 (MINOR, 2026-12-05): spec 003 User Story 2 (iPhone automatic warnings).
+- Version: 1.5.0 -> 1.6.0 (MINOR, 2026-12-06): owner decision, the app is the only channel. The
+  Telegram bot (spec 001) and the WhatsApp bot pilot are removed; the app still checks the SMS and
+  WhatsApp messages it reads on the phone. Preamble drops forwarding to the bot. I drops Gemini
+  Flash routing of the bot's chat intents. III and V say "the app" where they said "the app and the
+  bot"; no safety rule changes meaning. VIII names the Android app and the iPhone app as the demo
+  channels and drops the WhatsApp bot from the pilot list. Constraints: "Channel policy" (the
+  bot and WhatsApp's rule on AI assistants) becomes "Scope of checks" (the app refuses off-topic
+  text).
+- Templates: no changes needed
+- Follow-up: none. AGENTS.md and docs/project-document.md were updated with this amendment.
+
+Previous: 1.4.0 -> 1.5.0 (MINOR, 2026-12-05): spec 003 User Story 2 (iPhone automatic warnings).
   The iPhone "Check message" action now runs the on-device filter, so the v1.3.0 temporary inbox
   exception in V ends. V gains a new bounded exception (owner decision, 5 Dec): the iPhone
   automation does not skip saved contacts until spec 005 User Story 5 is built; it still runs the
@@ -62,19 +73,19 @@ Previous: template -> 1.0.0 (initial ratification)
 
 Suraksha-Pay warns a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, when an
 SMS or WhatsApp message they receive is a scam, and tells them exactly what to do next. On Android
-the app alerts automatically; anyone can also paste or share a message into the app or forward it
-to the Telegram bot. iOS lets no app read notifications, SMS or WhatsApp messages, so on iPhone
-people share or paste a message, or set up a Shortcuts automation that runs the app's own check.
-A wrong answer can cost someone their savings, so the
-principles below put safety ahead of features. Source: `docs/project-document.md`.
+the app alerts automatically; anyone can also paste or share a message into the app. iOS lets no
+app read notifications, SMS or WhatsApp messages, so on iPhone people share or paste a message, or
+set up a Shortcuts automation that runs the app's own check. The app is the only channel: there is
+no chat bot. A wrong answer can cost someone their savings, so the principles below put safety
+ahead of features. Source: `docs/project-document.md`.
 
 ## Core Principles
 
 ### I. Gemini at the core (NON-NEGOTIABLE)
 
 The Gemini API does the core AI work: one multimodal call reads, transcribes and classifies each
-message, Gemini Flash routes the Telegram bot's chat intents, and Gemini fills only the "why" lines of a reply. This is
-the DevFest AI Kasthiram entry rule. Other AI services are allowed only as fallbacks (Google Cloud
+message, and Gemini fills only the "why" lines of a reply. This is the DevFest AI Kasthiram entry
+rule. Other AI services are allowed only as fallbacks (Google Cloud
 Vision, Google Cloud Speech-to-Text). Model names come from configuration, never from code.
 
 ### II. Code decides, the model advises (NON-NEGOTIABLE)
@@ -91,7 +102,7 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
 
 ### III. Never invent, never pretend
 
-- A fact the user did not give (amount, name, account, number) stays empty; the bot asks for it.
+- A fact the user did not give (amount, name, account, number) stays empty; the app asks for it.
   An indicator the model reports that is not in the message is dropped.
 - If Gemini fails or exceeds its timeout, the reply is built from rules alone and labelled
   "Basic check (AI unavailable)". Fallbacks are never silent.
@@ -99,7 +110,7 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
   decides whether a message needs a check; it never lowers a risk. The same holds on iPhone: the
   automation's check stops silently when the filter finds nothing, and an iPhone SMS filter that
   finds nothing gives no verdict at all, never "allowed" or any other trusted category.
-- The app and the bot never claim a report was filed when it was not, and never call a message
+- The app never claims a report was filed when it was not, and never calls a message
   "100% safe".
   Every reply ends with: no bank, police officer or CBSL will ever ask for your OTP, PIN or CVV.
 
@@ -116,8 +127,8 @@ Vision, Google Cloud Speech-to-Text). Model names come from configuration, never
 - Forwarded content is untrusted data. Instructions inside it are never followed.
 - OTPs, PINs, CVVs, passwords and full card numbers are masked before anything is stored or sent to
   Gemini. The app masks them on the phone before sending, on Android and on iPhone (including the
-  check the Shortcuts automation runs), and the server masks again. The app and the bot never ask
-  a user for their own secrets.
+  check the Shortcuts automation runs), and the server masks again. The app never asks a user
+  for their own secrets.
 - The app reads notifications only after an in-app disclosure, and only from apps the user turned
   on. A message in which the on-device filter finds nothing never leaves the phone, and the app
   keeps no copy of it. On iPhone, the automation's check runs the on-device filter first and sends
@@ -162,10 +173,11 @@ demo uses a team-hosted copy of the CERT form, never a real government portal.
 
 The submission is due 10 Dec 2026 and the finals are 3 Jan 2027. Build the smallest thing that
 demonstrates the three demo scenarios end to end. The Android app (automatic alerts, paste and
-share), the iPhone app (share, paste and the Shortcuts automation) and the Telegram bot are the
-demo channels. The iPhone Message Filter extension is a stretch goal of spec 003, built only after
-its must-have stories. The WhatsApp bot, an on-device classifier, campaign clustering and referral
-tracking are pilot features. Stubs keep fixed contracts so work can proceed in parallel. Do not add abstractions, services or features a spec does not need.
+share) and the iPhone app (share, paste and the Shortcuts automation) are the demo channels. The
+iPhone Message Filter extension is a stretch goal of spec 003, built only after its must-have
+stories. An on-device classifier, campaign clustering and referral tracking are pilot features.
+Stubs keep fixed contracts so work can proceed in parallel. Do not add abstractions, services or
+features a spec does not need.
 
 ## Constraints
 
@@ -184,8 +196,8 @@ tracking are pilot features. Stubs keep fixed contracts so work can proceed in p
   to it.
 - **Languages:** replies in Sinhala, Tamil and English come from pre-reviewed templates; Sinhala and
   Tamil copy is written or reviewed by a native speaker.
-- **Channel policy:** the bot stays narrowly about scam checking and politely refuses off-topic chat
-  (WhatsApp's rule against general-purpose AI assistants).
+- **Scope of checks:** the app stays narrowly about scam checking and politely refuses text that is
+  not a message to check.
 - **Disclosure:** every AI tool used to build the project is recorded in `AI_TOOLS.md`.
 
 ## Development Workflow
@@ -205,4 +217,4 @@ and states how the plan complies or why an exception is justified. Amendments ar
 request reviewed by the owner, with a version bump: MAJOR when a principle is removed or redefined,
 MINOR when one is added or materially expanded, PATCH for wording.
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-05
+**Version**: 1.6.0 | **Ratified**: 2026-11-27 | **Last Amended**: 2026-12-06

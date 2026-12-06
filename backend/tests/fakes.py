@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-from dataclasses import dataclass, field
 from typing import Any
 
 from app.pipeline.analyse import AnalysisInput
@@ -33,42 +32,6 @@ class FakeAnalyser:
             raise RuntimeError("boom")
         assert self.result is not None
         return self.result
-
-
-@dataclass
-class SentMessage:
-    chat_id: int
-    text: str
-    kwargs: dict[str, Any]
-
-
-@dataclass
-class FakeTelegramBot:
-    """Records what the bot would send to Telegram."""
-
-    sent: list[SentMessage] = field(default_factory=list)
-    actions: list[tuple[int, str]] = field(default_factory=list)
-    fail_send: bool = False
-
-    async def send_message(self, chat_id: int, text: str, **kwargs: Any) -> Any:
-        if self.fail_send:
-            raise RuntimeError("telegram down")
-        self.sent.append(SentMessage(chat_id=chat_id, text=text, kwargs=kwargs))
-        return {"message_id": len(self.sent)}
-
-    async def send_chat_action(self, chat_id: int, action: str, **kwargs: Any) -> bool:
-        self.actions.append((chat_id, action))
-        return True
-
-
-class FakeQueue:
-    """Records enqueued jobs instead of talking to Redis."""
-
-    def __init__(self) -> None:
-        self.jobs: list[tuple[str, tuple[Any, ...], dict[str, Any]]] = []
-
-    async def enqueue_job(self, function: str, *args: Any, **kwargs: Any) -> None:
-        self.jobs.append((function, args, kwargs))
 
 
 class FakeMailer:

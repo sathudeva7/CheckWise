@@ -6,10 +6,10 @@ for teammates.
 **Suraksha-Pay** is a mobile app that warns Sri Lankans, in Sinhala, Tamil or English, when an SMS
 or WhatsApp message they receive is a scam and what to do next. On Android it alerts automatically;
 on any phone people can paste or share a message into it. iOS lets no app read messages, so on
-iPhone a Shortcuts automation can also run the app's own check (spec 003). A Telegram bot (built in spec 001) is the
-second channel. When a message is a scam, the app helps the citizen file a complaint with an AI
-helper, and the complaint becomes a ticket in the **Authority Desk**, a demo portal that plays the
-authorities' role for the competition (spec 007).
+iPhone a Shortcuts automation can also run the app's own check (spec 003). The app is the only
+channel: there is no Telegram or WhatsApp bot. When a message is a scam, the app helps the citizen
+file a complaint with an AI helper, and the complaint becomes a ticket in the **Authority Desk**, a
+demo portal that plays the authorities' role for the competition (spec 007).
 Built for DevFest AI Kasthiram; the submission is due **10 Dec 2026**.
 
 - Design: `docs/project-document.md` and `docs/architecture.png`
@@ -20,13 +20,12 @@ Built for DevFest AI Kasthiram; the submission is due **10 Dec 2026**.
 ```
 backend/app/pipeline/      redact → extract + rules → enrich → analyse (Gemini) → guard → respond
 backend/app/complaints/    spec 007: routing, the AI complaint helper, draft guard, identity, summary
-backend/app/conversation/  7-state session machine, commands, intent router
 backend/app/family/        family alert: the person an app user chose is emailed when a scam is found
 backend/app/schemas/       GeminiAnalysis (model output) and Verdict (after code checks)
 backend/app/data/          contact directory, bank domains, scam types, reply templates, departments
                            and routing, follow-ups, next-step playbooks, complaint fields, banks/insurers (reviewed data)
 backend/app/prompts/       Gemini system prompts (check, complaint extraction, statement, summary)
-backend/app/api/           FastAPI routes      backend/app/workers/  AI agent + filing agent (arq)
+backend/app/api/           FastAPI routes      backend/app/workers/  filing agent stub (arq)
 backend/app/models/        SQLAlchemy tables   backend/migrations/   Alembic
 backend/tests/             pytest              eval/                 labelled test set + scorer
 eval/complaints/           20 scripted helper conversations + scorer (spec 007)
@@ -45,8 +44,6 @@ Run backend commands from `backend/`, dashboard commands from `dashboard/`, app 
 | Start Postgres + Redis | `docker compose up -d` (repo root; Redis is on port 6380) |
 | Install | `uv sync` · `pnpm install` |
 | Run API | `uv run uvicorn app.main:app --reload` |
-| Run AI worker | `uv run arq app.workers.ai_worker.WorkerSettings` (needs `TELEGRAM_BOT_TOKEN`, `USER_ID_SECRET`) |
-| Receive Telegram messages (dev / demo) | `uv run python -m app.channels.telegram_poll` |
 | Tests | `uv run pytest` |
 | Lint + format + types | `uv run ruff check . && uv run ruff format . && uv run pyright` |
 | Dashboard checks | `pnpm lint && pnpm format:check && pnpm test && pnpm build` |
@@ -119,25 +116,28 @@ Changing any path in `.github/CODEOWNERS` needs tests first and an owner review.
 Read the module docstring before building any of these; it holds the contract.
 
 `pipeline/enrich.py` (domain age, look-alikes, Safe Browsing, report counts) ·
-`conversation/router.py` (intent router, Dec 4) · `workers/filing_worker.py` (real-world filing,
-pilot)
+`workers/filing_worker.py` (real-world filing, pilot)
 
 Built in spec 007: the app's complaint API (`api/complaints.py`), the Authority Desk API
 (`api/desk.py`, sign-in in `api/desk_auth.py`) and the dashboard (`dashboard/`). The old
 `api/cases.py` stub is gone.
 
-Built in spec 001: the Gemini call (`pipeline/analyse.py`) and the Telegram worker
-(`workers/ai_worker.py`, `channels/`). Reply wording, including warning signs, lives in
-`app/data/templates/`; never put user-facing text in code.
+Built in spec 001: the Gemini call (`pipeline/analyse.py`). Reply wording, including warning
+signs, lives in `app/data/templates/`; never put user-facing text in code.
 
 ## Open questions (settle with /speckit-clarify before building the affected part)
 
-1. Should forwarded messages and media skip the intent router to save a Gemini call?
-2. Who sets `user_acted` when one message both forwards a scam and says "I already paid"?
-3. The rows marked ASSUMPTION in `conversation/states.py`, and the missing "no" intent.
+None open. The three about the intent router and the chat state machine closed when both were
+removed (channels, 2026-12-06).
 
 Settled (spec 001, 2026-11-27): Gemini gets 8 s, then the labelled basic check; one reply, no Pro
 retry. Singlish / Tanglish users get replies in Sinhala / Tamil script.
+
+Settled (channels, 2026-12-06): the app is the only channel. The Telegram bot (spec 001: webhook,
+polling, worker) and the WhatsApp bot stub were removed, with the chat state machine, text
+commands and intent-router stub (`conversation/`), the `sessions` table and the `tg` / `wa` values
+of `users.channel`. The app still checks WhatsApp messages it reads on the phone; its buttons
+replace the chat intents.
 
 Settled (app identity, 2026-11-27): citizens never sign in and are never asked for an OTP; one app
 install = one `users` row with a device token. Complaint details are asked for per filing. See

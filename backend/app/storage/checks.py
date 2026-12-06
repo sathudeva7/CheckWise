@@ -1,56 +1,16 @@
-"""Store one check: the user (pseudonymous), the masked message and the analysis.
+"""Store one check: the masked message and the analysis, for an app user.
 
-data-model.md: users / messages / analyses. Never stored: the Telegram chat id, names,
-usernames, or any unmasked secret (the pipeline only ever hands us redacted text).
+data-model.md: users / messages / analyses. Never stored: names, phone numbers, or any
+unmasked secret (the pipeline only ever hands us redacted text).
 """
 
 from __future__ import annotations
 
-import hashlib
-import hmac
-
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Analysis, Channel, Message, MessageType, User
+from app.models import Analysis, Message, MessageType
 from app.pipeline.check import CheckResult
 from app.pipeline.language import script_language
-
-
-def user_hash(chat_id: int, secret: str) -> str:
-    """Pseudonymous user id: HMAC-SHA256 of "tg:<chat_id>" (research R7)."""
-    if not secret:
-        raise ValueError("USER_ID_SECRET is not set; refusing to store users")
-    return hmac.new(secret.encode(), f"tg:{chat_id}".encode(), hashlib.sha256).hexdigest()
-
-
-async def save_check(
-    session: AsyncSession,
-    *,
-    chat_id: int,
-    result: CheckResult,
-    latency_ms: int,
-    secret: str,
-) -> int:
-    """Insert the rows for one check and return the message id. The caller commits."""
-    verdict = result.verdict
-    stmt = (
-        insert(User)
-        .values(
-            channel=Channel.TELEGRAM,
-            channel_user_hash=user_hash(chat_id, secret),
-            preferred_lang=verdict.reply_language,
-        )
-        .on_conflict_do_update(
-            index_elements=[User.channel, User.channel_user_hash],
-            set_={"preferred_lang": verdict.reply_language},
-        )
-        .returning(User.id)
-    )
-    user_id = (await session.execute(stmt)).scalar_one()
-    return await _insert_message_and_analysis(
-        session, user_id=user_id, origin=None, result=result, latency_ms=latency_ms
-    )
 
 
 async def save_app_check(

@@ -12,14 +12,13 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
 from app.config import get_settings
-from app.models import Analysis, Message, User
-from app.pipeline.check import check_text
-from app.storage.checks import save_check, user_hash
+from app.models import Analysis, Message
+from app.pipeline.check import CheckResult, check_text
+from app.storage.checks import save_app_check
+from app.storage.devices import register_device
 from tests.factories import gemini
 from tests.fakes import FakeAnalyser
 
-SECRET = "test-user-id-secret"
-CHAT_ID = 987654321
 OTP, PIN, CARD = "582913", "7364", "4111 1111 1111 1111"
 WITH_SECRETS = (
     f"Send me the 6-digit code to join the Zoom meeting. My OTP is {OTP}, "
@@ -59,27 +58,22 @@ async def _rows(session: AsyncSession, message_id: int) -> list[str]:
     return out
 
 
-def test_user_hash_is_keyed_and_never_the_chat_id() -> None:
-    h = user_hash(CHAT_ID, SECRET)
-    assert h != user_hash(CHAT_ID, "another-secret")
-    assert str(CHAT_ID) not in h
-    with pytest.raises(ValueError):
-        user_hash(CHAT_ID, "")
+async def _save(session: AsyncSession, result: CheckResult, latency_ms: int = 1) -> int:
+    """Store one check for a newly registered app install; returns the message id."""
+    reg = await register_device(session, platform="android", lang="en")
+    return await save_app_check(
+        session, user_id=reg.user_id, origin="paste", result=result, latency_ms=latency_ms
+    )
 
 
 async def test_save_check_writes_one_row_each(session: AsyncSession) -> None:
     result = await check_text(WITH_SECRETS, analyser=None, timeout_s=1)
-    message_id = await save_check(
-        session, chat_id=CHAT_ID, result=result, latency_ms=1234, secret=SECRET
-    )
+    message_id = await _save(session, result, latency_ms=1234)
     msg = (await session.execute(select(Message).where(Message.id == message_id))).scalar_one()
     analysis = (
         await session.execute(select(Analysis).where(Analysis.message_id == message_id))
     ).scalar_one()
-    user = (await session.execute(select(User).where(User.id == msg.user_id))).scalar_one()
 
-    assert user.channel_user_hash == user_hash(CHAT_ID, SECRET)
-    assert user.preferred_lang == result.verdict.reply_language
     assert msg.type == "text"
     assert msg.extracted_text == result.redacted_text
     assert msg.raw_ref is None
@@ -90,27 +84,13 @@ async def test_save_check_writes_one_row_each(session: AsyncSession) -> None:
     assert analysis.bank_first == result.verdict.bank_first
 
 
-async def test_no_secret_or_chat_id_is_stored(session: AsyncSession) -> None:
+async def test_no_secret_is_stored(session: AsyncSession) -> None:
     model = gemini(transcript=WITH_SECRETS, scam_type="OTP", risk="High")
     result = await check_text(WITH_SECRETS, analyser=FakeAnalyser(model), timeout_s=1)
-    message_id = await save_check(
-        session, chat_id=CHAT_ID, result=result, latency_ms=10, secret=SECRET
-    )
+    message_id = await _save(session, result)
     stored = " ".join(await _rows(session, message_id))
-    for secret in (OTP, PIN, CARD, CARD.replace(" ", ""), str(CHAT_ID)):
+    for secret in (OTP, PIN, CARD, CARD.replace(" ", "")):
         assert secret not in stored, f"{secret!r} was stored"
-
-
-async def test_same_user_is_upserted_not_duplicated(session: AsyncSession) -> None:
-    for _ in range(2):
-        result = await check_text("hello there", analyser=None, timeout_s=1)
-        await save_check(session, chat_id=CHAT_ID, result=result, latency_ms=1, secret=SECRET)
-    count = await session.scalar(
-        select(text("count(*)"))
-        .select_from(User)
-        .where(User.channel_user_hash == user_hash(CHAT_ID, SECRET))
-    )
-    assert count == 1
 
 
 async def test_messages_lang_keeps_singlish(session: AsyncSession) -> None:
@@ -118,9 +98,7 @@ async def test_messages_lang_keeps_singlish(session: AsyncSession) -> None:
     result = await check_text(
         text_, analyser=FakeAnalyser(gemini(transcript=text_, language="si-Latn")), timeout_s=1
     )
-    message_id = await save_check(
-        session, chat_id=CHAT_ID, result=result, latency_ms=1, secret=SECRET
-    )
+    message_id = await _save(session, result)
     msg = (await session.execute(select(Message).where(Message.id == message_id))).scalar_one()
     assert msg.lang == "si-Latn"
     assert result.verdict.reply_language == "si"
@@ -145,9 +123,7 @@ async def test_invented_values_are_not_stored(session: AsyncSession) -> None:
         red_flags=[{"flag": "Asks for LKR 45,000", "evidence": "pay LKR 45,000 now"}],
     )
     result = await check_text(message, analyser=FakeAnalyser(model), timeout_s=1)
-    message_id = await save_check(
-        session, chat_id=CHAT_ID, result=result, latency_ms=1, secret=SECRET
-    )
+    message_id = await _save(session, result)
     stored = " ".join(await _rows(session, message_id))
     reply = build_reply(result.verdict, directory=load_directory(require_verified=False))
     for invented in ("45000", "45,000", "0771234567", "+94771234567"):
@@ -159,9 +135,6 @@ async def test_invented_values_are_not_stored(session: AsyncSession) -> None:
 
 
 async def test_app_check_stores_origin_and_only_redacted_text(session: AsyncSession) -> None:
-    from app.storage.checks import save_app_check
-    from app.storage.devices import register_device
-
     reg = await register_device(session, platform="android", lang="en")
     result = await check_text(WITH_SECRETS, analyser=None, timeout_s=1)
     message_id = await save_app_check(
@@ -178,12 +151,3 @@ async def test_app_check_stores_origin_and_only_redacted_text(session: AsyncSess
     stored = " ".join(await _rows(session, message_id))
     for secret in (OTP, PIN, CARD, CARD.replace(" ", ""), reg.token):
         assert secret not in stored, f"{secret!r} was stored"
-
-
-async def test_telegram_check_has_no_origin(session: AsyncSession) -> None:
-    result = await check_text("hello there", analyser=None, timeout_s=1)
-    message_id = await save_check(
-        session, chat_id=CHAT_ID, result=result, latency_ms=1, secret=SECRET
-    )
-    msg = (await session.execute(select(Message).where(Message.id == message_id))).scalar_one()
-    assert msg.origin is None

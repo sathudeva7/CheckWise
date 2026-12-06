@@ -1,169 +1,202 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1330" viewBox="0 0 2000 1330" font-family="Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="2000" height="1325" viewBox="0 0 2000 1325" font-family="Helvetica, Arial, sans-serif">
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#777"/></marker></defs>
-<rect width="2000" height="1330" fill="#ffffff"/>
-<text x="20" y="45" font-size="30" font-weight="700" fill="#888">Suraksha-Pay · Software architecture (hackathon MVP, mobile app)</text>
-<rect x="20" y="140" width="220" height="110" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
-<text x="130.0" y="180.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Citizen (Android)</text>
-<text x="130.0" y="201.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Sinhala / Tamil / English</text>
-<text x="130.0" y="222.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">receives SMS + WhatsApp</text>
-<rect x="20" y="690" width="220" height="110" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
-<text x="130.0" y="730.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Citizen (iPhone / no app)</text>
-<text x="130.0" y="751.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">pastes, shares, forwards</text>
-<text x="130.0" y="772.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">text · screenshot · voice</text>
-<rect x="20" y="1000" width="220" height="95" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
-<text x="130.0" y="1043.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Officer</text>
-<text x="130.0" y="1064.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">bank fraud desk · CERT · CID</text>
-<rect x="280" y="90" width="380" height="550" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="296" y="118" font-size="18" font-weight="700" fill="#777">Citizen's phone · React Native app</text>
-<rect x="300" y="135" width="340" height="60" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
-<text x="470.0" y="160.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">SMS app · WhatsApp</text>
-<text x="470.0" y="181.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">show their usual notification</text>
-<rect x="300" y="220" width="340" height="75" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="470.0" y="242.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Notification listener</text>
-<text x="470.0" y="263.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Kotlin Expo module · Android only</text>
-<text x="470.0" y="284.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">only apps the user turned on</text>
-<rect x="300" y="320" width="340" height="85" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="470.0" y="347.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">On-device filter</text>
-<text x="470.0" y="368.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">link · number · money · OTP · APK words</text>
-<text x="470.0" y="389.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">no hit → stays on phone, never sent</text>
-<rect x="300" y="430" width="340" height="60" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="470.0" y="455.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Redact on phone</text>
-<text x="470.0" y="476.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">mask OTP · PIN · card · NIC</text>
-<rect x="300" y="515" width="340" height="105" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
-<text x="470.0" y="542.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Alert + verdict screen</text>
-<text x="470.0" y="563.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">I clicked · I shared the code · I paid</text>
-<text x="470.0" y="584.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">paste / share check · My reports</text>
-<text x="470.0" y="605.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">offline: basic check (labelled)</text>
-<polyline points="470,195 470,220" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="470,295 470,320" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="470,405 470,430" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="555" y="420" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">needs a check</text>
-<rect x="300" y="700" width="340" height="70" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
-<text x="470.0" y="730.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Telegram Bot API</text>
-<text x="470.0" y="751.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">second channel (spec 001, built)</text>
-<rect x="300" y="1000" width="340" height="95" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
-<text x="470.0" y="1032.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Officer dashboard</text>
-<text x="470.0" y="1053.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">React · Firebase Hosting</text>
-<text x="470.0" y="1074.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Firebase Auth (roles, MFA)</text>
-<polyline points="240,175 270,175 270,160 300,160" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="262" y="130" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">message</text>
-<polyline points="300,600 258,600 258,235 240,235" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="258" y="420" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 258 420)">alert</text>
-<polyline points="240,712 285,712 285,612 300,612" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="240,740 300,740" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="240,1047 300,1047" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<rect x="740" y="90" width="720" height="700" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="756" y="118" font-size="18" font-weight="700" fill="#777">Backend · Python (Cloud Run, or local for the demo)</text>
-<rect x="760" y="135" width="300" height="155" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="910.0" y="166.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">FastAPI service</text>
-<text x="910.0" y="187.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">/app/devices · /app/check</text>
-<text x="910.0" y="208.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">/app/reports · /app/checks/…/events</text>
-<text x="910.0" y="229.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">/webhooks/telegram</text>
-<text x="910.0" y="250.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">/cases · /stats · /indicators</text>
-<text x="910.0" y="271.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">device token · rate limit</text>
-<rect x="1100" y="135" width="340" height="155" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="1270.0" y="176.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Check pipeline (shared)</text>
-<text x="1270.0" y="197.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">redact → rules → enrich</text>
-<text x="1270.0" y="218.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">→ Gemini → guard → templates</text>
-<text x="1270.0" y="239.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">8 s budget, then labelled</text>
-<text x="1270.0" y="260.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">basic check · never invents</text>
-<rect x="760" y="340" width="260" height="80" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
-<text x="890.0" y="375.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Redis queue (arq)</text>
-<text x="890.0" y="396.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Telegram webhook answers fast</text>
-<rect x="1100" y="340" width="340" height="100" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="1270.0" y="375.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Telegram worker</text>
-<text x="1270.0" y="396.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">session state · intent router</text>
-<text x="1270.0" y="417.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">reply in the user's language</text>
-<rect x="1100" y="500" width="340" height="115" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="1270.0" y="532.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Filing agent worker</text>
-<text x="1270.0" y="553.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">route → complaint pack → draft</text>
-<text x="1270.0" y="574.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">user approval gate → submit</text>
-<text x="1270.0" y="595.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">track referrals</text>
-<polyline points="640,460 675,460 675,195 760,195" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="667" y="330" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 667 330)">HTTPS · redacted text + rule hits</text>
-<polyline points="760,220 697,220 697,570 640,570" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
-<text x="689" y="400" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 689 400)">verdict</text>
-<polyline points="640,735 717,735 717,245 760,245" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="709" y="650" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 709 650)">webhook</text>
-<polyline points="640,1047 736,1047 736,270 760,270" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="728" y="930" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 728 930)">REST</text>
-<polyline points="1060,175 1100,175" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="890,290 890,340" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="935" y="320" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">enqueue</text>
-<polyline points="1020,380 1100,380" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1060" y="372" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">job</text>
-<polyline points="1270,340 1270,290" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<polyline points="1270,440 1270,500" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1335" y="475" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">user consents</text>
-<polyline points="1100,425 1080,425 1080,760 640,760" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
-<text x="860" y="752" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">reply</text>
-<polyline points="1150,135 1150,72 652,72 652,362 640,362" fill="none" stroke="#82b366" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
-<text x="900" y="66" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">same rule patterns, exported as rules.json at build time</text>
-<rect x="740" y="830" width="720" height="290" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="756" y="858" font-size="18" font-weight="700" fill="#777">Data</text>
-<rect x="760" y="885" width="250" height="105" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
-<text x="885.0" y="922.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Object storage</text>
-<text x="885.0" y="943.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">raw media, redacted</text>
-<text x="885.0" y="964.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">deleted after 30 days</text>
-<rect x="1040" y="885" width="400" height="200" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
-<text x="1240.0" y="949.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">PostgreSQL (Supabase / Cloud SQL)</text>
-<text x="1240.0" y="970.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">users · devices · sessions · messages</text>
-<text x="1240.0" y="991.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">analyses · indicators · cases</text>
-<text x="1240.0" y="1012.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">case_events · referrals · campaigns</text>
-<text x="1240.0" y="1033.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">directory (hotlines) · officers</text>
-<polyline points="1050,290 1050,885" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1050" y="815" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">cases · stats</text>
-<polyline points="1270,615 1270,885" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1270" y="700" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">sessions · analyses · cases</text>
-<rect x="1500" y="90" width="480" height="380" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="1516" y="118" font-size="18" font-weight="700" fill="#777">Google AI (the required core)</text>
-<rect x="1520" y="135" width="440" height="110" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
-<text x="1740.0" y="175.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Gemini API (AI Studio)</text>
-<text x="1740.0" y="196.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Flash: analysis, routing, reply lines</text>
-<text x="1740.0" y="217.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Pro: when rules and Flash disagree</text>
-<rect x="1520" y="265" width="440" height="75" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
-<text x="1740.0" y="298.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Gemini Computer Use</text>
-<text x="1740.0" y="319.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">or Playwright: fills web forms</text>
-<rect x="1520" y="360" width="440" height="85" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="1740.0" y="398.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Fallbacks</text>
-<text x="1740.0" y="419.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Cloud Vision OCR · Cloud Speech-to-Text</text>
-<rect x="1500" y="500" width="480" height="170" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="1516" y="528" font-size="18" font-weight="700" fill="#777">Link &amp; number checks</text>
-<rect x="1520" y="545" width="440" height="105" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
-<text x="1740.0" y="582.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">WHOIS / RDAP domain age</text>
-<text x="1740.0" y="603.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Google Safe Browsing</text>
-<text x="1740.0" y="624.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">VirusTotal</text>
-<rect x="1500" y="700" width="480" height="300" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text x="1516" y="728" font-size="18" font-weight="700" fill="#777">Where help and reports go</text>
-<rect x="1520" y="745" width="440" height="70" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
-<text x="1740.0" y="775.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">User's bank 24-h line</text>
-<text x="1740.0" y="796.5" text-anchor="middle" font-size="15" font-weight="400" fill="#222">tap to call from the app, always first</text>
-<rect x="1520" y="835" width="440" height="140" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
-<text x="1740.0" y="890.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Sri Lanka CERT portal (demo: team copy)</text>
-<text x="1740.0" y="911.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">Police CID email · Tell IGP</text>
-<text x="1740.0" y="932.0" text-anchor="middle" font-size="15" font-weight="400" fill="#222">CBSL reachus (pilot)</text>
-<polyline points="1440,180 1520,180" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1480" y="170" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">analyse</text>
-<polyline points="1440,255 1490,255 1490,597 1520,597" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1490" y="470" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 1490 470)">lookups</text>
-<polyline points="1440,530 1470,530 1470,302 1520,302" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1462" y="420" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 1462 420)">draft · fill form</text>
-<polyline points="1440,600 1460,600 1460,905 1520,905" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
-<text x="1452" y="800" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5" transform="rotate(-90 1452 800)">only after user approves</text>
-<text x="20" y="1150" font-size="18" font-weight="700" fill="#777">Legend</text>
-<rect x="20" y="1165" width="220" height="34" rx="4" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
-<text x="130" y="1188" text-anchor="middle" font-size="15" fill="#222">People</text>
-<rect x="20" y="1210" width="220" height="34" rx="4" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
-<text x="130" y="1233" text-anchor="middle" font-size="15" fill="#222">Channels / UI</text>
-<rect x="20" y="1255" width="220" height="34" rx="4" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
-<text x="130" y="1278" text-anchor="middle" font-size="15" fill="#222">Our code</text>
-<rect x="260" y="1165" width="220" height="34" rx="4" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
-<text x="370" y="1188" text-anchor="middle" font-size="15" fill="#222">Gemini (Google AI)</text>
-<rect x="260" y="1210" width="220" height="34" rx="4" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
-<text x="370" y="1233" text-anchor="middle" font-size="15" fill="#222">Data stores</text>
-<rect x="260" y="1255" width="220" height="34" rx="4" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
-<text x="370" y="1278" text-anchor="middle" font-size="15" fill="#222">External services</text>
-<text x="540" y="1180" font-size="16" fill="#666">Ordinary messages never leave the phone; only redacted messages that need a check are sent.</text>
-<text x="540" y="1204" font-size="16" fill="#666">Gemini sees only redacted content. Hotline numbers come from the directory table, never</text>
-<text x="540" y="1228" font-size="16" fill="#666">from the model. Nothing is sent to an authority without the user's approval of the final text.</text>
+<rect width="2000" height="1325" fill="#ffffff"/>
+<text x="20" y="45" font-size="30" font-weight="700" fill="#888">Suraksha-Pay · Architecture as built (Dec 2026)</text>
+<rect x="280" y="90" width="520" height="800" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="296" y="118" font-size="18" font-weight="700" fill="#777">The app · React Native</text>
+<rect x="910" y="90" width="660" height="770" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="926" y="118" font-size="18" font-weight="700" fill="#777">Backend · Python, FastAPI</text>
+<rect x="910" y="890" width="660" height="190" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="926" y="918" font-size="18" font-weight="700" fill="#777">Data</text>
+<rect x="1620" y="90" width="360" height="280" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="1636" y="118" font-size="18" font-weight="700" fill="#777">Google AI (the required core)</text>
+<rect x="1620" y="445" width="360" height="280" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="1636" y="473" font-size="18" font-weight="700" fill="#777">Other services</text>
+<rect x="1620" y="740" width="360" height="340" rx="12" fill="none" stroke="#999" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="1636" y="768" font-size="18" font-weight="700" fill="#777">Not built yet (stubs)</text>
+<rect x="20" y="135" width="210" height="110" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="125.0" y="175.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Citizen</text>
+<text x="125.0" y="196.5" text-anchor="middle" font-size="14" fill="#222">Android or iPhone</text>
+<text x="125.0" y="216.5" text-anchor="middle" font-size="14" fill="#222">Sinhala · Tamil · English</text>
+<rect x="20" y="955" width="210" height="95" rx="10" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="125.0" y="988.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Desk admin</text>
+<text x="125.0" y="1009.0" text-anchor="middle" font-size="14" fill="#222">one role, sees every ticket</text>
+<text x="125.0" y="1029.0" text-anchor="middle" font-size="14" fill="#222">departments are labels</text>
+<rect x="300" y="135" width="222" height="100" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="411.0" y="160.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Android: automatic</text>
+<text x="411.0" y="181.5" text-anchor="middle" font-size="14" fill="#222">notification listener (Kotlin)</text>
+<text x="411.0" y="201.5" text-anchor="middle" font-size="14" fill="#222">SMS · WhatsApp · Viber</text>
+<text x="411.0" y="221.5" text-anchor="middle" font-size="14" fill="#222">saved contacts are skipped</text>
+<circle cx="300" cy="135" r="14" fill="#444"/>
+<text x="300" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+<rect x="558" y="135" width="222" height="100" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="669.0" y="160.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">iPhone: Shortcuts</text>
+<text x="669.0" y="181.5" text-anchor="middle" font-size="14" fill="#222">“Check message” action (Swift)</text>
+<text x="669.0" y="201.5" text-anchor="middle" font-size="14" fill="#222">run by a Shortcuts automation</text>
+<text x="669.0" y="221.5" text-anchor="middle" font-size="14" fill="#222">same filter code as Android</text>
+<circle cx="558" cy="135" r="14" fill="#444"/>
+<text x="558" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+<rect x="300" y="270" width="480" height="105" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="540.0" y="298.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">On-device filter</text>
+<text x="540.0" y="319.0" text-anchor="middle" font-size="14" fill="#222">patterns exported from rules.py, extract.py, redact.py</text>
+<text x="540.0" y="339.0" text-anchor="middle" font-size="14" fill="#222">+ a small scam classifier that runs on the phone</text>
+<text x="540.0" y="359.0" text-anchor="middle" font-size="14" fill="#222">nothing found → not sent, not kept, never called “safe”</text>
+<circle cx="300" cy="270" r="14" fill="#444"/>
+<text x="300" y="275" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">2</text>
+<rect x="300" y="410" width="480" height="62" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="540.0" y="436.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Mask on the phone</text>
+<text x="540.0" y="457.5" text-anchor="middle" font-size="14" fill="#222">OTP · PIN · CVV · password · card and NIC numbers</text>
+<circle cx="300" cy="410" r="14" fill="#444"/>
+<text x="300" y="415" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">3</text>
+<rect x="300" y="507" width="480" height="125" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
+<text x="540.0" y="535.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Alert and verdict</text>
+<text x="540.0" y="556.0" text-anchor="middle" font-size="14" fill="#222">the app posts its own notification (no push server)</text>
+<text x="540.0" y="576.0" text-anchor="middle" font-size="14" fill="#222">risk · warning signs with quotes · what to do next</text>
+<text x="540.0" y="596.0" text-anchor="middle" font-size="14" fill="#222">“I clicked / shared the code / paid” → Critical, bank first</text>
+<text x="540.0" y="616.0" text-anchor="middle" font-size="14" fill="#222">also: paste or share a message into the app</text>
+<circle cx="300" cy="507" r="14" fill="#444"/>
+<text x="300" y="512" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">5</text>
+<rect x="300" y="667" width="480" height="105" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
+<text x="540.0" y="695.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Complaint helper · My reports</text>
+<text x="540.0" y="716.0" text-anchor="middle" font-size="14" fill="#222">the user confirms every value and approves the final text</text>
+<text x="540.0" y="736.0" text-anchor="middle" font-size="14" fill="#222">name, NIC and phone asked per complaint, with consent</text>
+<text x="540.0" y="756.0" text-anchor="middle" font-size="14" fill="#222">then: reference number and read-only status</text>
+<circle cx="300" cy="667" r="14" fill="#444"/>
+<text x="300" y="672" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">6</text>
+<rect x="300" y="807" width="480" height="62" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
+<text x="540.0" y="833.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Family contact (optional)</text>
+<text x="540.0" y="854.5" text-anchor="middle" font-size="14" fill="#222">one person to email when a scam is found</text>
+<rect x="300" y="945" width="480" height="115" rx="10" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
+<text x="540.0" y="978.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Authority Desk (demo portal)</text>
+<text x="540.0" y="999.0" text-anchor="middle" font-size="14" fill="#222">React · Vite · TypeScript</text>
+<text x="540.0" y="1019.0" text-anchor="middle" font-size="14" fill="#222">sign in or create an account · inbox · ticket · overview</text>
+<text x="540.0" y="1039.0" text-anchor="middle" font-size="14" fill="#222">every page says: demo, not a government system</text>
+<circle cx="300" cy="945" r="14" fill="#444"/>
+<text x="300" y="950" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">7</text>
+<rect x="930" y="135" width="300" height="140" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1080.0" y="170.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">App API</text>
+<text x="1080.0" y="191.5" text-anchor="middle" font-size="14" fill="#222">/app/devices: device token, no sign-in</text>
+<text x="1080.0" y="211.5" text-anchor="middle" font-size="14" fill="#222">/app/check: verdict within 8 s</text>
+<text x="1080.0" y="231.5" text-anchor="middle" font-size="14" fill="#222">/app/complaints · /app/reports</text>
+<text x="1080.0" y="251.5" text-anchor="middle" font-size="14" fill="#222">/app/me/family-contact · rate limits</text>
+<rect x="1250" y="135" width="300" height="140" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1400.0" y="170.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Check pipeline</text>
+<text x="1400.0" y="191.5" text-anchor="middle" font-size="14" fill="#222">redact → extract + rules → enrich</text>
+<text x="1400.0" y="211.5" text-anchor="middle" font-size="14" fill="#222">→ Gemini → guard → respond</text>
+<text x="1400.0" y="231.5" text-anchor="middle" font-size="14" fill="#222">only code sets Critical; rules only raise</text>
+<text x="1400.0" y="251.5" text-anchor="middle" font-size="14" fill="#222">Gemini down → labelled “Basic check”</text>
+<circle cx="1250" cy="135" r="14" fill="#444"/>
+<text x="1250" y="140" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">4</text>
+<rect x="930" y="310" width="620" height="150" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1240.0" y="340.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Complaints</text>
+<text x="1240.0" y="361.5" text-anchor="middle" font-size="14" fill="#222">routing: code picks the departments from a reviewed table</text>
+<text x="1240.0" y="381.5" text-anchor="middle" font-size="14" fill="#222">helper: Gemini proposes a value with a quote; the user confirms each one</text>
+<text x="1240.0" y="401.5" text-anchor="middle" font-size="14" fill="#222">statement: Gemini drafts with placeholders only; code checks it and fills in the facts</text>
+<text x="1240.0" y="421.5" text-anchor="middle" font-size="14" fill="#222">identity: encrypted, shown only with a logged view, never sent to Gemini</text>
+<text x="1240.0" y="441.5" text-anchor="middle" font-size="14" fill="#222">submit must carry the hash of the text the user approved → ticket SP-2026-…</text>
+<rect x="930" y="495" width="620" height="80" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1240.0" y="520.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Family alert</text>
+<text x="1240.0" y="541.5" text-anchor="middle" font-size="14" fill="#222">emails the chosen contact when a High or Critical scam is found, or the user acted</text>
+<text x="1240.0" y="561.5" text-anchor="middle" font-size="14" fill="#222">contact stored encrypted · the email carries no message text, link or number</text>
+<rect x="930" y="610" width="620" height="95" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1240.0" y="633.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Authority Desk API</text>
+<text x="1240.0" y="654.0" text-anchor="middle" font-size="14" fill="#222">/desk/tickets · /desk/stats · notes and status changes</text>
+<text x="1240.0" y="674.0" text-anchor="middle" font-size="14" fill="#222">Firebase ID token, then the officers allow-list · similar tickets by shared indicator</text>
+<text x="1240.0" y="694.0" text-anchor="middle" font-size="14" fill="#222">the backend, not the page, decides who may see a ticket</text>
+<rect x="930" y="740" width="620" height="100" rx="10" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="1240.0" y="765.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Reviewed data files (in the repo)</text>
+<text x="1240.0" y="786.5" text-anchor="middle" font-size="14" fill="#222">directory.json: the only source of phone numbers, emails and links</text>
+<text x="1240.0" y="806.5" text-anchor="middle" font-size="14" fill="#222">reply templates in English, Sinhala and Tamil · next-step playbooks</text>
+<text x="1240.0" y="826.5" text-anchor="middle" font-size="14" fill="#222">departments and routing · complaint fields · bank domains · scam types</text>
+<rect x="930" y="935" width="400" height="125" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="1130.0" y="963.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">PostgreSQL</text>
+<text x="1130.0" y="984.0" text-anchor="middle" font-size="14" fill="#222">users · devices · messages (masked text only)</text>
+<text x="1130.0" y="1004.0" text-anchor="middle" font-size="14" fill="#222">analyses · complaints · cases · case_events</text>
+<text x="1130.0" y="1024.0" text-anchor="middle" font-size="14" fill="#222">complainants and family_contacts (encrypted)</text>
+<text x="1130.0" y="1044.0" text-anchor="middle" font-size="14" fill="#222">officers · Alembic migrations</text>
+<rect x="1350" y="935" width="200" height="125" rx="10" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="1450.0" y="973.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Redis</text>
+<text x="1450.0" y="994.0" text-anchor="middle" font-size="14" fill="#222">rate-limit counters</text>
+<text x="1450.0" y="1014.0" text-anchor="middle" font-size="14" fill="#222">(or in memory for</text>
+<text x="1450.0" y="1034.0" text-anchor="middle" font-size="14" fill="#222">a one-server demo)</text>
+<rect x="1640" y="135" width="320" height="215" rx="10" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="1800.0" y="188.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Gemini API (Flash)</text>
+<text x="1800.0" y="209.0" text-anchor="middle" font-size="14" fill="#222">check: read and classify one message</text>
+<text x="1800.0" y="229.0" text-anchor="middle" font-size="14" fill="#222">helper: propose complaint field values</text>
+<text x="1800.0" y="249.0" text-anchor="middle" font-size="14" fill="#222">statement: draft with placeholders only</text>
+<text x="1800.0" y="269.0" text-anchor="middle" font-size="14" fill="#222">summary: a short note for the admin</text>
+<text x="1800.0" y="289.0" text-anchor="middle" font-size="14" fill="#222">sees masked text only: never a</text>
+<text x="1800.0" y="309.0" text-anchor="middle" font-size="14" fill="#222">name, NIC, phone or district</text>
+<rect x="1640" y="495" width="320" height="80" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
+<text x="1800.0" y="520.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Email (SMTP)</text>
+<text x="1800.0" y="541.5" text-anchor="middle" font-size="14" fill="#222">to the family contact</text>
+<text x="1800.0" y="561.5" text-anchor="middle" font-size="14" fill="#222">the user chose</text>
+<rect x="1640" y="610" width="320" height="95" rx="10" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
+<text x="1800.0" y="643.0" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Firebase Authentication</text>
+<text x="1800.0" y="664.0" text-anchor="middle" font-size="14" fill="#222">Authority Desk sign-in</text>
+<text x="1800.0" y="684.0" text-anchor="middle" font-size="14" fill="#222">ID tokens checked by the backend</text>
+<rect x="1640" y="785" width="320" height="92" rx="10" fill="#ffffff" stroke="#999999" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1800.0" y="806.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Enrichment lookups</text>
+<text x="1800.0" y="827.5" text-anchor="middle" font-size="14" fill="#222">the pipeline's “enrich” step is a stub:</text>
+<text x="1800.0" y="847.5" text-anchor="middle" font-size="14" fill="#222">domain age · look-alike domains</text>
+<text x="1800.0" y="867.5" text-anchor="middle" font-size="14" fill="#222">Safe Browsing · report counts</text>
+<rect x="1640" y="887" width="320" height="92" rx="10" fill="#ffffff" stroke="#999999" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1800.0" y="908.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Real-world filing agent</text>
+<text x="1800.0" y="929.5" text-anchor="middle" font-size="14" fill="#222">today a ticket goes only to the</text>
+<text x="1800.0" y="949.5" text-anchor="middle" font-size="14" fill="#222">Authority Desk demo; nothing is</text>
+<text x="1800.0" y="969.5" text-anchor="middle" font-size="14" fill="#222">sent to a bank, CERT or the police</text>
+<rect x="1640" y="989" width="320" height="72" rx="10" fill="#ffffff" stroke="#999999" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1800.0" y="1020.5" text-anchor="middle" font-size="17" font-weight="700" fill="#222">Screenshots and voice notes</text>
+<text x="1800.0" y="1041.5" text-anchor="middle" font-size="14" fill="#222">checks are text only today</text>
+<polyline points="230,185 300,185" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="265" y="175" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">message</text>
+<polyline points="411,235 411,270" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="669,235 669,270" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="533,375 533,410" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="583" y="397" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">flagged</text>
+<polyline points="300,560 125,560 125,245" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="212" y="552" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">alert</text>
+<polyline points="780,441 830,441 830,165 930,165" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="835" y="300" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="9" transform="rotate(-90 835 300)">masked text + device hits</text>
+<polyline points="930,200 850,200 850,545 780,545" fill="none" stroke="#777" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="855" y="420" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="9" transform="rotate(-90 855 420)">verdict, same request</text>
+<polyline points="780,720 870,720 870,235 930,235" fill="none" stroke="#777" stroke-width="2" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<text x="875" y="600" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="9" transform="rotate(-90 875 600)">complaint · approval · status</text>
+<polyline points="230,1002 300,1002" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="780,1002 890,1002 890,657 930,657" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="895" y="840" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="9" transform="rotate(-90 895 840)">REST · Firebase ID token</text>
+<polyline points="1230,180 1250,180" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1080,275 1080,310" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1130,860 1130,935" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1450,860 1450,935" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1550,180 1640,180" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1584" y="170" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">analyse</text>
+<polyline points="1550,385 1595,385 1595,310 1640,310" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1550,535 1640,535" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<polyline points="1550,657 1640,657" fill="none" stroke="#777" stroke-width="2" marker-end="url(#arrow)"/>
+<text x="1584" y="647" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">verify</text>
+<polyline points="1400,135 1400,74 533,74 533,270" fill="none" stroke="#82b366" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#arrow)"/>
+<text x="980" y="68" text-anchor="middle" font-size="14" fill="#555" paint-order="stroke" stroke="#fff" stroke-width="5">build time: the same patterns and the phone classifier are exported into the app</text>
+<text x="20" y="1125" font-size="18" font-weight="700" fill="#777">Legend</text>
+<rect x="20" y="1140" width="200" height="32" rx="4" fill="#f5f5f5" stroke="#666666" stroke-width="2"/>
+<text x="120" y="1161" text-anchor="middle" font-size="15" fill="#222">People</text>
+<rect x="235" y="1140" width="200" height="32" rx="4" fill="#dae8fc" stroke="#6c8ebf" stroke-width="2"/>
+<text x="335" y="1161" text-anchor="middle" font-size="15" fill="#222">Gemini (Google AI)</text>
+<rect x="20" y="1182" width="200" height="32" rx="4" fill="#e1d5e7" stroke="#9673a6" stroke-width="2"/>
+<text x="120" y="1203" text-anchor="middle" font-size="15" fill="#222">Screens</text>
+<rect x="235" y="1182" width="200" height="32" rx="4" fill="#fff2cc" stroke="#d6b656" stroke-width="2"/>
+<text x="335" y="1203" text-anchor="middle" font-size="15" fill="#222">Data stores</text>
+<rect x="20" y="1224" width="200" height="32" rx="4" fill="#d5e8d4" stroke="#82b366" stroke-width="2"/>
+<text x="120" y="1245" text-anchor="middle" font-size="15" fill="#222">Our code</text>
+<rect x="235" y="1224" width="200" height="32" rx="4" fill="#f8cecc" stroke="#b85450" stroke-width="2"/>
+<text x="335" y="1245" text-anchor="middle" font-size="15" fill="#222">Outside services</text>
+<rect x="20" y="1266" width="200" height="32" rx="4" fill="#ffffff" stroke="#999999" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="120" y="1287" text-anchor="middle" font-size="15" fill="#222">Not built yet</text>
+<circle cx="249" cy="1282" r="14" fill="#444"/>
+<text x="249" y="1287" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">1</text>
+<text x="272" y="1287" font-size="15" fill="#222">to 7: one message, from arrival to a ticket</text>
+<text x="620" y="1161" font-size="16" fill="#666">A message the on-device filter does not flag never leaves the phone, and the app keeps no copy of it.</text>
+<text x="620" y="1187" font-size="16" fill="#666">Gemini sees only masked text. Phone numbers, emails and links come from directory.json, never from the model.</text>
+<text x="620" y="1213" font-size="16" fill="#666">Nothing becomes a ticket without the user's approval of the final text.</text>
+<text x="620" y="1239" font-size="16" fill="#666">The Authority Desk is a demo portal that plays the authorities' role for the competition.</text>
 </svg>

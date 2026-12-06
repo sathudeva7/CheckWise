@@ -8,7 +8,7 @@ body:
       label: Area
       options:
         - Pipeline / AI (Gemini, rules, eval)
-        - Bot and backend (Telegram, API, workers, database)
+        - Backend (API, workers, database)
         - Dashboard
         - Filing agent
         - Language and templates (Sinhala, Tamil, English)

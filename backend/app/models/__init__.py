@@ -23,7 +23,6 @@ from app.models.tables import (
     OfficerRole,
     Referral,
     ReferralTarget,
-    Session,
     StatementSource,
     User,
 )
@@ -53,7 +52,6 @@ __all__ = [
     "OfficerRole",
     "Referral",
     "ReferralTarget",
-    "Session",
     "StatementSource",
     "User",
 ]

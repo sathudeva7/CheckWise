@@ -25,13 +25,6 @@ class Settings(BaseSettings):
     gemini_timeout_s: float = 8.0
     gemini_thinking_budget: int | None = None  # reasoning tokens; tune for latency (research R1)
 
-    # Telegram (demo channel)
-    telegram_bot_token: str = ""
-    telegram_webhook_secret: str = ""
-
-    # Privacy: secret for pseudonymous user ids (HMAC). Never store raw chat ids.
-    user_id_secret: str = ""
-
     # Data
     database_url: str = "postgresql+asyncpg://suraksha:suraksha@localhost:5432/suraksha"
     redis_url: str = "redis://localhost:6380/0"

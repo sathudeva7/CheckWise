@@ -4,8 +4,8 @@ POST /app/devices  register an install: no sign-in, no personal data; returns a 
 POST /app/check    check one message and return the verdict with its wording, in one request
 
 The server keeps only a hash of each device token. Checks run the spec 001 pipeline (redact,
-rules, enrich, Gemini within the budget, guard); the wording comes from the same code as the
-bot's replies (`respond.build_reply_parts`), in the language the user chose in the app.
+rules, enrich, Gemini within the budget, guard); the wording comes from
+`respond.build_reply_parts`, in the language the user chose in the app.
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/app", tags=["app"])
 
-CHECKS_PER_MINUTE = 10  # per device, same as the bot's per-user limit (spec 002 FR-015)
+CHECKS_PER_MINUTE = 10  # per device (spec 002 FR-015)
 REGISTRATIONS_PER_HOUR = 10  # per caller address
 MAX_TEXT = 4000
 
@@ -303,7 +303,7 @@ async def check(
         )
         await session.commit()
     except Exception:
-        # The user's answer comes first, as on the bot (research R7).
+        # The user's answer comes first (research R7).
         log.exception("could not store app check for device %s (verdict was returned)", device_id)
         await session.rollback()
         check_id = None
