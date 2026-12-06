@@ -28,6 +28,7 @@ from app.db import db_session
 from app.models import Device
 from app.pipeline.analyse import Analyser
 from app.pipeline.check import check_text
+from app.pipeline.playbooks import PlaybookPart
 from app.pipeline.respond import build_notice, build_reply_parts
 from app.schemas import IndicatorKind, ReplyLanguage, Risk, ScamType, VerdictSource
 from app.storage.checks import save_app_check
@@ -106,6 +107,45 @@ class DepartmentOut(BaseModel):
     name: str
 
 
+class PlanStepOut(BaseModel):
+    key: str
+    title: str
+    body: str
+    action: Literal["call_bank", "report"] | None
+
+
+class PlanOut(BaseModel):
+    when: list[str]  # the "yes" answers this plan is for
+    urgent: bool
+    title: str
+    sub: str
+    steps: list[PlanStepOut]
+
+
+class PlaybookOut(BaseModel):
+    open: str  # label of the button that opens the steps
+    plans: list[PlanOut]
+
+    @classmethod
+    def of(cls, p: PlaybookPart) -> PlaybookOut:
+        return cls(
+            open=p.open_label,
+            plans=[
+                PlanOut(
+                    when=list(plan.when),
+                    urgent=plan.urgent,
+                    title=plan.title,
+                    sub=plan.sub,
+                    steps=[
+                        PlanStepOut(key=s.key, title=s.title, body=s.body, action=s.action)
+                        for s in plan.steps
+                    ],
+                )
+                for plan in p.plans
+            ],
+        )
+
+
 class Wording(BaseModel):
     basic_label: str | None
     headline: str | None
@@ -122,6 +162,9 @@ class Wording(BaseModel):
     followups: list[FollowupOut] = []  # spec 007 FR-003: High verdicts only
     todo: str | None = None  # spec 007 FR-002: what to do for this scam type
     report_to: list[DepartmentOut] = []  # spec 007 FR-006: High and Critical only
+    # What to do once the user says they acted, one plan per combination of "yes" answers.
+    # None when the scam type, or the language, has no playbook: the app keeps its general screen.
+    playbook: PlaybookOut | None = None
 
 
 class IndicatorOut(BaseModel):
@@ -222,7 +265,7 @@ async def check(
         device_flagged=PHONE_CLASSIFIER_HIT in body.device_hits,
     )
     verdict = result.verdict
-    parts = build_reply_parts(verdict, directory=directory)
+    parts = build_reply_parts(verdict, directory=directory, message_text=result.redacted_text)
 
     if body.device_hits:
         server_rules = sum(1 for f in verdict.red_flags if f.origin == "rule")
@@ -278,5 +321,6 @@ async def check(
             followups=[FollowupOut(key=k, text=v) for k, v in parts.followups],
             todo=parts.todo,
             report_to=[DepartmentOut(code=c, name=n) for c, n in parts.report_to],
+            playbook=PlaybookOut.of(parts.playbook) if parts.playbook else None,
         ),
     )

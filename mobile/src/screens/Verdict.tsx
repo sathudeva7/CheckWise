@@ -3,10 +3,11 @@ import { Animated, Easing, StyleSheet, Text, TextInput, View } from 'react-nativ
 
 import { checkText, startComplaint } from '../api';
 import { bankFirst } from '../complaint';
+import { buttonFor, openLabel, planFor } from '../playbook';
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, Label, Lead, Note, NumBadge, Pill, Screen, Small } from '../components/ui';
 import { MAX_TEXT_LENGTH } from '../config';
-import { SAMPLE_PASTE, scenario } from '../data/samples';
+import { scenario } from '../data/samples';
 import { useApp } from '../state';
 import { colors, riskStyle } from '../theme';
 import { type CheckOutcome, type CheckResponse, toVerdictView } from '../verdictView';
@@ -14,7 +15,7 @@ import { type CheckOutcome, type CheckResponse, toVerdictView } from '../verdict
 /** Screen 14: paste a message (the main path on iPhone; share-sheet comes later). */
 export function PasteScreen() {
   const { t, go, state, set } = useApp();
-  const text = state.pasteText || (__DEV__ ? SAMPLE_PASTE : '');
+  const text = state.pasteText;
   return (
     <Screen
       footer={
@@ -73,6 +74,7 @@ export function CheckingScreen() {
           scen: 'server',
           lastCheck: outcome.response,
           verdictFrom: null,
+          followups: {}, // answers belong to one check: never carry them to the next
           recentChecks: [outcome.response, ...recent].slice(0, 10),
         });
       } else {
@@ -139,6 +141,8 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
   const rs = riskStyle[v.tone];
   const followups = check.wording.followups ?? [];
   const answers = state.followups;
+  // Steps for this scam type and these answers, sent with the verdict; null keeps the old button.
+  const steps = planFor(check.wording.playbook, answers, null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // Spec 007: a complaint can be started from High, Critical and Medium verdicts; Low and
@@ -292,10 +296,15 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
             </View>
           ))}
           {bankFirst(answers) ? (
-            <>
-              <Note icon="call" text={t.fu_bank} bg={colors.dangerTint} border={colors.danger} iconColor={colors.danger} textColor={colors.text} bold />
-              <Button label={t.em_call} kind="danger" icon="call" onPress={() => go('emergency', { acted: answers.sent_money ? 'paid' : 'shared' })} />
-            </>
+            <Note icon="call" text={t.fu_bank} bg={colors.dangerTint} border={colors.danger} iconColor={colors.danger} textColor={colors.text} bold />
+          ) : null}
+          {steps || bankFirst(answers) ? (
+            <Button
+              label={steps ? (openLabel(check.wording.playbook) ?? t.em_call) : t.em_call}
+              kind="danger"
+              icon={steps ? undefined : 'call'}
+              onPress={() => go('emergency', { acted: buttonFor(answers) })}
+            />
           ) : null}
         </Card>
       ) : v.showActed ? (

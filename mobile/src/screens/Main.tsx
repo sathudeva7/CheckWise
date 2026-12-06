@@ -130,7 +130,7 @@ export function HomeScreen() {
         </View>
       </Card>
 
-      <Button label={t.home_check_btn} icon="clipboard" onPress={() => go('paste')} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
+      <Button label={t.home_check_btn} icon="clipboard" onPress={() => go('paste', { pasteText: '' })} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
       <Small style={{ textAlign: 'center', marginTop: -8 }}>{t.home_check_sub}</Small>
 
       {rows > 0 ? (
@@ -151,6 +151,7 @@ export function HomeScreen() {
                     go('verdict', {
                       scen: 'server',
                       lastCheck: f.check,
+                      followups: {},
                       verdictFrom: { app: appNameFor(f.app), sender: f.sender },
                     })
                   }
@@ -184,7 +185,7 @@ export function HomeScreen() {
                 <Pressable
                   key={`check-${c.check_id ?? i}-${i}`}
                   accessibilityRole="button"
-                  onPress={() => go('verdict', { scen: 'server', lastCheck: c, verdictFrom: null })}
+                  onPress={() => go('verdict', { scen: 'server', lastCheck: c, verdictFrom: null, followups: {} })}
                   style={[styles.rowBtn, !last && styles.rowDivider]}
                 >
                   <View style={{ flex: 1, gap: 4 }}>

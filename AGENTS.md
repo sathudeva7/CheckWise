@@ -23,7 +23,7 @@ backend/app/complaints/    spec 007: routing, the AI complaint helper, draft gua
 backend/app/conversation/  7-state session machine, commands, intent router
 backend/app/schemas/       GeminiAnalysis (model output) and Verdict (after code checks)
 backend/app/data/          contact directory, bank domains, scam types, reply templates, departments
-                           and routing, follow-ups, complaint fields, banks/insurers (reviewed data)
+                           and routing, follow-ups, next-step playbooks, complaint fields, banks/insurers (reviewed data)
 backend/app/prompts/       Gemini system prompts (check, complaint extraction, statement, summary)
 backend/app/api/           FastAPI routes      backend/app/workers/  AI agent + filing agent (arq)
 backend/app/models/        SQLAlchemy tables   backend/migrations/   Alembic

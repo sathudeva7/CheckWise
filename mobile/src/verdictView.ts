@@ -2,6 +2,7 @@
 // honesty rules are tested with Node (`pnpm test`): the app shows the server's verdict as it is,
 // never raises it to Critical itself, and shows no risk at all when the check failed.
 // Response shape: specs/002-app-check/contracts/app-api.md.
+import type { Playbook } from './playbook.ts';
 
 export type Risk = 'Low' | 'Medium' | 'High' | 'Critical';
 const RISKS: readonly Risk[] = ['Low', 'Medium', 'High', 'Critical'];
@@ -35,6 +36,11 @@ export type Wording = {
   todo?: string | null;
   /** Spec 007 FR-006: departments to report to, lead first (High and Critical only). */
   report_to?: { code: string; name: string }[];
+  /**
+   * What to do once the user says they acted, one plan per combination of "yes" answers. Missing
+   * or null when the scam type, or the language, has no playbook: the app keeps its general screen.
+   */
+  playbook?: Playbook | null;
 };
 
 export type CheckResponse = {

@@ -2,7 +2,7 @@ import re
 
 import pytest
 
-from app.data import load_directory
+from app.data import load_directory, load_templates
 from app.pipeline.enrich import Enrichment
 from app.pipeline.extract import extract
 from app.pipeline.guard import apply_guard
@@ -280,3 +280,43 @@ def test_parts_flags_keep_evidence_quotes() -> None:
     for f in parts.flags:
         assert f.evidence and f.evidence in MEETING
     assert len(parts.flags) <= 3
+
+
+# --- What to do after the user acted (pipeline/playbooks.py) ---
+
+
+def test_parts_carry_a_playbook_for_a_covered_scam_type_and_the_bot_reply_does_not() -> None:
+    parts = build_reply_parts(CASES["high"], directory=DIRECTORY)
+    assert parts.playbook is not None and parts.playbook.plans
+    step = parts.playbook.plans[0].steps[0]
+    assert step.title not in build_reply(CASES["high"], directory=DIRECTORY)
+    assert build_reply_parts(CASES["critical"], directory=DIRECTORY).playbook is not None
+
+
+@pytest.mark.parametrize("name", ["low", "off_topic", "rules_only_nothing"])
+def test_parts_have_no_playbook_without_a_covered_scam(name: str) -> None:
+    assert build_reply_parts(PART_CASES[name], directory=DIRECTORY).playbook is None
+
+
+def test_parts_playbook_reads_the_message_itself_not_the_transcript() -> None:
+    """The model's transcript may differ from the message; the account comes from the message."""
+
+    def first_plan(message_text: str | None = None) -> list[str]:
+        parts = build_reply_parts(CASES["high"], directory=DIRECTORY, message_text=message_text)
+        assert parts.playbook is not None
+        plan = next(p for p in parts.playbook.plans if p.when == ("shared_code",))
+        return [s.key for s in plan.steps]
+
+    assert "whatsapp_reregister" not in first_plan()
+    assert "whatsapp_reregister" in first_plan(message_text="Send me the WhatsApp code")
+    assert "whatsapp_reregister" not in first_plan(message_text=MEETING)
+
+
+@pytest.mark.parametrize("lang", ["si", "ta"])
+def test_parts_playbook_is_never_english_on_a_sinhala_or_tamil_reply(lang: str) -> None:
+    v = CASES["high"].model_copy(update={"reply_language": lang})
+    playbook = build_reply_parts(v, directory=DIRECTORY).playbook
+    english = load_templates("en")
+    if playbook is not None:
+        for plan in playbook.plans:
+            assert all(s.title != english[f"step.{s.key}.title"] for s in plan.steps)

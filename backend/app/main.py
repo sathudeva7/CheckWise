@@ -15,6 +15,7 @@ from app.complaints.data import load_all
 from app.complaints.identity import expire_closed
 from app.config import get_settings
 from app.db import get_sessionmaker
+from app.pipeline.playbooks import load_playbooks
 from app.storage.complaints import cleanup_unfinished
 
 logging.basicConfig(level=logging.INFO)
@@ -48,6 +49,7 @@ async def _cleanup_daily() -> None:
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     get_settings().check_safe_to_start()
     load_all()  # a bad complaint data file stops the API here
+    load_playbooks()  # and so does a bad playbooks.json
     task = asyncio.create_task(_cleanup_daily())
     try:
         yield

@@ -37,6 +37,42 @@ templates. Used by the department picker when the user reports a Low or "not a s
 - `report_to`: the routing for "no follow-up answers yet". It is `[]` for Low, OK and off-topic
   checks.
 
+### `wording.playbook` (added 2026-12-06)
+
+What to do once the user says they acted, by scam type and by what they did. The steps are
+reviewed content (`backend/app/data/playbooks.json`, wording in the templates); code picks them
+(`backend/app/pipeline/playbooks.py`), never the model.
+
+```json
+{
+  "playbook": {
+    "open": "See what to do now",
+    "plans": [
+      {
+        "when": ["shared_code"],
+        "urgent": true,
+        "title": "Act now",
+        "sub": "You may already be affected. Do these in order.",
+        "steps": [
+          { "key": "block_card", "title": "Call your bank now", "body": "Ask them to block…", "action": "call_bank" },
+          { "key": "report", "title": "Report it", "body": "We prepare the complaint…", "action": "report" }
+        ]
+      }
+    ]
+  }
+}
+```
+
+- One plan for every combination of the scam type's "acted" follow-up keys. The app shows the
+  plan whose `when` equals the user's "yes" answers; it never joins or reorders steps.
+- `action`: `call_bank` (opens the dialer; no number is sent), `report` (starts the complaint)
+  or `null`.
+- When `when` holds `sent_money` or `shared_code`, the first step is a `call_bank` step
+  (constitution IV).
+- `null` for Low and off-topic checks, for a scam type without a playbook (covered now: OTP, BNK,
+  IMP, APK), and for a language whose own template file lacks the step wording. The app then
+  shows its general emergency screen.
+
 ## `POST /app/complaints`: start or resume a complaint
 
 Request:
