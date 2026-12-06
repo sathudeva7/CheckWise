@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AppState, Linking, PermissionsAndroid, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { deleteMyDetails, listReports, type MyReport } from '../api';
+import { deleteMyData, ensureDevice, listReports, type MyReport } from '../api';
 
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, InfoRow, Label, Note, Pill, Screen, Small, SwitchRow } from '../components/ui';
@@ -471,10 +471,9 @@ export function DeleteScreen() {
   const { t, go, state } = useApp();
   const [failed, setFailed] = useState(false);
   const deleteEverything = async () => {
-    // Spec 007 FR-036: first remove name, NIC and phone from complaints on the server, so the
-    // phone never says "deleted" while the server still holds them.
-    const res = await deleteMyDetails(state.lang);
-    if (!res.ok) {
+    // The server first: this install, its checks, and the name, NIC and phone on complaints
+    // (spec 007 FR-036), so the phone never says "deleted" while the server still holds them.
+    if (!(await deleteMyData())) {
       setFailed(true);
       return;
     }
@@ -492,7 +491,7 @@ export function DeleteScreen() {
       phone: '',
       district: '',
       consent: false,
-      // The server removed the family contact with the details above.
+      // The server removed the family contact with the rest.
       family: state.family ? { available: state.family.available, contact: null } : null,
     });
   };
@@ -530,16 +529,21 @@ export function DeleteScreen() {
   );
 }
 
-/** After deleting. Nothing is stored on a server yet, so this resets the app on the phone. */
+/** After deleting. "Start again" resets the app on the phone. */
 export function DeletedScreen() {
-  const { t, reset } = useApp();
+  const { t, reset, state } = useApp();
+  const startAgain = () => {
+    // A new, empty install. The iPhone "Check message" action cannot register by itself.
+    void ensureDevice(state.lang).catch(() => undefined);
+    reset();
+  };
   return (
     <View style={styles.center}>
       <View style={styles.doneCircle}>
         <Icon name="check" size={36} color={colors.white} />
       </View>
       <H1 style={{ textAlign: 'center' }}>{t.del_done}</H1>
-      <Button label={t.del_restart} kind="secondary" onPress={reset} style={{ alignSelf: 'stretch' }} />
+      <Button label={t.del_restart} kind="secondary" onPress={startAgain} style={{ alignSelf: 'stretch' }} />
     </View>
   );
 }

@@ -1,7 +1,7 @@
 # Suraksha-Pay
 
-An AI scam checker for Sri Lanka. Forward a suspicious message, screenshot or voice note to the bot
-and get a verdict in Sinhala, Tamil or English within seconds, with clear next steps. If you have
+An AI scam checker for Sri Lanka. The mobile app checks an SMS or WhatsApp message you receive and
+gives a verdict in Sinhala, Tamil or English within seconds, with clear next steps. If you have
 already shared an OTP or sent money, it tells you to call your bank first, then helps you report it.
 Every report becomes a case on an officer dashboard.
 
@@ -15,13 +15,13 @@ Built with the **Gemini API** for [DevFest AI Kasthiram](https://hack.devfest.lk
 
 ## Status
 
-Dec 1 milestone (spec 001) in progress. Working now: a text message sent to the Telegram bot is
-masked, checked by Gemini (one call, 8 s limit) plus our own rules, and answered once in Sinhala,
-Tamil or English with the risk, scam type, warning signs and next step; "I already did it" gets the
-bank-first steps; when Gemini is unavailable the reply is a labelled basic check. Each check is
-stored without personal identifiers. Not built yet: screenshots and voice notes, follow-up
-messages, the intent router, enrichment lookups, the filing agent and the dashboard pages. See
-"Stubs" in `AGENTS.md` and `specs/001-telegram-text-check/tasks.md` for open tasks.
+Working now: the mobile app checks a message (automatically on Android; by paste, share or a
+Shortcuts automation on iPhone). The message is masked, checked by Gemini (one call, 8 s limit) plus
+our own rules, and answered in Sinhala, Tamil or English with the risk, scam type, warning signs and
+next step; "I already did it" gets the bank-first steps; when Gemini is unavailable the reply is a
+labelled basic check. Each check is stored without personal identifiers. A scam can be filed as a
+complaint with an AI helper, and becomes a ticket in the Authority Desk, a demo portal. There is no
+Telegram or WhatsApp bot. For what is not built yet, see "Stubs" in `AGENTS.md`.
 
 ## Set up (once)
 
@@ -40,8 +40,6 @@ uvx pre-commit install             # runs the linters before each commit
 
 ```bash
 cd backend && uv run uvicorn app.main:app --reload     # API on http://localhost:8000
-cd backend && uv run arq app.workers.ai_worker.WorkerSettings   # answers Telegram messages
-cd backend && uv run python -m app.channels.telegram_poll       # receives them (no public URL needed)
 cd dashboard && pnpm dev                                # dashboard on http://localhost:5173
 ```
 
@@ -72,7 +70,7 @@ is merged by pull request. CI runs on every PR.
 | Role | Owns |
 | --- | --- |
 | AI lead | Gemini prompt and schema, rules, test set, accuracy figures |
-| Bot and backend | Telegram bot, API, workers, database, filing agent |
+| Backend | API, workers, database, filing agent |
 | Dashboard | React dashboard, case workflow, charts, Firebase sign-in |
 | Product, language and pitch | Sinhala and Tamil templates, contact directory, demo video, submission |
 

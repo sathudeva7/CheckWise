@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import analyse, complaints, desk, family, health, mobile, webhooks
+from app.api import analyse, complaints, desk, family, health, mobile
 from app.complaints.data import load_all
 from app.complaints.identity import expire_closed
 from app.config import get_settings
@@ -62,7 +62,6 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Suraksha-Pay API", version="0.1.0", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(analyse.router)
-app.include_router(webhooks.router)
 app.include_router(mobile.router)
 app.include_router(complaints.router)
 app.include_router(family.router)

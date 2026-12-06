@@ -281,10 +281,23 @@ export function getReport(lang: Lang, refNo: string): Promise<ComplaintResult<Re
   return complaintCall(lang, 'GET', `/app/reports/${encodeURIComponent(refNo)}?lang=${lang}`, undefined, isReportDetail);
 }
 
-/** "Delete my data" (spec 007 FR-036): the server removes name, NIC and phone from every complaint. */
-export function deleteMyDetails(lang: Lang): Promise<ComplaintResult<null>> {
-  const anyBody = (_v: unknown): _v is null => true;
-  return complaintCall(lang, 'DELETE', '/app/me/details', undefined, anyBody, [204]);
+/**
+ * "Delete my data" on the server (`DELETE /app/me`): this install, its checks, its unfinished
+ * complaints, the family contact, and the name, NIC and phone on complaints already sent. The
+ * token then stops working, so the phone forgets it. True when the server holds nothing more of
+ * this install: it deleted it, it does not know the token (401), or the phone never registered.
+ */
+export async function deleteMyData(): Promise<boolean> {
+  try {
+    const token = await SecureStore.getItemAsync(TOKEN_KEY, STORE_OPTIONS);
+    if (!token) return true;
+    const res = await request('DELETE', '/app/me', undefined, token);
+    if (res.status !== 204 && res.status !== 401) return false;
+    await SecureStore.deleteItemAsync(TOKEN_KEY, STORE_OPTIONS);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // --- Family alert (backend app/api/family.py) --------------------------------------------------

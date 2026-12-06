@@ -11,7 +11,7 @@ Rules this module guarantees (tests/test_respond.py):
 - Every reply ends with the universal OTP / PIN / CVV rule.
 - No reply ever says a message is "100% safe".
 
-Block order: contracts/telegram-bot.md, "Verdict reply structure".
+Block order: specs/001-telegram-text-check/contracts/telegram-bot.md, "Verdict reply structure".
 """
 
 from __future__ import annotations
@@ -25,9 +25,9 @@ from app.pipeline.playbooks import PlaybookPart, build_playbook
 from app.schemas import ReplyLanguage, Risk, ScamType, Verdict, VerdictFlag, VerdictSource
 
 MAX_RED_FLAGS_SHOWN = 3
-BLOCK_SEP = "\n\n"  # between reply blocks in the bot's message
+BLOCK_SEP = "\n\n"  # between reply blocks in the one-text reply
 
-NOTICE_KEYS = ("welcome", "text_only", "off_topic", "slow_down", "group_redirect")
+NOTICE_KEYS = ("off_topic", "slow_down")
 
 
 def _contact_line(c: Contact) -> str:
@@ -42,7 +42,7 @@ def _contact_line(c: Contact) -> str:
 
 
 def build_notice(key: str, lang: ReplyLanguage) -> str:
-    """A fixed message that is not a verdict (welcome, text only, slow down, ...)."""
+    """A fixed message that is not a verdict (off topic, slow down)."""
     if key not in NOTICE_KEYS:
         raise ValueError(f"unknown notice {key!r}")
     return load_templates(lang)[key]
@@ -58,8 +58,8 @@ class FlagPart:
 class ReplyParts:
     """One verdict's reply, block by block (spec 002 research R4).
 
-    `build_reply` joins these for the bot; the app API returns them so the app can lay them
-    out. Both come from this one function, so the bot and the app never disagree.
+    `build_reply` joins these into one text (`/analyse`, the eval); the app API returns them so
+    the app can lay them out. Both come from this one function, so the two never disagree.
     """
 
     universal_rule: str
@@ -75,15 +75,15 @@ class ReplyParts:
     contacts: tuple[Contact, ...] = ()
     contact_lines: tuple[str, ...] = ()
     offer_report: bool = False
-    offer_report_text: str = ""  # the bot's wording ("Reply YES"); the app shows a button
+    offer_report_text: str = ""  # the text reply's wording ("Reply YES"); the app shows a button
     # Spec 007 FR-003: one-tap questions on a High verdict, as (key, text).
     followups: tuple[tuple[str, str], ...] = ()
     # Spec 007 FR-002 / FR-006: what to do for this scam type, and who to report to (code, name).
     todo: str | None = None
     report_to: tuple[tuple[str, str], ...] = ()
     advice: str | None = None
-    # What to do once the user says they acted, by what they did (pipeline/playbooks.py). The
-    # app shows it; the bot does not. None when the scam type or the language has no playbook.
+    # What to do once the user says they acted, by what they did (pipeline/playbooks.py). The app
+    # shows it; the text reply does not. None when the scam type or the language has no playbook.
     playbook: PlaybookPart | None = None
 
 

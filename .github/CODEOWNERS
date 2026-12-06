@@ -5,7 +5,6 @@
 /backend/app/pipeline/redact.py     @sathudeva7
 /backend/app/pipeline/rules.py      @sathudeva7
 /backend/app/pipeline/respond.py    @sathudeva7
-/backend/app/conversation/states.py @sathudeva7
 /backend/app/prompts/               @sathudeva7
 /backend/app/data/                  @sathudeva7
 /backend/app/workers/filing_worker.py @sathudeva7

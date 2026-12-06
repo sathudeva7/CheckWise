@@ -2,8 +2,8 @@
 
 redact -> extract + rules -> enrich -> analyse (Gemini) -> guard
 
-The reply (step 6) is built separately by respond.build_reply, because the
-conversation layer decides which reply to send.
+The reply (step 6) is built separately in respond.py: the app API returns it block by
+block, `/analyse` and the eval as one text.
 
 Any Gemini failure (timeout, error, invalid output, not built yet) falls back to a
 rules-only verdict. That fallback is labelled in the reply; it is never silent.

@@ -2,10 +2,11 @@
 
 POST /app/devices  register an install: no sign-in, no personal data; returns a device token
 POST /app/check    check one message and return the verdict with its wording, in one request
+DELETE /app/me     "Delete my data": the install, its checks and its details (storage/erase.py)
 
 The server keeps only a hash of each device token. Checks run the spec 001 pipeline (redact,
-rules, enrich, Gemini within the budget, guard); the wording comes from the same code as the
-bot's replies (`respond.build_reply_parts`), in the language the user chose in the app.
+rules, enrich, Gemini within the budget, guard); the wording comes from
+`respond.build_reply_parts`, in the language the user chose in the app.
 """
 
 from __future__ import annotations
@@ -15,7 +16,16 @@ import logging
 import time
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -43,12 +53,13 @@ from app.pipeline.respond import build_notice, build_reply_parts
 from app.schemas import IndicatorKind, ReplyLanguage, Risk, ScamType, VerdictSource
 from app.storage.checks import save_app_check
 from app.storage.devices import device_for_token, register_device, touch
+from app.storage.erase import erase_user
 
 log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/app", tags=["app"])
 
-CHECKS_PER_MINUTE = 10  # per device, same as the bot's per-user limit (spec 002 FR-015)
+CHECKS_PER_MINUTE = 10  # per device (spec 002 FR-015)
 REGISTRATIONS_PER_HOUR = 10  # per caller address
 MAX_TEXT = 4000
 
@@ -252,6 +263,22 @@ async def register(
     return RegisterResponse(device_token=reg.token)
 
 
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_data(
+    device: Annotated[Device, Depends(current_device)],
+    session: Annotated[AsyncSession, Depends(db_session)],
+) -> Response:
+    """ "Delete my data": the install, its checks, its unfinished complaints and its details.
+
+    The token stops working. Complaints already sent stay with the Authority Desk as tickets,
+    without the complainant's details.
+    """
+    kept = await erase_user(session, device.user_id)
+    await session.commit()
+    log.info("an app user deleted their data; %d sent complaints stay as tickets", kept)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("/check", response_model=CheckResponse, responses={429: {"model": Notice}})
 async def check(
     body: CheckRequest,
@@ -303,7 +330,7 @@ async def check(
         )
         await session.commit()
     except Exception:
-        # The user's answer comes first, as on the bot (research R7).
+        # The user's answer comes first (research R7).
         log.exception("could not store app check for device %s (verdict was returned)", device_id)
         await session.rollback()
         check_id = None

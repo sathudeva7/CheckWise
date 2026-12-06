@@ -1,6 +1,6 @@
 """Loaders for the reviewed data files in this folder.
 
-These files are safety-critical (CODEOWNERS): the bot's hotline numbers and reply
+These files are safety-critical (CODEOWNERS): the hotline numbers and reply
 wording come from here, never from the model.
 """
 

@@ -134,4 +134,20 @@ address); 429 `{ "notice" }` after 5 changes in a day; 502 when the first email 
 `POST /app/check` also emails the contact, after the answer, when the verdict is High or Critical
 and not `uncertain` or `off_topic`: at most one such email in 10 minutes and 10 emails a day per
 install. An email holds the scam type and the time, never the message, a link or a number.
-`DELETE /app/me/details` ("Delete my data") removes the contact too.
+`DELETE /app/me` ("Delete my data") removes the contact too.
+
+## `DELETE /app/me` — "Delete my data" (added 2026-12-07; `backend/app/storage/erase.py`)
+
+Header `Authorization: Bearer <device token>`, no body. 204 on success; 401 for an unknown token.
+
+Deletes the install's `devices` row, its family contact, its checked messages with their results,
+its unfinished complaints, and the name, NIC, phone and district on every complaint. With nothing
+sent, the `users` row goes too. The token stops working, so the app forgets it and registers
+again as a new install when it is next used.
+
+A complaint already sent stays as an Authority Desk ticket, with its masked message and result
+and the event `identity_deleted_by_user`. The `users` row then stays as the tickets' owner; it
+holds no name, number or token.
+
+The app treats 401 as done (the server does not know the install). `DELETE /app/me/details`
+(spec 007) still removes only the complainant's details and the family contact.
