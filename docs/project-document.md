@@ -269,7 +269,7 @@ Why there is no citizen sign-in:
 | Server | The `users` and `devices` rows, messages, analyses and stored media |
 | Cases already filed | The Authority Desk copy is anonymised: the link to the user and the complainant details are removed; the scam indicators (links, numbers) stay as intelligence. A complaint already sent to CERT, the CID or a bank cannot be withdrawn by us, and the delete screen says so before the user confirms |
 
-**Built today.** On the phone, "Delete my data" clears the found scams, the waiting messages, the counters and the saved complaint details. On the server it removes the name, NIC, phone number and district from every complaint, and the family contact. Deleting the `users` and `devices` rows, the messages and the analyses is not built yet, although the app's delete screen already says they are removed.
+**As built.** The server deletes first (`DELETE /app/me`), then the phone, so the phone never says "deleted" while the server still holds the data. The phone clears the device token, the found scams, the waiting messages, the counters and the saved complaint details, and "Start again" resets the settings. The server deletes the `devices` row, the family contact, the checked messages with their analyses, unfinished complaints, and the name, NIC, phone number and district on every complaint. If no complaint was sent, the `users` row goes too. If one was, its ticket stays with the masked message and result it shows, and the `users` row stays as the ticket's owner: it holds no name, number or token, and with the device gone no phone can reach it. There is no stored media yet.
 
 ## AI design
 
@@ -414,7 +414,8 @@ A case is the Authority Desk ticket made from one approved complaint. The schema
 | GET | `/app/departments` | Department names in the user's language |
 | GET / PUT / DELETE | `/app/me/family-contact` | The family contact |
 | POST | `/app/checks/{id}/family-alert` | Tell the family contact about this check |
-| DELETE | `/app/me/details` | "Delete my data" on the server: complainant details and the family contact |
+| DELETE | `/app/me` | "Delete my data" on the server: the install, its checks, unfinished complaints, the family contact and complainant details. The token stops working |
+| DELETE | `/app/me/details` | Only the complainant details and the family contact (spec 007); the app now calls `/app/me` |
 | POST | `/analyse` | Internal: run the pipeline on one text, return the verdict and reply (used by the eval) |
 | GET | `/desk/me`, `/desk/departments` | The signed-in admin; department names |
 | GET | `/desk/tickets?department=&status=&risk=&type=&district=&from=&to=` | Authority Desk inbox |
