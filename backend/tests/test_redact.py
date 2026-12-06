@@ -41,6 +41,23 @@ def test_non_card_long_number_left_for_account_extraction() -> None:
     assert "1234567890123" in r.text
 
 
+def test_card_layout_is_masked_even_when_the_check_digit_is_wrong() -> None:
+    # A mistyped or made-up card number is still written like a card: 4-6-5 (AMEX) and 4-4-4-4.
+    amex = redact("Card 1234 123456 12345 will be charged")
+    assert "1234 123456 12345" not in amex.text
+    assert "[CARD ••••2345]" in amex.text
+    assert "card" in amex.redacted
+    dashed = redact("card 1234-5678-9012-3456 please")
+    assert "1234-5678-9012-3456" not in dashed.text
+    assert "[CARD ••••3456]" in dashed.text
+
+
+def test_ungrouped_or_oddly_grouped_numbers_still_need_the_check_digit() -> None:
+    # Account numbers are indicators: without the card layout, only a valid card is masked.
+    for text in ("account 123412345612345", "account 12345 67890 12345", "ref 1234 5678 9012"):
+        assert redact(text).text == text
+
+
 def test_plain_text_untouched() -> None:
     text = "Your BOC account will be suspended, click http://boc-verify.top"
     assert redact(text).text == text

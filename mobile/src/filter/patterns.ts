@@ -168,6 +168,10 @@ export default {
       "source": "(?<!\\d)(?:\\d[ -]?){12,18}\\d(?!\\d)",
       "flags": ""
     },
+    "card_layout": {
+      "source": "\\d{4}[ -]\\d{4}[ -]\\d{4}[ -]\\d{4}|\\d{4}[ -]\\d{6}[ -]\\d{5}",
+      "flags": ""
+    },
     "nic": {
       "source": "(?<![0-9A-Za-z])(?:\\d{9}[VvXx]|(?:19|20)\\d{10})(?![0-9A-Za-z])",
       "flags": ""
@@ -359,6 +363,25 @@ export default {
         "redact.card"
       ],
       "masked": "My card is [CARD ••••1111], PIN [PIN REDACTED]"
+    },
+    {
+      "text": "Card 1234 123456 12345 will be charged. If not you, verify at http://boc-verify-lk.top",
+      "needs_check": true,
+      "hits": [
+        "extract.url",
+        "extract.domain",
+        "redact.card"
+      ],
+      "masked": "Card [CARD ••••2345] will be charged. If not you, verify at http://boc-verify-lk.top"
+    },
+    {
+      "text": "card 1234-5678-9012-3456 and account 123412345612345",
+      "needs_check": true,
+      "hits": [
+        "extract.account",
+        "redact.card"
+      ],
+      "masked": "card [CARD ••••3456] and account 123412345612345"
     },
     {
       "text": "Account no 1234567890 at BOC, transfer Rs 25,000",

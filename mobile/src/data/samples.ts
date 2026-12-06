@@ -107,9 +107,6 @@ export function scenario(key: ScenarioKey, t: Strings): Scenario {
   }
 }
 
-export const SAMPLE_PASTE =
-  'Hi, I added you to our family meeting on Zoom. Please send me the 6-digit code you just got: 482913';
-
 export type Acted = 'clicked' | 'shared' | 'paid';
 
 /** The complaint the filing agent would draft (prototype screen 19). Always in English. */

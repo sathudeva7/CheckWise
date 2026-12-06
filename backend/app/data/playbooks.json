@@ -1,0 +1,86 @@
+{
+  "_readme": "What to do once the user says they acted, by scam type and by what they did. The situations are the acted follow-up keys of followups.json; a covered scam type must have steps for each of its acted keys. Wording lives in the templates: step.<key>.title, step.<key>.body, and the banners playbook.urgent.* and playbook.calm.*. A step may carry one button: 'call_bank' opens the phone's dialer (the number is on the user's card, never in this file) or 'report' starts the complaint. sent_money and shared_code must start with a call_bank step (constitution IV). 'detect' lists words that pick a variant of the steps from the message text. 'alone' marks steps used only when that is the user's single yes. When several answers are yes, their steps are joined in 'priority' order, with one bank call and the report step last. No phone numbers, emails or links here: contacts live in directory.json. A scam type that is not listed keeps the app's general emergency screen.",
+  "priority": ["sent_money", "shared_code", "installed_app", "opened_link"],
+  "detect": {
+    "whatsapp": ["whatsapp", "whats app", "වට්ස්ඇප්", "වට්සැප්", "வாட்ஸ்அப்", "வாட்ஸ்ஆப்"]
+  },
+  "steps": {
+    "stop_payment": { "action": "call_bank" },
+    "block_card": { "action": "call_bank" },
+    "bank_if_bank_details": { "action": "call_bank" },
+    "bank_after_app": { "action": "call_bank" },
+    "change_bank_password": { "action": null },
+    "keep_evidence": { "action": null },
+    "recover_account": { "action": null },
+    "whatsapp_reregister": { "action": null },
+    "whatsapp_pin": { "action": null },
+    "warn_contacts": { "action": null },
+    "end_contact": { "action": null },
+    "close_page": { "action": null },
+    "leave_link": { "action": null },
+    "watch_account": { "action": null },
+    "flight_mode": { "action": null },
+    "uninstall_app": { "action": null },
+    "report": { "action": "report" }
+  },
+  "by_type": {
+    "OTP": {
+      "shared_code": {
+        "urgent": true,
+        "steps": ["bank_if_bank_details", "recover_account", "warn_contacts", "report"],
+        "variants": {
+          "whatsapp": [
+            "bank_if_bank_details",
+            "whatsapp_reregister",
+            "whatsapp_pin",
+            "warn_contacts",
+            "report"
+          ]
+        }
+      },
+      "sent_money": {
+        "urgent": true,
+        "steps": ["stop_payment", "keep_evidence", "report"]
+      }
+    },
+    "BNK": {
+      "opened_link": {
+        "urgent": false,
+        "alone": true,
+        "steps": ["close_page", "leave_link", "watch_account"]
+      },
+      "shared_code": {
+        "urgent": true,
+        "steps": ["block_card", "change_bank_password", "report"]
+      },
+      "sent_money": {
+        "urgent": true,
+        "steps": ["stop_payment", "keep_evidence", "report"]
+      }
+    },
+    "IMP": {
+      "shared_code": {
+        "urgent": true,
+        "steps": ["block_card", "end_contact", "report"]
+      },
+      "sent_money": {
+        "urgent": true,
+        "steps": ["stop_payment", "end_contact", "keep_evidence", "report"]
+      }
+    },
+    "APK": {
+      "installed_app": {
+        "urgent": true,
+        "steps": ["flight_mode", "uninstall_app", "bank_after_app", "report"]
+      },
+      "shared_code": {
+        "urgent": true,
+        "steps": ["block_card", "change_bank_password", "report"]
+      },
+      "sent_money": {
+        "urgent": true,
+        "steps": ["stop_payment", "keep_evidence", "report"]
+      }
+    }
+  }
+}

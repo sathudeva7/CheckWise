@@ -21,6 +21,7 @@ from dataclasses import dataclass
 from app.complaints.data import load_followups
 from app.complaints.routing import route
 from app.data import Contact, load_templates
+from app.pipeline.playbooks import PlaybookPart, build_playbook
 from app.schemas import ReplyLanguage, Risk, ScamType, Verdict, VerdictFlag, VerdictSource
 
 MAX_RED_FLAGS_SHOWN = 3
@@ -81,6 +82,9 @@ class ReplyParts:
     todo: str | None = None
     report_to: tuple[tuple[str, str], ...] = ()
     advice: str | None = None
+    # What to do once the user says they acted, by what they did (pipeline/playbooks.py). The
+    # app shows it; the bot does not. None when the scam type or the language has no playbook.
+    playbook: PlaybookPart | None = None
 
 
 def _flag_text(t: dict[str, str], f: VerdictFlag) -> str:
@@ -92,7 +96,10 @@ def build_reply_parts(
     *,
     directory: tuple[Contact, ...],
     is_media: bool = False,
+    message_text: str | None = None,
 ) -> ReplyParts:
+    """`message_text` is the redacted message itself, when the caller has it: the playbook reads
+    it, not the model's transcript, to see which account the message is about."""
     t = load_templates(verdict.reply_language)
 
     if verdict.off_topic:
@@ -138,7 +145,13 @@ def build_reply_parts(
         if verdict.risk in (Risk.HIGH, Risk.CRITICAL):
             report_to = tuple((code, t[f"dept.{code}"]) for code in route(verdict.scam_type, {}))
 
+    playbook: PlaybookPart | None = None
+    if verdict.scam_type is not None and verdict.risk != Risk.LOW:
+        text = message_text if message_text is not None else verdict.transcript
+        playbook = build_playbook(verdict.scam_type, text, verdict.reply_language)
+
     return ReplyParts(
+        playbook=playbook,
         followups=followups,
         todo=todo,
         report_to=report_to,

@@ -6,6 +6,7 @@ import { DISTRICTS, type Identity, identityProblems, isReviewView } from '../com
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, Lead, Note, NumBadge, Pill, Screen, Small, Switch } from '../components/ui';
 import { draftComplaint, scenario } from '../data/samples';
+import { planFor } from '../playbook';
 import { stringsFor } from '../i18n';
 import { useApp } from '../state';
 import { colors } from '../theme';
@@ -32,6 +33,43 @@ export function EmergencyScreen() {
     const res = await startComplaint(state.lang, checkId, answers);
     if (res.ok) go('complaint', { complaint: res.data, review: null, reviewChanged: false });
   };
+  // After a real check, the steps for this scam type and for what the user said they did come
+  // with the verdict. A sample verdict, or a scam type or language with no playbook yet, has
+  // none: the general steps further down are shown instead.
+  const plan = state.scen === 'server' ? planFor(state.lastCheck?.wording.playbook, state.followups, state.acted) : null;
+  if (plan) {
+    return (
+      <Screen>
+        <View style={[styles.banner, !plan.urgent && styles.bannerCalm]}>
+          <Icon name="warning" size={40} color={colors.white} />
+          <H1 style={{ color: colors.white, fontSize: 30, lineHeight: 39 }}>{plan.title}</H1>
+          <Text style={styles.bannerSub}>{plan.sub}</Text>
+        </View>
+
+        {plan.steps.map((s, i) => {
+          const first = i === 0 && plan.urgent;
+          return (
+            <Card key={s.key} style={first ? styles.firstStep : undefined}>
+              <Step n={i + 1} color={first ? colors.danger : undefined} title={s.title} body={s.body} />
+              {s.action === 'call_bank' ? (
+                <>
+                  {/* Opens the dialer empty: the step says where the user's own bank number is. */}
+                  <Button label={t.em_call} kind="danger" icon="call" onPress={callBank} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
+                  <View style={styles.calledRow}>
+                    <Text style={styles.calledText}>{t.em_called}</Text>
+                    <Switch value={state.called} onChange={(called) => set({ called })} label={t.em_called} />
+                  </View>
+                </>
+              ) : null}
+              {s.action === 'report' ? <Button label={t.em_report} onPress={() => void report()} /> : null}
+            </Card>
+          );
+        })}
+
+        <Small style={{ fontWeight: '600', color: colors.text }}>{t.v_rule}</Small>
+      </Screen>
+    );
+  }
   return (
     <Screen>
       <View style={styles.banner}>
@@ -363,7 +401,9 @@ function SampleDraftScreen() {
 
 const styles = StyleSheet.create({
   banner: { backgroundColor: colors.emergency, borderRadius: 20, padding: 20, gap: 8 },
+  bannerCalm: { backgroundColor: colors.primary },
   bannerSub: { color: colors.white, fontSize: 17, lineHeight: 25 },
+  firstStep: { borderWidth: 2, borderColor: colors.danger },
   step: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   calledRow: {
     flexDirection: 'row',

@@ -69,8 +69,8 @@ export function PrivacyScreen() {
         <InfoRow icon="cloud" title={t.priv_3_t} body={t.priv_3_b} />
       </Card>
       <Note icon="lock" text={t.priv_never} bg={colors.text} iconColor={colors.white} textColor={colors.white} bold />
-      {/* The privacy policy is not written yet; the link is shown as in the design. */}
-      <Button label={t.priv_more} kind="ghost" textStyle={{ fontSize: 16, textDecorationLine: 'underline' }} />
+      {/* The design has a "Read the privacy policy" link here (text `priv_more`). It is left out
+          until the policy is written: a link that does nothing was reported as a bug. */}
     </Screen>
   );
 }

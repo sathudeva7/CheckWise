@@ -66,6 +66,14 @@ def load_templates(lang: str) -> dict[str, str]:
 
 
 @lru_cache
+def template_keys(lang: str) -> frozenset[str]:
+    """The keys a language's own file holds, with no English fallback: what is really translated."""
+    path = _DIR / "templates" / f"{lang}.json"
+    local = _load(f"templates/{lang}.json") if path.exists() else {}
+    return frozenset(k for k in local if not k.startswith("_"))
+
+
+@lru_cache
 def load_scam_types() -> tuple[dict[str, str], ...]:
     return tuple(_load("scam_types.json")["types"])
 

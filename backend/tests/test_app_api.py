@@ -488,3 +488,54 @@ async def test_low_verdicts_have_no_report_to_card(env: Env) -> None:
     w = (await check(env, token, text="See you at 7")).json()["wording"]
     assert w["report_to"] == []
     assert w["todo"] is None
+
+
+# --- What to do after the user acted: the playbook in the check reply ---
+
+
+async def test_a_covered_scam_type_gets_its_steps_with_the_check(env: Env) -> None:
+    token = await register(env)
+    env.analyser = high_otp()
+    book = (await check(env, token)).json()["wording"]["playbook"]
+    english = load_templates("en")
+    assert book["open"] == english["playbook.open"]
+    assert {frozenset(p["when"]) for p in book["plans"]} == {
+        frozenset({"shared_code"}),
+        frozenset({"sent_money"}),
+        frozenset({"sent_money", "shared_code"}),
+    }
+    for plan in book["plans"]:
+        assert plan["steps"][0]["action"] == "call_bank"  # constitution IV
+        for step in plan["steps"]:
+            assert step["title"] == english[f"step.{step['key']}.title"]
+            assert not _PHONE_LIKE.search(step["title"] + " " + step["body"])
+            assert not re.search(r"\bsafe\b", step["title"] + " " + step["body"], re.I)
+
+
+async def test_the_steps_follow_the_message_the_user_checked(env: Env) -> None:
+    token = await register(env)
+    text = "Hi, please send me the WhatsApp code you got by SMS"
+    env.analyser = FakeAnalyser(gemini(transcript=text, scam_type="OTP", risk="High"))
+    book = (await check(env, token, text=text)).json()["wording"]["playbook"]
+    shared = next(p for p in book["plans"] if p["when"] == ["shared_code"])
+    assert "whatsapp_reregister" in [s["key"] for s in shared["steps"]]
+
+
+async def test_no_playbook_for_low_checks_or_other_scam_types(env: Env) -> None:
+    token = await register(env)
+    env.analyser = FakeAnalyser(gemini(transcript="See you at 7", scam_type="OK", risk="Low"))
+    assert (await check(env, token, text="See you at 7")).json()["wording"]["playbook"] is None
+    job = "Earn money liking videos, pay a small fee to start"
+    env.analyser = FakeAnalyser(gemini(transcript=job, scam_type="JOB", risk="High"))
+    assert (await check(env, token, text=job)).json()["wording"]["playbook"] is None
+
+
+@pytest.mark.parametrize("lang", ["si", "ta"])
+async def test_no_english_steps_for_a_language_without_its_own(env: Env, lang: str) -> None:
+    from app.data import template_keys
+
+    token = await register(env)
+    env.analyser = high_otp()
+    book = (await check(env, token, lang=lang)).json()["wording"]["playbook"]
+    translated = "step.report.title" in template_keys(lang)
+    assert (book is not None) == translated
