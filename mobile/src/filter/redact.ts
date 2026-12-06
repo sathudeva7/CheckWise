@@ -4,10 +4,15 @@
 import patterns from './patterns.ts';
 
 type Source = { source: string; flags: string };
-const R = patterns.redact as Record<'card' | 'nic' | 'secret_before' | 'secret_after' | 'password', Source>;
+const R = patterns.redact as Record<
+  'card' | 'card_layout' | 'nic' | 'secret_before' | 'secret_after' | 'password',
+  Source
+>;
 const rx = (s: Source) => new RegExp(s.source, s.flags + 'g');
 
 const CARD = rx(R.card);
+// redact.py uses `fullmatch`: the whole candidate must be written in a card layout.
+const CARD_LAYOUT = new RegExp(`^(?:${R.card_layout.source})$`, R.card_layout.flags);
 const NIC = rx(R.nic);
 const SECRET_BEFORE = rx(R.secret_before);
 const SECRET_AFTER = rx(R.secret_after);
@@ -47,7 +52,8 @@ const groupsOf = (args: unknown[]): Groups => args[args.length - 1] as Groups;
 export function mask(text: string): string {
   let out = text.replace(CARD, (m) => {
     const digits = m.replace(/\D/g, '');
-    return luhnOk(digits) ? `[CARD ••••${digits.slice(-4)}]` : m;
+    // A valid card, or a number written like one (redact.py `mask_card`); else maybe an account.
+    return luhnOk(digits) || CARD_LAYOUT.test(m) ? `[CARD ••••${digits.slice(-4)}]` : m;
   });
   out = out.replace(NIC, (m) => (nicDayOk(m) ? `[NIC ••••${m.replace(/\D/g, '').slice(-4)}]` : m));
   out = out.replace(SECRET_BEFORE, (...args: unknown[]) => {

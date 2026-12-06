@@ -16,6 +16,9 @@ from dataclasses import dataclass, field
 
 # 13-19 digits, optionally grouped with spaces or dashes (card-number shaped).
 _CARD_RE = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+# The way cards are printed: four groups of 4, or 4-6-5 (AMEX), split by spaces or dashes. A number
+# written like this is masked even when its check digit is wrong (a mistyped or made-up card).
+_CARD_LAYOUT_RE = re.compile(r"\d{4}[ -]\d{4}[ -]\d{4}[ -]\d{4}|\d{4}[ -]\d{6}[ -]\d{5}")
 
 # Sri Lankan NIC: old (9 digits + V/X) or new (12 digits, starting with the birth year 19xx or
 # 20xx). The day-of-year part is checked in code (001-366, or 501-866 for women), so most
@@ -79,7 +82,7 @@ def redact(text: str) -> RedactionResult:
 
     def mask_card(m: re.Match[str]) -> str:
         digits = re.sub(r"\D", "", m.group(0))
-        if not _luhn_ok(digits):
+        if not _luhn_ok(digits) and not _CARD_LAYOUT_RE.fullmatch(m.group(0)):
             return m.group(0)  # not a card; may be an account number (an indicator)
         kinds.append("card")
         return f"[CARD ••••{digits[-4:]}]"

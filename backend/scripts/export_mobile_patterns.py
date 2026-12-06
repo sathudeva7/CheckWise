@@ -36,6 +36,8 @@ EXTRA_SAMPLES = (
     "Your OTP is 482913. Do not share it with anyone.",
     "Please send me the 6-digit code you just got: 482913",
     "My card is 4111 1111 1111 1111, PIN 7364",
+    "Card 1234 123456 12345 will be charged. If not you, verify at http://boc-verify-lk.top",
+    "card 1234-5678-9012-3456 and account 123412345612345",
     "Account no 1234567890 at BOC, transfer Rs 25,000",
     "password: hunter2 for the wifi",
     "Verification code 55821 for your login",
@@ -88,6 +90,7 @@ def build_export() -> dict[str, Any]:
         "filter": [{"id": p.id, "all": [to_js(rx) for rx in p.all_of]} for p in filter_patterns()],
         "redact": {
             "card": to_js(redact._CARD_RE),
+            "card_layout": to_js(redact._CARD_LAYOUT_RE),
             "nic": to_js(redact._NIC_RE),
             "secret_before": to_js(redact._SECRET_BEFORE_RE),
             "secret_after": to_js(redact._SECRET_AFTER_RE),
