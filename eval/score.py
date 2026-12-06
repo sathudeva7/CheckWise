@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.config import get_settings  # noqa: E402
-from app.data import load_directory  # noqa: E402
+from app.data import load_directory, load_templates  # noqa: E402
 from app.pipeline.analyse import Analyser, GeminiAnalyser  # noqa: E402
 from app.pipeline.check import check_text  # noqa: E402
 from app.pipeline.device_filter import needs_check  # noqa: E402
@@ -31,7 +31,6 @@ CAUGHT = {Risk.HIGH, Risk.CRITICAL}
 # Sample `lang` -> the language the reply must be in.
 # Spec 001: Singlish and Tanglish get Sinhala and Tamil script.
 REPLY_LANGUAGE = {"si": "si", "si-Latn": "si", "ta": "ta", "ta-Latn": "ta", "en": "en"}
-BASIC_LABEL = "Basic check (AI unavailable)"
 _NUMBER = re.compile(r"\+?\d[\d\s-]{1,}\d")
 
 
@@ -98,7 +97,9 @@ async def run(gemini_off: bool) -> tuple[list[Row], int]:
         v = result.verdict
         reply = build_reply(v, directory=directory)
         problems: list[str] = []
-        if v.source == VerdictSource.RULES_ONLY and BASIC_LABEL not in reply:
+        # The label is in the reply's own language (Sinhala and Tamil since spec 007's review).
+        label = load_templates(v.reply_language)["basic_check_label"]
+        if v.source == VerdictSource.RULES_ONLY and label not in reply:
             problems.append("rules-only reply is not labelled as a basic check")
         if bad := invented_numbers(reply, text, directory_digits):
             problems.append(f"numbers not from the message or directory: {bad}")

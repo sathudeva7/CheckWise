@@ -1,0 +1,5 @@
+# pnpm 11 stops on dependency build scripts it was not told about. The dashboard is a browser
+# bundle and needs neither of these (Firebase's postinstall and protobufjs's), so they stay off.
+allowBuilds:
+  "@firebase/util": false
+  protobufjs: false
