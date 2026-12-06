@@ -197,7 +197,15 @@ function reducer(state: State, action: Action): State {
       return same ? state : { ...state, iosFound: action.found };
     }
     case 'reset':
-      return { ...initialState };
+      // "Start again" after "Delete my data". Storage is still loaded, so the fresh settings are
+      // saved (the background task reads them: a stale "paused" would silence it). Android still
+      // holds the permissions, so setup does not ask for the ones already given.
+      return {
+        ...initialState,
+        storeReady: state.storeReady,
+        accessGranted: state.accessGranted,
+        contactLookup: state.contactLookup,
+      };
   }
 }
 
