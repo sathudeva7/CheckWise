@@ -141,6 +141,24 @@ class Device(Base):
     )
 
 
+class FamilyContact(Base):
+    """The person an app user wants told by email when a scam message is found (app/family/).
+
+    One per app user, set and removed only from that user's own phone. Name and email are
+    encrypted like complainants' identity. Deleted with the user, and by "Delete my data".
+    """
+
+    __tablename__ = "family_contacts"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    name_enc: Mapped[bytes] = mapped_column(LargeBinary)  # what the contact calls the app user
+    email_enc: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    last_alert_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Session(Base):
     __tablename__ = "sessions"
 

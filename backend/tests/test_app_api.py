@@ -15,7 +15,7 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_analyser, get_redis, settings_dep
+from app.api.deps import get_analyser, get_mailer, get_redis, settings_dep
 from app.config import Settings
 from app.data import load_directory, load_templates
 from app.db import db_session
@@ -55,6 +55,8 @@ async def env(db: AsyncSession) -> AsyncIterator[Env]:
     app.dependency_overrides[get_redis] = lambda: e.redis
     app.dependency_overrides[get_analyser] = lambda: e.analyser
     app.dependency_overrides[settings_dep] = lambda: Settings(gemini_timeout_s=0.5)
+    # No test reaches a mail server, whatever the developer's .env holds (family alert).
+    app.dependency_overrides[get_mailer] = lambda: None
     for model in (Device, Message):
         e.baseline[model] = int(await db.scalar(select(func.count()).select_from(model)) or 0)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:

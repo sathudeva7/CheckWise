@@ -21,6 +21,7 @@ Built for DevFest AI Kasthiram; the submission is due **10 Dec 2026**.
 backend/app/pipeline/      redact → extract + rules → enrich → analyse (Gemini) → guard → respond
 backend/app/complaints/    spec 007: routing, the AI complaint helper, draft guard, identity, summary
 backend/app/conversation/  7-state session machine, commands, intent router
+backend/app/family/        family alert: the person an app user chose is emailed when a scam is found
 backend/app/schemas/       GeminiAnalysis (model output) and Verdict (after code checks)
 backend/app/data/          contact directory, bank domains, scam types, reply templates, departments
                            and routing, follow-ups, next-step playbooks, complaint fields, banks/insurers (reviewed data)
@@ -87,6 +88,9 @@ Never:
 - let the model choose a complaint's departments, write a number into a statement itself, or
   write Sinhala/Tamil text the user approves (the complaint helper only proposes values with a
   quote; the user confirms each one);
+- put the message text, a link or a phone number in a family alert email, log the family
+  contact's name or address, or show the family alert as on when the server does not hold the
+  contact (`app/family/`);
 - present the Authority Desk as a government system: it shows the demo notice on every page.
 
 Changing any path in `.github/CODEOWNERS` needs tests first and an owner review.
@@ -150,6 +154,14 @@ With `DESK_OPEN_SIGNUP=true` (off by default) the backend adds any verified Fire
 active admin on first use, with full access including complainants' identity (views still
 logged); an officer turned off stays off. Use test data only while it is on. Before any real
 authority uses the desk, turn it off and go back to officers added by an admin.
+
+Settled (family alert, 2026-12-06, owner decision): an app user may add one family contact (a
+name and an email) in Settings. The contact is emailed when a check is a clear High or Critical,
+and when the user says they clicked, shared a code or paid. The contact is not asked to confirm
+(kept simple for the demo): the first email says who added them and how to stop. Only the user's
+own phone can add or remove the contact; it is stored encrypted and removed by "Delete my data".
+Before a pilot, add a confirm step for the contact. Email needs `SMTP_HOST`, `MAIL_FROM` and
+`IDENTITY_KEY`; routes are in `api/family.py`.
 
 Settled (app alerts, 2026-11-27): `/app/check` returns the verdict in the same request (8 s
 budget), and the app posts its own local notification. No push (Firebase Cloud Messaging) in the MVP.

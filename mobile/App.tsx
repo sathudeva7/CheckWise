@@ -26,7 +26,9 @@ import { TopBar } from './src/components/ui';
 import { fill } from './src/i18n';
 import { useInsets } from './src/insets';
 import { verdictIdOf } from './src/iphoneFound';
+import { getFamilyContact } from './src/api';
 import { DeveloperScreen } from './src/screens/Developer';
+import { FamilyScreen } from './src/screens/Family';
 import { IphoneSetupScreen } from './src/screens/IphoneSetup';
 import { ReportDetailScreen } from './src/screens/ReportDetail';
 import { readIphoneFound } from './src/shared';
@@ -106,6 +108,7 @@ const SCREENS: Record<ScreenName, () => JSX.Element> = {
   reports: ReportsScreen,
   reportDetail: ReportDetailScreen,
   settings: SettingsScreen,
+  family: FamilyScreen,
   delete: DeleteScreen,
   deleted: DeletedScreen,
   developer: DeveloperScreen,
@@ -139,6 +142,7 @@ function backTarget(state: State): ScreenName | null {
     reports: 'home',
     reportDetail: 'reports',
     settings: 'home',
+    family: 'settings',
     delete: 'settings',
     developer: 'settings',
     iphoneSetup: 'settings',
@@ -165,6 +169,16 @@ function Router() {
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Family alert: read this install's contact once the app is set up, so Home and Settings can
+  // say whether it is on. A failed read leaves it unknown; the Family alert screen reads again.
+  useEffect(() => {
+    if (!state.storeReady || !state.onboarded) return;
+    void getFamilyContact(state.lang).then((res) => {
+      if (res.ok) set({ family: res.data });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.storeReady, state.onboarded]);
 
   // The listener reads only the apps switched on, and nothing while warnings are paused.
   useEffect(() => {
@@ -253,7 +267,9 @@ function Router() {
     ? fill(t.step, { n: step })
     : state.screen === 'settings'
       ? t.set_title
-      : state.screen === 'developer'
+      : state.screen === 'family'
+        ? t.fam_row
+        : state.screen === 'developer'
         ? 'Developer'
         : state.screen === 'iphoneSetup'
           ? t.ios_setup_row

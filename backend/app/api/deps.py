@@ -14,6 +14,7 @@ from app.complaints.gemini import GeminiComplaints
 from app.config import Settings, get_settings
 from app.data import Contact, load_directory
 from app.db import get_sessionmaker
+from app.family.alert import Mailer, SmtpMailer
 from app.pipeline.analyse import Analyser, GeminiAnalyser
 from app.workers.queue import Queue, redis_settings
 
@@ -33,6 +34,12 @@ def get_complaint_ai() -> GeminiComplaints | None:
     if settings.gemini_api_key and settings.gemini_flash_model:
         return GeminiComplaints(settings)
     return None
+
+
+def get_mailer() -> Mailer | None:
+    """Sends the family alert emails, or None when email or the identity key is not set up."""
+    settings = get_settings()
+    return SmtpMailer(settings) if settings.family_alert_available else None
 
 
 def get_session_opener() -> Callable[[], AbstractAsyncContextManager[AsyncSession]]:

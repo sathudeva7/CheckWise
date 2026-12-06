@@ -21,6 +21,7 @@ import {
   type ReviewView,
   type Submitted,
 } from './complaint';
+import { type FamilyView, isFamilyView } from './family';
 import { type CheckOutcome, checkOutcome } from './verdictView';
 
 const TOKEN_KEY = 'suraksha_device_token';
@@ -284,4 +285,45 @@ export function getReport(lang: Lang, refNo: string): Promise<ComplaintResult<Re
 export function deleteMyDetails(lang: Lang): Promise<ComplaintResult<null>> {
   const anyBody = (_v: unknown): _v is null => true;
   return complaintCall(lang, 'DELETE', '/app/me/details', undefined, anyBody, [204]);
+}
+
+// --- Family alert (backend app/api/family.py) --------------------------------------------------
+
+/**
+ * Reading or saving the family contact with a token the server does not know (for example after
+ * the server's data was reset): register once and try once more, as `checkText` does. A new
+ * registration is a new app user, so it has no contact yet, which is what the server then says.
+ */
+async function familyCall(lang: Lang, method: 'GET' | 'PUT', body: unknown): Promise<ComplaintResult<FamilyView>> {
+  const first = await complaintCall(lang, method, '/app/me/family-contact', body, isFamilyView);
+  if (first.ok || first.status !== 401) return first;
+  try {
+    await SecureStore.deleteItemAsync(TOKEN_KEY, STORE_OPTIONS);
+    await register(lang);
+  } catch {
+    return first;
+  }
+  return complaintCall(lang, method, '/app/me/family-contact', body, isFamilyView);
+}
+
+/** The person this install chose to be told by email, and whether the server can send email. */
+export function getFamilyContact(lang: Lang): Promise<ComplaintResult<FamilyView>> {
+  return familyCall(lang, 'GET', undefined);
+}
+
+/** Saves the contact. The server sends them a first email and saves only if that worked. */
+export function saveFamilyContact(lang: Lang, name: string, email: string): Promise<ComplaintResult<FamilyView>> {
+  return familyCall(lang, 'PUT', { name, email, lang });
+}
+
+export function removeFamilyContact(lang: Lang): Promise<ComplaintResult<null>> {
+  return complaintCall(lang, 'DELETE', '/app/me/family-contact', undefined, anything, [204]);
+}
+
+/**
+ * The user said they clicked, shared a code or paid: the server emails the family contact, if
+ * there is one. Nothing on the screen waits for this or depends on it.
+ */
+export async function tellFamily(lang: Lang, checkId: number, acted: 'clicked' | 'shared' | 'paid'): Promise<void> {
+  await complaintCall(lang, 'POST', `/app/checks/${checkId}/family-alert`, { acted, lang }, anything, [202]);
 }

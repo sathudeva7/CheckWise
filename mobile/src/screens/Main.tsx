@@ -130,6 +130,18 @@ export function HomeScreen() {
         </View>
       </Card>
 
+      {/* The user always sees that someone else is told about scams found on this phone. */}
+      {state.family?.contact ? (
+        <Pressable accessibilityRole="button" onPress={() => go('family')}>
+          <Note
+            icon="bell"
+            text={fill(t.fam_home, { email: state.family.contact.email })}
+            bg={colors.primaryTint}
+            iconColor={colors.primary}
+          />
+        </Pressable>
+      ) : null}
+
       <Button label={t.home_check_btn} icon="clipboard" onPress={() => go('paste', { pasteText: '' })} style={{ minHeight: 64 }} textStyle={{ fontSize: 19 }} />
       <Small style={{ textAlign: 'center', marginTop: -8 }}>{t.home_check_sub}</Small>
 
@@ -401,6 +413,20 @@ export function SettingsScreen() {
         })}
       </View>
 
+      {/* Family alert: one person is emailed when a scam message is found (backend app/family/). */}
+      <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
+        <Pressable accessibilityRole="button" onPress={() => go('family')} style={styles.rowBtn}>
+          <Icon name="bell" color={colors.textMuted} />
+          <Text style={[styles.rowText, { flex: 1 }]}>{t.fam_row}</Text>
+          {state.family ? (
+            <Text style={[styles.rowText, { color: state.family.contact ? colors.okText : colors.textMuted }]}>
+              {state.family.contact ? t.fam_row_on : t.fam_row_off}
+            </Text>
+          ) : null}
+          <Icon name="chevron" color={colors.textMuted} />
+        </Pressable>
+      </Card>
+
       <Card style={{ gap: 0, paddingVertical: 4, paddingHorizontal: 12 }}>
         <Pressable accessibilityRole="button" style={[styles.rowBtn, styles.rowDivider]}>
           <Icon name="file" color={colors.textMuted} />
@@ -466,6 +492,8 @@ export function DeleteScreen() {
       phone: '',
       district: '',
       consent: false,
+      // The server removed the family contact with the details above.
+      family: state.family ? { available: state.family.available, contact: null } : null,
     });
   };
   return (

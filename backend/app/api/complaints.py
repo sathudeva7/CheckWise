@@ -62,6 +62,7 @@ from app.complaints.summary import SessionOpener, summarise_case
 from app.config import Settings
 from app.data import load_templates
 from app.db import db_session
+from app.family.contact import delete_contact
 from app.models import (
     Analysis,
     Case,
@@ -710,6 +711,7 @@ async def my_report(
 async def delete_my_details(device: DeviceDep, session: SessionDep) -> Response:
     """ "Delete my details" (FR-036): removes name, NIC, phone and district from every complaint."""
     case_ids = await delete_for_user(session, device.user_id)
+    await delete_contact(session, device.user_id)  # and the family contact (app/family/)
     await session.commit()
     if case_ids:
         log.info("complainant details deleted by the user on %d tickets", len(case_ids))

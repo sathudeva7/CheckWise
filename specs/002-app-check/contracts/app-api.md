@@ -115,3 +115,23 @@ Errors:
 - 401 on a check → register once more, store the new token, retry the check once.
 - Any other error, a 429, or no response within 15 s → "could not check" screen with Try again
   (429 shows the `notice` text instead of the generic message). Never a risk level.
+
+## Family alert (added 2026-12-06; `backend/app/api/family.py`)
+
+All four need the device token. The contact belongs to the install; no other install can read it.
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /app/me/family-contact` | none | `{ "available", "contact": { "name", "email", "last_alert_at" } or null }`. `available` is false when the server cannot send email |
+| `PUT /app/me/family-contact` | `{ "name", "email", "lang" }` | The same shape. The server sends the contact a first email and saves only if that worked |
+| `DELETE /app/me/family-contact` | none | 204 |
+| `POST /app/checks/{check_id}/family-alert` | `{ "acted": "clicked", "shared" or "paid", "lang" }` | 202 `{ "sending" }`; false for a Low check or when email is not set up. 404 for a check of another install |
+
+`PUT` errors: 422 `{ "field": "name" or "email" }` (name: letters only, up to 40; one email
+address); 429 `{ "notice" }` after 5 changes in a day; 502 when the first email could not be sent
+(nothing saved); 503 when email is not set up.
+
+`POST /app/check` also emails the contact, after the answer, when the verdict is High or Critical
+and not `uncertain` or `off_topic`: at most one such email in 10 minutes and 10 emails a day per
+install. An email holds the scam type and the time, never the message, a link or a number.
+`DELETE /app/me/details` ("Delete my data") removes the contact too.
