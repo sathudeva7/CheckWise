@@ -17,9 +17,11 @@ import android.util.Log
  * Only apps the user chose to watch are passed on (see [WatchedApps]), and only messages whose
  * sender is not a saved contact (see [ContactCheck], spec 005): a contact's message is dropped
  * here and never reaches JavaScript. Without the contact permission every message is dropped.
- * Nothing is stored here: each remaining message is handed to the JavaScript task
+ * No message is stored here: each remaining message is handed to the JavaScript task
  * `SurakshaIncoming` ([IncomingMessageTaskService]), which runs the on-device filter, the check
- * and the alert, also while the app is closed (spec 003).
+ * and the alert, also while the app is closed (spec 003). Only the time of the newest message
+ * handed on is remembered per conversation, in memory ([NewMessages]), so that messages which
+ * arrive together are all taken.
  *
  * While Android keeps this listener bound, it also watches the network: when a connection comes
  * back, it starts the task with `kind = "retry"`, so messages that could not be checked are retried.
@@ -27,6 +29,7 @@ import android.util.Log
 class SurakshaNotificationListenerService : NotificationListenerService() {
 
   private var networkCallback: ConnectivityManager.NetworkCallback? = null
+  private val newMessages = NewMessages()
 
   override fun onListenerConnected() {
     val connectivity = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -68,20 +71,23 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
     if (notification.category == Notification.CATEGORY_SERVICE ||
       notification.category == Notification.CATEGORY_PROGRESS) return
 
-    val message = extractMessage(notification.extras) ?: return
-    // A saved contact's message stops here: the task below is never started for it (spec 005).
-    val decision = ContactCheck.decide(
-      ContactCheck.allowed(this),
-      AndroidContactLookup(this),
-      sbn.packageName,
-      message.sender,
-      message.senderLink
-    )
-    MessageGate.handle(
-      decision,
-      startTask = { startTask(sbn, message) },
-      countSkip = { ContactSkips.add(this) }
-    )
+    val listed = extractMessages(notification.extras)
+    // Messages that arrive together can share one notification: take each one not yet handed on.
+    for (message in newMessages.take(sbn.key, listed, sbn.postTime) { it.time }) {
+      // A saved contact's message stops here: the task below is never started for it (spec 005).
+      val decision = ContactCheck.decide(
+        ContactCheck.allowed(this),
+        AndroidContactLookup(this),
+        sbn.packageName,
+        message.sender,
+        message.senderLink
+      )
+      MessageGate.handle(
+        decision,
+        startTask = { startTask(sbn, message) },
+        countSkip = { ContactSkips.add(this) }
+      )
+    }
   }
 
   private fun startTask(sbn: StatusBarNotification, message: ExtractedMessage) {
@@ -97,47 +103,55 @@ class SurakshaNotificationListenerService : NotificationListenerService() {
         putString("conversation", if (hidden) null else message.conversation)
         putString("text", if (hidden) null else message.text)
         putDouble("postedAt", sbn.postTime.toDouble())
+        putDouble("messageTime", message.time.toDouble())
         putBoolean("hidden", hidden)
       }
     )
   }
 
-  /** `senderLink` is the sender's contact link when the app attached one; used only to decide. */
+  /**
+   * `senderLink` is the sender's contact link when the app attached one; used only to decide.
+   * `time` is when the message was sent, as the chat app reports it; 0 when it gives none.
+   */
   private data class ExtractedMessage(
     val sender: String?,
     val text: String,
     val conversation: String?,
     val senderLink: String?,
+    val time: Long,
   )
 
   /**
-   * Chat apps (Messages, WhatsApp) use MessagingStyle: the newest message is the last entry of
-   * EXTRA_MESSAGES. Other apps put the text in EXTRA_BIG_TEXT or EXTRA_TEXT.
+   * Chat apps (Messages, WhatsApp) use MessagingStyle: EXTRA_MESSAGES lists the conversation's
+   * unread messages, oldest first. Other apps put one text in EXTRA_BIG_TEXT or EXTRA_TEXT.
    */
-  private fun extractMessage(extras: Bundle?): ExtractedMessage? {
-    if (extras == null) return null
+  private fun extractMessages(extras: Bundle?): List<ExtractedMessage> {
+    if (extras == null) return emptyList()
     val title = extras.getCharSequence(Notification.EXTRA_TITLE)?.toString()
     val conversation = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()
 
     @Suppress("DEPRECATION")
-    val messages: Array<Parcelable>? = extras.getParcelableArray(Notification.EXTRA_MESSAGES)
-    val latest = messages?.lastOrNull() as? Bundle
-    if (latest != null) {
-      val text = latest.getCharSequence("text")?.toString()
-      if (!text.isNullOrBlank()) {
-        val person = senderPerson(latest)
-        val sender = person?.name?.toString() ?: latest.getCharSequence("sender")?.toString() ?: title
-        return ExtractedMessage(sender, text, conversation, person?.uri ?: onlyPersonLink(extras))
+    val bundles = extras.getParcelableArray(Notification.EXTRA_MESSAGES).orEmpty().mapNotNull { it as? Bundle }
+    val newest = bundles.lastOrNull()
+    if (!newest?.getCharSequence("text").isNullOrBlank()) {
+      return bundles.mapNotNull { message ->
+        val text = message.getCharSequence("text")?.toString()
+        if (text.isNullOrBlank()) return@mapNotNull null
+        val person = senderPerson(message)
+        val sender = person?.name?.toString() ?: message.getCharSequence("sender")?.toString() ?: title
+        ExtractedMessage(sender, text, conversation, person?.uri ?: onlyPersonLink(extras), message.getLong("time"))
       }
     }
 
+    // No list, or the newest message has no text (a photo): the notification's own text is used.
     val text = (extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
       ?: extras.getCharSequence(Notification.EXTRA_TEXT))?.toString()
     if (text.isNullOrBlank()) {
       Log.d(TAG, "notification without text skipped")
-      return null
+      return emptyList()
     }
-    return ExtractedMessage(title, text, conversation, onlyPersonLink(extras))
+    val time = newest?.getLong("time") ?: 0
+    return listOf(ExtractedMessage(title, text, conversation, onlyPersonLink(extras), time))
   }
 
   @Suppress("DEPRECATION")

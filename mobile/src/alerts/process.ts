@@ -40,6 +40,8 @@ export type Incoming = {
   conversation: string | null;
   text: string | null;
   postedAt: number;
+  /** When the message itself was sent, from the chat app; 0 or missing when the app gives none. */
+  messageTime?: number;
   hidden?: boolean;
 };
 
@@ -68,10 +70,14 @@ const MAX_SENDER = 100; // spec 002 contract: sender
 // The filter + classifier decision lives in src/filter/decide.ts, shared with the iPhone action.
 export { MODEL_CHECK_HIT, MODEL_HIT };
 
-/** Same notification key and same text = the same message (research R6). FNV-1a, 32 bit. */
-export function messageId(key: string, text: string): string {
+/**
+ * Same notification key, same text and same message time = the same message (research R6), so a
+ * notification Android posts twice is handled once, and the same text sent again is a new
+ * message. Without a time, key and text alone decide, as before. FNV-1a, 32 bit.
+ */
+export function messageId(key: string, text: string, time = 0): string {
   let h = 0x811c9dc5;
-  const s = `${key}\n${text}`;
+  const s = time > 0 ? `${key}\n${text}\n${time}` : `${key}\n${text}`;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
     h = Math.imul(h, 0x01000193) >>> 0;
@@ -141,7 +147,7 @@ export async function handleIncoming(msg: Incoming, deps: Deps): Promise<Outcome
     return 'hidden';
   }
   const text = msg.text;
-  const id = messageId(msg.key, text);
+  const id = messageId(msg.key, text, msg.messageTime);
   const now = deps.now();
 
   // Claim the message atomically, so two tasks for the same notification cannot both check it.

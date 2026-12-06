@@ -186,6 +186,26 @@ describe('US1: scam messages raise an alert', () => {
     assert.notEqual(messageId('k1', SCAM), messageId('k1', WITH_OTP));
     assert.equal(messageId('k1', SCAM), messageId('k1', SCAM));
   });
+
+  // Tester report, 1 Dec: a second "Hi", or the same scam sent again, was ignored for 24 hours.
+  test('the same text sent again is a new message: it has its own time', async () => {
+    await handleIncoming(sms(SCAM, 'k1', { messageTime: NOW - 60_000 }), f.deps());
+    assert.equal(await handleIncoming(sms(SCAM, 'k1', { messageTime: NOW }), f.deps()), 'high');
+    assert.equal(f.checks.length, 2);
+    assert.equal(f.store.get().found.length, 2);
+  });
+
+  test('a repeated ordinary message is counted each time', async () => {
+    await handleIncoming(sms(ORDINARY, 'k1', { messageTime: NOW - 60_000 }), f.deps());
+    await handleIncoming(sms(ORDINARY, 'k1', { messageTime: NOW }), f.deps());
+    assert.equal(f.store.get().counter.kept, 2);
+  });
+
+  test('one message posted twice (same time) is still handled once', async () => {
+    await handleIncoming(sms(SCAM, 'k1', { messageTime: NOW }), f.deps());
+    assert.equal(await handleIncoming(sms(SCAM, 'k1', { messageTime: NOW }), f.deps()), 'duplicate');
+    assert.equal(f.checks.length, 1);
+  });
 });
 
 describe('US2: normal messages stay private', () => {
