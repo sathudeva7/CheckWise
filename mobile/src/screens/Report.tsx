@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { putIdentity, reviewComplaint, startComplaint, submitComplaint } from '../api';
+import { putIdentity, reviewComplaint, startComplaint, submitComplaint, tellFamily } from '../api';
 import { DISTRICTS, type Identity, identityProblems, isReviewView } from '../complaint';
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, Lead, Note, NumBadge, Pill, Screen, Small, Switch } from '../components/ui';
@@ -14,6 +14,15 @@ import { colors } from '../theme';
 /** Screen 17: "I clicked / shared a code / paid" makes it Critical. The bank call comes first. */
 export function EmergencyScreen() {
   const { t, go, state, set } = useApp();
+  // Family alert: after a real check, tell the server what the user said they did, so it can
+  // email their family contact if they chose one. Nothing here waits for it.
+  useEffect(() => {
+    const checkId = state.lastCheck?.check_id;
+    if (state.scen === 'server' && checkId != null && state.acted) {
+      void tellFamily(state.lang, checkId, state.acted);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // The bank's 24-hour number will come from the checked directory (backend data/directory.json).
   // Until the app knows the user's bank, open the dialer empty: never a number we made up.
   const callBank = () => void Linking.openURL('tel:');

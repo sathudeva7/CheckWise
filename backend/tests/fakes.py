@@ -69,3 +69,16 @@ class FakeQueue:
 
     async def enqueue_job(self, function: str, *args: Any, **kwargs: Any) -> None:
         self.jobs.append((function, args, kwargs))
+
+
+class FakeMailer:
+    """Stands in for SmtpMailer: keeps what would be sent, or fails."""
+
+    def __init__(self, fail: bool = False) -> None:
+        self.fail = fail
+        self.sent: list[tuple[str, Any]] = []  # (to, Mail)
+
+    async def send(self, *, to: str, mail: Any) -> None:
+        if self.fail:
+            raise RuntimeError(f"could not deliver to {to}")
+        self.sent.append((to, mail))

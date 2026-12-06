@@ -177,5 +177,15 @@
   "step.uninstall_app.title": "Remove the app",
   "step.uninstall_app.body": "Open Settings, then Apps. Find the app you installed from the message and tap Uninstall.",
   "step.report.title": "Report it",
-  "step.report.body": "We prepare the complaint for you. You check it before anything is sent."
+  "step.report.body": "We prepare the complaint for you. You check it before anything is sent.",
+  "family.hello.subject": "Suraksha-Pay: {name} added you as their family contact",
+  "family.hello.body": "{name} uses Suraksha-Pay, an app that warns people in Sri Lanka when an SMS or WhatsApp message they receive looks like a scam.\n\n{name} chose you as their family contact. When the app finds a scam message on their phone, we will email you so that you can call them.\n\nYou do not need to do anything now.",
+  "family.found.subject": "Suraksha-Pay: a scam message reached {name}'s phone",
+  "family.found.body": "At {time} (Sri Lanka time), Suraksha-Pay found a message on {name}'s phone that is very likely a scam.\n\n{type_label}\n\nThe app has warned {name}. Please call {name} now, on the number you already have, and check that they did not open a link, share a code or send money.\n\nIf they did, they should call their bank first, using the number on the back of their card or in the bank's app.",
+  "family.acted.subject": "Urgent: {name} may have been caught by a scam",
+  "family.acted.body": "At {time} (Sri Lanka time), {name} told Suraksha-Pay that they {what} after receiving a message that looks like a scam.\n\n{type_label}\n\nPlease call {name} now, on the number you already have. Their first step is to call their bank, using the number on the back of their card or in the bank's app, and ask it to block the card or online banking. The app is showing {name} the steps to take.",
+  "family.acted.clicked": "opened the link",
+  "family.acted.shared": "shared a code or card details",
+  "family.acted.paid": "sent money",
+  "family.footer": "Why you got this email: {name} entered your address in the Suraksha-Pay app as their family contact. To stop these emails, ask {name} to remove you in the app's settings.\n\nThis email does not contain the message {name} received. We will never ask you for a code, a password or money."
 }

@@ -15,16 +15,26 @@ import logging
 import time
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.deps import get_analyser, get_directory, get_redis, settings_dep
+from app.api.deps import (
+    get_analyser,
+    get_directory,
+    get_mailer,
+    get_redis,
+    get_session_opener,
+    settings_dep,
+)
 from app.api.rate_limit import Counters, over_limit
+from app.complaints.identity import IdentityCipher
+from app.complaints.summary import SessionOpener
 from app.config import Settings
 from app.data import Contact
 from app.db import db_session
+from app.family.alert import Mailer, send_family_alert
 from app.models import Device
 from app.pipeline.analyse import Analyser
 from app.pipeline.check import check_text
@@ -251,10 +261,15 @@ async def check(
     analyser: Annotated[Analyser | None, Depends(get_analyser)],
     directory: Annotated[tuple[Contact, ...], Depends(get_directory)],
     settings: Annotated[Settings, Depends(settings_dep)],
+    background: BackgroundTasks,
+    mailer: Annotated[Mailer | None, Depends(get_mailer)],
+    open_session: Annotated[SessionOpener, Depends(get_session_opener)],
 ) -> Any:
     started = time.perf_counter()
+    # Read now: a failed save rolls the session back, and the device cannot be read after that.
+    device_id, user_id = device.id, device.user_id
     minute = int(time.time() // 60)
-    if await over_limit(redis, f"rl:app:dev:{device.id}:{minute}", CHECKS_PER_MINUTE, 60):
+    if await over_limit(redis, f"rl:app:dev:{device_id}:{minute}", CHECKS_PER_MINUTE, 60):
         return _slow_down(body.lang)
 
     result = await check_text(
@@ -281,7 +296,7 @@ async def check(
         await touch(session, device, lang=body.lang)
         check_id = await save_app_check(
             session,
-            user_id=device.user_id,
+            user_id=user_id,
             origin=body.origin,
             result=result,
             latency_ms=latency_ms,
@@ -289,9 +304,29 @@ async def check(
         await session.commit()
     except Exception:
         # The user's answer comes first, as on the bot (research R7).
-        log.exception("could not store app check for device %s (verdict was returned)", device.id)
+        log.exception("could not store app check for device %s (verdict was returned)", device_id)
         await session.rollback()
         check_id = None
+
+    # Family alert: after the answer, tell the person this user chose (app/family/). Only for a
+    # clear High or Critical verdict, never for "not sure" or a message that is not about scams.
+    tell_family = (
+        verdict.risk in (Risk.HIGH, Risk.CRITICAL)
+        and not verdict.uncertain
+        and not verdict.off_topic
+    )
+    if tell_family and mailer is not None and settings.family_alert_available:
+        background.add_task(
+            send_family_alert,
+            user_id,
+            "found",
+            scam_type=verdict.scam_type,
+            lang=body.lang,
+            mailer=mailer,
+            cipher=IdentityCipher(settings.identity_key),
+            counters=redis,
+            open_session=open_session,
+        )
 
     return CheckResponse(
         check_id=check_id,

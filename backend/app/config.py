@@ -52,6 +52,19 @@ class Settings(BaseSettings):
     # admin, with full access including complainants' identity (still logged). Off by default.
     desk_open_signup: bool = False
 
+    # Family alert: the email sent to the person an app user chose (app/family/).
+    # Needs SMTP_HOST, MAIL_FROM and IDENTITY_KEY (the contact is stored encrypted). Without
+    # them the app says the family alert is not available and nothing is stored or sent.
+    smtp_host: str = ""
+    smtp_port: int = 587  # STARTTLS; 465 uses TLS from the start
+    smtp_username: str = ""
+    smtp_password: str = ""
+    mail_from: str = ""  # the address the alerts come from
+
+    @property
+    def family_alert_available(self) -> bool:
+        return bool(self.smtp_host and self.mail_from and self.identity_key)
+
     def check_safe_to_start(self) -> None:
         """Refuse settings that must never run in production."""
         if self.is_production and self.desk_auth == "dev":

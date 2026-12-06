@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import analyse, complaints, desk, health, mobile, webhooks
+from app.api import analyse, complaints, desk, family, health, mobile, webhooks
 from app.complaints.data import load_all
 from app.complaints.identity import expire_closed
 from app.config import get_settings
@@ -65,4 +65,5 @@ app.include_router(analyse.router)
 app.include_router(webhooks.router)
 app.include_router(mobile.router)
 app.include_router(complaints.router)
+app.include_router(family.router)
 app.include_router(desk.router)

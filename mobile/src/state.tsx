@@ -8,6 +8,7 @@ import { type Lang, type Strings, stringsFor } from './i18n';
 import { IOS_MESSAGES_SOURCE } from './iphoneFound';
 import { readIphoneFound, setSharedSettings } from './shared';
 import type { ComplaintView, ReviewView } from './complaint';
+import type { FamilyView } from './family';
 import type { SeenReports } from './reports';
 import type { CheckResponse } from './verdictView';
 
@@ -37,6 +38,7 @@ export type ScreenName =
   | 'reports'
   | 'reportDetail'
   | 'settings'
+  | 'family'
   | 'delete'
   | 'deleted'
   | 'developer'
@@ -108,6 +110,8 @@ export type State = {
   reportRef: string | null;
   /** Reference -> status the user last opened (from storage), for the "Updated" badge. */
   reportsSeen: SeenReports;
+  /** Family alert: the server's view of this install's contact; null until it has been read. */
+  family: FamilyView | null;
 };
 
 /** How often Home re-reads the iPhone action's found scams while the app is open (spec 003). */
@@ -153,6 +157,7 @@ export const initialState: State = {
   filedReports: [],
   reportRef: null,
   reportsSeen: {},
+  family: null,
 };
 
 type Action =

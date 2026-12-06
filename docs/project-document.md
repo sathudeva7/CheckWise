@@ -228,7 +228,7 @@ Citizens never sign in; officers always do.
 
 | Who | How |
 | --- | --- |
-| App user | No account and no sign-in screen. On first run the app calls `POST /app/devices`, which creates one `users` row (channel `app`) and one `devices` row, and returns a device token. The phone keeps the token in Android's Keystore or iOS's Keychain and sends it with every request; the server stores only its hash. One install is one user. No phone number, name or email is asked for |
+| App user | No account and no sign-in screen. On first run the app calls `POST /app/devices`, which creates one `users` row (channel `app`) and one `devices` row, and returns a device token. The phone keeps the token in Android's Keystore or iOS's Keychain and sends it with every request; the server stores only its hash. One install is one user. No phone number, name or email is asked for, with one optional exception: the family alert below |
 | Telegram user | Telegram user ID hashed with `USER_ID_SECRET` (spec 001). App and bot identities are not linked |
 | Officer | Firebase Authentication with roles and MFA on the dashboard |
 
@@ -239,6 +239,8 @@ Why there is no citizen sign-in:
 - **Less personal data on the server.** Nothing ties a check to a real name until the user files a report.
 
 **Details for a complaint.** A complaint goes in the victim's own name, so the report screen asks for name, NIC and phone number at that point, for that filing only, with explicit consent. The phone keeps them in secure storage so the user need not retype them; they reach the server only inside a referral the user has approved, and never on the `users` row.
+
+**Family alert (optional, added 6 Dec).** In Settings the user can add one person they trust, with the name that person knows them by and an email address. We email that person when a message is judged High or Critical, and when the user says they clicked, shared a code or paid, so that someone can call them. The email holds the scam type and the time, never the message. Only the user's own phone can add or remove the person; the details are stored encrypted and "Delete my data" removes them. For the demo the person is not asked to confirm: their first email says who added them and how to stop. A confirm step comes before any pilot.
 
 **Reinstall or new phone.** The token is lost, and "My reports" starts empty on the new install. For the MVP this is accepted: the app shows each case's reference number prominently, and the authority's own reference number is what matters for follow-up. Restoring history through an optional Google Sign-In link is a pilot.
 
