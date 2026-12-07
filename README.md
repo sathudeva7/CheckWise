@@ -4,7 +4,7 @@ An AI scam checker for Sri Lanka. The mobile app checks an SMS or WhatsApp messa
 gives a verdict in Sinhala, Tamil or English within seconds, with clear next steps. If you have
 already shared an OTP or sent money, it tells you to call your bank first, then helps you report it.
 Every report becomes a case on an officer dashboard.
-
+Demo: https://drive.google.com/file/d/1JTWx1mh3c5UqUXK-g-9SBgFV7vWfzWly/view?usp=sharing
 Built with the **Gemini API** for [DevFest AI Kasthiram](https://hack.devfest.lk/) (DevFest Sri Lanka 2026).
 
 - Project document: [`docs/project-document.md`](docs/project-document.md) (the `.pdf` copy may be
