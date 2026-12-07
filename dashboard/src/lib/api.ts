@@ -10,6 +10,7 @@ import type {
   Stats,
   TicketDetail,
   TicketFilters,
+  TicketSort,
   TicketPage,
   TimelineEntry,
 } from "./types";
@@ -54,9 +55,14 @@ export const fetchMe = () => call<Me>("GET", "/desk/me");
 
 export const fetchDepartments = () => call<Department[]>("GET", "/desk/departments");
 
-export function fetchTickets(filters: TicketFilters, cursor = 0): Promise<TicketPage> {
+export function fetchTickets(
+  filters: TicketFilters,
+  sort: TicketSort = "risk",
+  cursor = 0,
+): Promise<TicketPage> {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(filters)) if (v) q.set(k, v);
+  if (sort !== "risk") q.set("sort", sort);
   if (cursor) q.set("cursor", String(cursor));
   const qs = q.toString();
   return call<TicketPage>("GET", `/desk/tickets${qs ? `?${qs}` : ""}`);

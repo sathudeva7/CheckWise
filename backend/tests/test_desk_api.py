@@ -102,6 +102,19 @@ async def test_inbox_lists_critical_first_with_filters(desk: DEnv) -> None:
     assert critical["ref_no"] not in {t["ref_no"] for t in by_type["items"]}
 
 
+async def test_inbox_can_list_the_newest_ticket_first(desk: DEnv) -> None:
+    # Phase 2 test run (TC-111): a new ticket should be easy to find at the top.
+    critical = await file(desk, acted=True)
+    high = await file(desk, acted=False)  # filed later, lower risk
+    r = await desk.e.client.get("/desk/tickets?sort=newest", headers=H)
+    assert r.status_code == 200
+    refs = [t["ref_no"] for t in r.json()["items"]]
+    assert refs[0] == high["ref_no"]
+    assert refs.index(high["ref_no"]) < refs.index(critical["ref_no"])
+    r = await desk.e.client.get("/desk/tickets?sort=oldest", headers=H)
+    assert r.status_code == 422, "only the two listed orders exist"
+
+
 # --- Detail -------------------------------------------------------------------------------------
 
 

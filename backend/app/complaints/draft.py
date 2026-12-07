@@ -9,6 +9,8 @@
 
   Code then fills the placeholders with the confirmed values, so no number, date, account or
   name can be invented.
+- An answer the user confirmed but the draft did not use is listed under the draft, with its
+  reviewed label, so the user reads everything they gave before approving.
 - When the draft is rejected, or Gemini fails or is slow, the reviewed template statement is
   used.
 - The statement in the user's language is always the reviewed template (constitution:
@@ -107,16 +109,21 @@ def template_statement(form: Form, lang: str) -> str:
     lines.append(
         fill(t["statement.answers"], {"answers": "; ".join(acted) or t["statement.answer.none"]})
     )
+    lines.extend(_details(t, values, used=set()))
+    lines.append(t["statement.closing"])
+    return "\n".join(lines)
+
+
+def _details(t: dict[str, str], values: dict[str, str], *, used: set[str]) -> list[str]:
+    """The "Details:" list of the user's confirmed answers, in form order, without `used`."""
     spec = load_complaint_fields().fields
     details = [
         f"- {t.get(f'label.{key}', key)}: {values[key]}"
-        for key in sorted((k for k in values if k in spec), key=lambda k: spec[k].order)
+        for key in sorted(
+            (k for k in values if k in spec and k not in used), key=lambda k: spec[k].order
+        )
     ]
-    if details:
-        lines.append(t["statement.details"])
-        lines.extend(details)
-    lines.append(t["statement.closing"])
-    return "\n".join(lines)
+    return [t["statement.details"], *details] if details else []
 
 
 async def build_statement(form: Form, drafter: Drafter | None, *, timeout_s: float) -> Statement:
@@ -138,7 +145,11 @@ async def build_statement(form: Form, drafter: Drafter | None, *, timeout_s: flo
         try:
             result = await asyncio.wait_for(drafter.draft(inp), timeout=timeout_s)
             check_draft(result.statement_en, placeholders)
-            statement_en = fill(result.statement_en, en_values)
+            # The draft need not use every placeholder: list the answers it left out.
+            left_out = _details(
+                load_templates("en"), en_values, used=set(_PLACEHOLDER.findall(result.statement_en))
+            )
+            statement_en = "\n".join([fill(result.statement_en, en_values), *left_out])
             suggested = result.suggested_department
         except Exception as e:  # rejected, failed or slow: the template is always correct
             log.info("statement draft not used (%s); using the template", type(e).__name__)

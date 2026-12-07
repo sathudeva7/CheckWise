@@ -7,13 +7,18 @@ import {
   actedAny,
   bankFirst,
   canContinue,
+  dayFromIso,
+  earliestLossDay,
+  isoDay,
   type ComplaintField,
   type ComplaintView,
   identityProblems,
   isSubmitted,
+  knownFields,
   maskAnswer,
   maskValues,
   nextStep,
+  savedInput,
 } from './complaint.ts';
 
 const fields: ComplaintField[] = [
@@ -74,6 +79,45 @@ test('pending proposals come before the next question', () => {
   assert.equal(nextStep(view({ fields: none })), 'question');
   assert.equal(nextStep(view({ fields: none, question: null })), 'review');
   assert.equal(nextStep(view({ fields: none, mode: 'form' })), 'review');
+});
+
+// Phase 2 test run (TC-107): "Continue" skipped every question that was still hidden.
+test('"Continue" waits until every question is answered or skipped', () => {
+  const none = fields.map((f) => (f.state === 'pending' ? { ...f, state: 'confirmed' as const } : f));
+  assert.equal(canContinue(view({ fields: none })), false, 'questions are still open');
+  assert.equal(canContinue(view({ fields: none, question: null, ready_for_review: true })), true);
+  assert.equal(canContinue(view({ ready_for_review: true })), false, 'a proposal still waits');
+  assert.equal(canContinue(view({ fields: none, mode: 'form' })), true, 'the basic form has no questions');
+});
+
+// TC-106: a confirmed answer was shown nowhere on the complaint screen.
+test('confirmed answers are listed with what was already filled in', () => {
+  const answered = fields.map((f) =>
+    f.key === 'what_happened' ? { ...f, value: 'they took it', display: 'they took it', state: 'confirmed' as const, by: 'user' as const } : f
+  );
+  assert.deepEqual(knownFields(view({ fields: answered })).map((f) => f.key), ['scam_type', 'what_happened']);
+  assert.deepEqual(knownFields(view()).map((f) => f.key), ['scam_type'], 'a proposal is not known yet');
+});
+
+// TC-108: the whole form showed saved values as empty boxes and unselected choices.
+test('the whole form shows the values already saved', () => {
+  const saved = (over: Partial<ComplaintField>) => savedInput({ ...fields[3], state: 'confirmed', ...over });
+  assert.equal(saved({ value: 25000 }), '25000');
+  assert.equal(saved({ kind: 'choice', value: 'bank_transfer' }), 'bank_transfer');
+  assert.equal(savedInput(fields[3]), '', 'a proposal is not saved yet');
+  assert.equal(savedInput(fields[1]), '');
+});
+
+// TC-108: the date of the loss is picked from a calendar, in the form the server reads.
+test('a picked day is sent as YYYY-MM-DD, and a saved one opens the calendar on that day', () => {
+  assert.equal(isoDay(new Date(2026, 11, 6, 23, 30)), '2026-12-06');
+  assert.equal(isoDay(new Date(2026, 0, 5)), '2026-01-05');
+  assert.equal(isoDay(dayFromIso('2026-12-06') as Date), '2026-12-06');
+  assert.equal(dayFromIso(''), null);
+  assert.equal(dayFromIso('06/12/2026'), null);
+  assert.equal(dayFromIso('2026-02-31'), null, 'not a real day');
+  // The server refuses a day more than 730 days back (complaints/fields.py).
+  assert.equal(isoDay(earliestLossDay(new Date(2026, 11, 7))), '2024-12-07');
 });
 
 test('acted answers and bank-first', () => {

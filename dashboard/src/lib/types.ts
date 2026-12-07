@@ -131,3 +131,6 @@ export interface TicketFilters {
   from?: string;
   to?: string;
 }
+
+/** The inbox order (`sort` of GET /desk/tickets): by risk, or the latest ticket first. */
+export type TicketSort = "risk" | "newest";

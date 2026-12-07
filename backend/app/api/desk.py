@@ -130,6 +130,7 @@ async def list_tickets(
     district: Annotated[str | None, Query(max_length=40)] = None,
     from_: Annotated[date | None, Query(alias="from")] = None,
     to: Annotated[date | None, Query()] = None,
+    sort: Annotated[Literal["risk", "newest"], Query()] = "risk",
     cursor: Annotated[int, Query(ge=0)] = 0,
 ) -> dict[str, Any]:
     stmt = (
@@ -153,7 +154,11 @@ async def list_tickets(
         stmt = stmt.where(
             Case.created_at < datetime.combine(to + timedelta(days=1), datetime.min.time(), UTC)
         )
-    stmt = stmt.order_by(_risk_order(), Case.created_at.asc(), Case.id.asc())
+    # Default: the longest-waiting serious ticket on top. "newest": the latest ticket on top.
+    if sort == "newest":
+        stmt = stmt.order_by(Case.created_at.desc(), Case.id.desc())
+    else:
+        stmt = stmt.order_by(_risk_order(), Case.created_at.asc(), Case.id.asc())
     rows = (await session.execute(stmt.offset(cursor).limit(PAGE + 1))).all()
     now = datetime.now(UTC)
     items = [

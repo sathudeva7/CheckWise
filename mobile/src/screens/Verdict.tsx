@@ -164,6 +164,11 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
     <Screen
       footer={
         <>
+          {/* Why the report could not start (for example the daily limit), right above the
+              button that was tapped: at the top of the page it was scrolled out of view. */}
+          {problem ? (
+            <Note icon="info" text={problem} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
+          ) : null}
           {routed ? <Button label={busy ? t.chk_title : t.v_report} onPress={() => void report()} /> : null}
           {canReport && !routed ? (
             <Button label={t.report_anyway} kind="secondary" onPress={() => go('pick', { followups: {} })} />
@@ -172,9 +177,6 @@ function ServerVerdict({ check }: { check: CheckResponse }) {
         </>
       }
     >
-      {problem ? (
-        <Note icon="info" text={problem} bg={colors.noteBg} border={colors.noteBorder} iconColor={colors.noteIcon} textColor={colors.noteText} />
-      ) : null}
       {v.basicLabel ? (
         <View style={styles.basic}>
           <Icon name="info" color={colors.textBody} />

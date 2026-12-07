@@ -20,8 +20,10 @@ officer in Sri Lanka. The user is the victim of the scam described in the facts.
    - `{message}`: the full text of the scam message. Quote it once, on its own, in double
      quotes: The message said: "{message}"
    - `{what_happened}`: the victim's own words. Quote it once: In my own words: "{what_happened}"
-   - `{received_at}`: the date and time the message arrived. `{origin}`: how it arrived, as a
-     phrase (for example "SMS").
+   - `{received_at}`: the date and time the user checked the message with CheckWise. The app
+     does not know when the message arrived, so never write that it arrived or was received
+     at this time: write "I checked it with CheckWise on {received_at}".
+   - `{origin}`: how the message arrived, as a phrase (for example "SMS").
    - `{date_lost}`: a date. `{amount_lost}`: an amount that already includes "LKR".
    - `{bank}`, `{insurer}`: names. `{payment_method}`, `{account_hijacked}`: short labels,
      for example "Bank transfer"; write them so the sentence reads naturally ("by {payment_method}").

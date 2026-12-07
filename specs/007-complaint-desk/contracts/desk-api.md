@@ -24,10 +24,12 @@ Query, every parameter optional:
 - `type=BNK`
 - `district=Colombo`
 - `from=2026-11-01&to=2026-12-01`
+- `sort=risk` (default) or `sort=newest`
 - `cursor=<opaque>`, with a page size of 50
 
-The order is: Critical first, then High, Medium, Low; within each, oldest first. This is so the
-longest-waiting serious ticket is on top.
+The default order is: Critical first, then High, Medium, Low; within each, oldest first. This is
+so the longest-waiting serious ticket is on top. `sort=newest` lists the latest ticket first,
+whatever its risk.
 
 Response:
 
