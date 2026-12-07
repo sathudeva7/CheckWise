@@ -23,7 +23,7 @@ struct CheckMessageExtension: AppIntentsExtension {}
 struct CheckMessageIntent: AppIntent {
   static let title: LocalizedStringResource = "Check message"
   static let description = IntentDescription(
-    "Suraksha-Pay looks at a message on this phone and warns you if it looks like a scam. Only messages that look suspicious are sent, with codes hidden, to be checked."
+    "CheckWise looks at a message on this phone and warns you if it looks like a scam. Only messages that look suspicious are sent, with codes hidden, to be checked."
   )
   static let openAppWhenRun = false
 

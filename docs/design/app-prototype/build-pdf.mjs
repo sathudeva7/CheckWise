@@ -125,7 +125,7 @@ PAGES.forEach((p, i) => {
   });
   sec.appendChild(row);
   const foot = document.createElement('footer');
-  foot.textContent = 'Suraksha-Pay · Android app prototype · design draft, 27 Nov 2026 · ' + (i + 2) + ' / ' + total;
+  foot.textContent = 'CheckWise · Android app prototype · design draft, 27 Nov 2026 · ' + (i + 2) + ' / ' + total;
   sec.appendChild(foot);
   main.appendChild(sec);
 });
@@ -152,7 +152,7 @@ const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Suraksha-Pay Android app prototype</title>
+<title>CheckWise Android app prototype</title>
 ${helmet}
 <style>
 @page { size: 1500px 1060px; margin: 0; }
@@ -186,7 +186,7 @@ footer { position: absolute; left: 64px; right: 64px; bottom: 20px; font-size: 1
 <body>
 <section class="page cover">
 <p class="kicker" style="color: #D6E4F7">Design prototype · Android</p>
-<h1>Suraksha-Pay</h1>
+<h1>CheckWise</h1>
 <p class="sub">An app that warns Sri Lankans in Sinhala, Tamil or English when an SMS or WhatsApp message they just received is a scam, and tells them exactly what to do next.</p>
 <div class="grid">
 <div><h3>How it works</h3><p>With the user’s permission, the app reads new notifications from the apps they choose. A filter on the phone keeps ordinary messages on the phone. Suspicious messages have codes and card numbers removed, then Gemini checks them. A scam gets an alert before the user taps the link.</p></div>
@@ -194,7 +194,7 @@ footer { position: absolute; left: 64px; right: 64px; bottom: 20px; font-size: 1
 <ul><li>First run and permissions</li><li>Automatic alert and the verdict screen</li><li>Manual check by paste or share</li><li>Emergency flow and reporting to authorities</li><li>Settings and deleting your data</li></ul></div>
 </div>
 <div class="note"><p><b>Draft.</b> The Sinhala and Tamil text has not yet been reviewed by a native speaker. Banks, links, numbers and messages are fictional. This shows the design, not the working app.</p></div>
-<footer>Suraksha-Pay · Android app prototype · design draft, 27 Nov 2026 · 1 / <span id="cover-total"></span></footer>
+<footer>CheckWise · Android app prototype · design draft, 27 Nov 2026 · 1 / <span id="cover-total"></span></footer>
 </section>
 <main id="pages"></main>
 <template id="tpl">${root}</template>

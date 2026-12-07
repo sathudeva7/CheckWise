@@ -1,4 +1,4 @@
-# Suraksha-Pay
+# CheckWise
 
 An AI scam checker for Sri Lanka. The mobile app checks an SMS or WhatsApp message you receive and
 gives a verdict in Sinhala, Tamil or English within seconds, with clear next steps. If you have

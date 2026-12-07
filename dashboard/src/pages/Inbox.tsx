@@ -243,7 +243,7 @@ export function InboxPage() {
           <p>
             {filtered
               ? "Try clearing a filter to see more tickets."
-              : "When a citizen sends a complaint from the Suraksha-Pay app, it appears here within 10 seconds."}
+              : "When a citizen sends a complaint from the CheckWise app, it appears here within 10 seconds."}
           </p>
         </div>
       ) : null}

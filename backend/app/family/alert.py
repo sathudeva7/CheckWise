@@ -39,7 +39,7 @@ Kind = Literal["found", "clicked", "shared", "paid"]
 FOUND_COOLDOWN_S = 10 * 60  # a burst of scam messages is one email, not one each
 ALERTS_PER_DAY = 10  # per app user, all kinds
 SMTP_TIMEOUT_S = 10
-SENDER_NAME = "Suraksha-Pay"
+SENDER_NAME = "CheckWise"
 _COLOMBO = ZoneInfo("Asia/Colombo")
 
 

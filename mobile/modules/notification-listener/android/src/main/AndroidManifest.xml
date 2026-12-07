@@ -11,12 +11,12 @@
   <uses-permission android:name="android.permission.READ_CONTACTS" />
   <application>
     <!--
-      Reads notifications only after the user turns on Notification access for Suraksha-Pay in
+      Reads notifications only after the user turns on Notification access for CheckWise in
       Android settings. No SMS permission is requested (Google Play User Data policy).
     -->
     <service
       android:name="lk.surakshapay.notificationlistener.SurakshaNotificationListenerService"
-      android:label="Suraksha-Pay"
+      android:label="CheckWise"
       android:exported="true"
       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter>

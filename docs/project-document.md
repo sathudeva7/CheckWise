@@ -1,4 +1,4 @@
-# Suraksha-Pay — Project Document
+# CheckWise — Project Document
 
 AI-powered bank & WhatsApp scam responder for Sri Lanka
 
@@ -6,7 +6,7 @@ Nov 26, 2026 · @Sabiq · revised Nov 27, 2026: mobile app with automatic alerts
 
 ## Executive summary
 
-Suraksha-Pay is a mobile app that warns a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, when an SMS or WhatsApp message they just received is a scam, and tells them exactly what to do next. They don't have to forward anything. On Android the app reads each new notification from the SMS, WhatsApp and Viber apps the user turned on, and skips messages from saved contacts. A filter on the phone sets aside ordinary messages, and those never leave the device. Suspicious ones are masked on the phone, then checked by Gemini. If a message is a scam, the app shows its own alert ("⚠️ This looks like a scam. Don't click the link.") before the person acts on it.
+CheckWise is a mobile app that warns a Sri Lankan citizen, in Sinhala, Tamil or English and within seconds, when an SMS or WhatsApp message they just received is a scam, and tells them exactly what to do next. They don't have to forward anything. On Android the app reads each new notification from the SMS, WhatsApp and Viber apps the user turned on, and skips messages from saved contacts. A filter on the phone sets aside ordinary messages, and those never leave the device. Suspicious ones are masked on the phone, then checked by Gemini. If a message is a scam, the app shows its own alert ("⚠️ This looks like a scam. Don't click the link.") before the person acts on it.
 
 The backend pulls out the links, phone numbers, account numbers and amounts, then classifies the scam type and returns a risk level (Low / Medium / High / Critical) with step-by-step guidance. On iPhone, where no app can read messages, a Shortcuts automation runs the same check for each SMS and iMessage. On either phone people can also paste or share a message into the app. The app is the only channel: there is no chat bot to forward messages to.
 
@@ -18,9 +18,9 @@ Every approved complaint becomes a ticket in the Authority Desk, a demo portal t
 
 ## Fit with DevFest AI Kasthiram
 
-Suraksha-Pay is built for [DevFest AI Kasthiram](https://hack.devfest.lk/), the DevFest Sri Lanka 2026 hackathon. Its one hard rule is a working prototype with at least one Google AI product at its core, so Gemini does the core work here: classifying each message, explaining its warning signs, and helping to fill in and draft the complaint.
+CheckWise is built for [DevFest AI Kasthiram](https://hack.devfest.lk/), the DevFest Sri Lanka 2026 hackathon. Its one hard rule is a working prototype with at least one Google AI product at its core, so Gemini does the core work here: classifying each message, explaining its warning signs, and helping to fill in and draft the complaint.
 
-| Requirement (hack.devfest.lk) | How Suraksha-Pay meets it |
+| Requirement (hack.devfest.lk) | How CheckWise meets it |
 | --- | --- |
 | At least one Google AI product at the core (Gemini API, AI Studio, Vertex AI, Gemma, ADK) | Gemini API classifies every message that needs a check and explains its warning signs. In a complaint it proposes field values, drafts the statement and writes the admin's summary |
 | Team of 2 to 4, locked Dec 5, 2026 | Four roles, set out in the implementation roadmap |
@@ -51,7 +51,7 @@ Online scam complaints to Sri Lanka Police doubled in one year, from 1,528 in 20
 - **Bank phishing links, fake jobs, romance, crypto/forex investment, lottery/prize, online-shopping and loan scams** ([Daily Mirror, Jan 2026](https://www.dailymirror.lk/news/Online-scams-doubles-in-a-year-police-increase-crackdowns/239-330185)).
 - **Pyramid schemes, illegal deposit-taking and "plantation" investments**, the focus of CBSL's June 2026 "Be Scam Proof" campaign ([Daily Mirror, Jun 2026](https://www.dailymirror.lk/business-news/CBSL-launches-anti-scam-drive-as-fraud-risks-grow/273-341822)).
 
-**The gaps Suraksha-Pay fills**
+**The gaps CheckWise fills**
 
 1. **Timing.** Most people only ask "is this a scam?" after they have clicked. A warning has to arrive with the message, not after the victim thinks to check.
 2. **Speed.** Money moved through OTP fraud is often gone within hours. Victims lose that window looking up whom to call.
@@ -76,7 +76,7 @@ The MVP succeeds if a judge sends a real Sri Lankan scam by SMS or WhatsApp to a
 
 ## Target users and personas
 
-| Persona | Context | Main need from Suraksha-Pay |
+| Persona | Context | Main need from CheckWise |
 | --- | --- | --- |
 | **Kamala, 58, retired teacher, Kurunegala** | Sinhala-first, Android phone, uses WhatsApp daily, gets "bank" and "lottery" messages; would not think to check a message | An automatic warning in Sinhala, a plain yes/no answer she trusts, no setup after the first day |
 | **Ravi, 34, three-wheeler driver, Jaffna** | Tamil-first, Android phone, looking for overseas jobs | A warning when a job offer or APK link arrives; pastes or shares a job offer into the app before installing anything |
@@ -151,7 +151,7 @@ Every check, whether automatic, pasted or shared, uses one backend pipeline, one
 **Automatic alert (Android app)**
 
 1. **First run.** The user picks a language. The app explains what it reads and what never leaves the phone, then asks the user to turn on Notification access, allow the saved-contact check, pick which apps to watch and exclude the app from battery optimisation, so the phone does not stop it.
-2. **A message arrives.** The SMS, WhatsApp or Viber app shows its notification. Suraksha-Pay receives a copy of the notification's text and sender.
+2. **A message arrives.** The SMS, WhatsApp or Viber app shows its notification. CheckWise receives a copy of the notification's text and sender.
 3. **Saved contact?** The app asks the phone whether the sender is a saved contact. If yes, the message is not read further.
 4. **On-device filter.** Patterns on the phone look for a link, phone number, account or card number, amount, OTP or "code" words, an `.apk`, or urgency and authority words, in Sinhala, Tamil, English and Singlish. A small classifier runs beside them. Nothing found: the message is dropped and only a counter goes up. Nothing is stored or sent.
 5. **Mask and send.** Something found: the phone masks OTPs, PINs, CVVs, passwords and full card or NIC numbers, then sends the masked text, the source app and the hits to the backend. If the phone's own flag is strong, it shows "looks like a scam" at once.
@@ -250,7 +250,7 @@ Citizens never sign in; officers always do.
 Why there is no citizen sign-in:
 
 - **Protection starts at once.** Every sign-up step loses users like Kamala before the app has warned them of anything.
-- **No phone-OTP login, ever.** The app teaches "never type a code you received into anything". A sign-in that asks for an SMS code would teach the opposite, and a fake Suraksha-Pay APK could copy the screen.
+- **No phone-OTP login, ever.** The app teaches "never type a code you received into anything". A sign-in that asks for an SMS code would teach the opposite, and a fake CheckWise APK could copy the screen.
 - **Less personal data on the server.** Nothing ties a check to a real name until the user files a report.
 
 **Details for a complaint.** A complaint goes in the victim's own name, so the report screen asks for name, NIC and phone number at that point, for that filing only, with explicit consent. The phone keeps them so the user need not retype them. On the server they are stored encrypted with that complaint, never on the `users` row, and are never sent to Gemini. They are deleted on request, or 180 days after the ticket closes.
@@ -443,7 +443,7 @@ In an emergency the app always says "call your bank first": only the bank can fr
 
 ## Automated complaint filing
 
-Suraksha-Pay helps with the complaint as well as the analysis. What is built sends the complaint to the Authority Desk, our demo portal. Filing with the real authorities is the pilot design described after it.
+CheckWise helps with the complaint as well as the analysis. What is built sends the complaint to the Authority Desk, our demo portal. Filing with the real authorities is the pilot design described after it.
 
 **Built: the complaint helper and the Authority Desk**
 
@@ -471,7 +471,7 @@ Suraksha-Pay helps with the complaint as well as the analysis. What is built sen
 
 1. **Route.** Scam type and `user_acted` pick the targets: hijacked account or phishing site → CERT; money lost or authority impersonation → CID; pyramid scheme or unresolved bank dispute → CBSL. The bank call comes first whenever money or credentials are involved.
 2. **Build one complaint pack** from the analysis: timeline, extracted indicators, amounts, redacted screenshots. The user's name, NIC and phone number are collected only at this step.
-3. **Email routes.** Gemini drafts the email in the target's language and the user reviews it in the app. It goes out from the user's own mail app (a mailto link) or from Suraksha-Pay with the user in CC, only after explicit consent.
+3. **Email routes.** Gemini drafts the email in the target's language and the user reviews it in the app. It goes out from the user's own mail app (a mailto link) or from CheckWise with the user in CC, only after explicit consent.
 4. **Portal routes.** A browser agent (Gemini Computer Use model, or Playwright) opens the form, fills every field, uploads evidence and stops. The user solves any captcha or OTP and presses Submit. The agent never bypasses a captcha.
 5. **Track.** Each filing becomes a `referrals` row with its channel, external reference number and `sent_at`. A follow-up nudge goes out after 3–5 days; if the bank has not resolved it, the agent drafts the CBSL escalation.
 
@@ -487,7 +487,7 @@ The `referrals` table is in the schema for this; its endpoints are not built.
 
 ## Privacy, security and legal compliance
 
-The main obligations of Sri Lanka's Personal Data Protection Act No. 9 of 2022 (processing and controller duties) are scheduled to start on 1 January 2027, a month after this document. Suraksha-Pay should therefore be PDPA-compliant from day one ([Wikipedia summary of the gazettes](<https://en.wikipedia.org/wiki/Personal_Data_Protection_Act_(Sri_Lanka)>)). The 2025 amendment (Act No. 22 of 2025) eased cross-border and cloud processing ([Biometric Update, Nov 2025](https://www.biometricupdate.com/202511/sri-lanka-nods-personal-data-protection-act-amendments)).
+The main obligations of Sri Lanka's Personal Data Protection Act No. 9 of 2022 (processing and controller duties) are scheduled to start on 1 January 2027, a month after this document. CheckWise should therefore be PDPA-compliant from day one ([Wikipedia summary of the gazettes](<https://en.wikipedia.org/wiki/Personal_Data_Protection_Act_(Sri_Lanka)>)). The 2025 amendment (Act No. 22 of 2025) eased cross-border and cloud processing ([Biometric Update, Nov 2025](https://www.biometricupdate.com/202511/sri-lanka-nods-personal-data-protection-act-amendments)).
 
 | Area | Requirement / risk | Design response |
 | --- | --- | --- |
@@ -510,7 +510,7 @@ The main obligations of Sri Lanka's Personal Data Protection Act No. 9 of 2022 (
 
 Forward-to-a-bot scam checkers already work at national scale elsewhere in Asia, and phone-level scam warnings exist for SMS on some phones. None that we found serves Sri Lanka, speaks Sinhala or Tamil, warns about WhatsApp messages automatically, or adds an "I already paid" emergency path with a case dashboard.
 
-| Product | Country / channel | What it does | What Suraksha-Pay adds |
+| Product | Country / channel | What it does | What CheckWise adds |
 | --- | --- | --- | --- |
 | [ScamShield Bot](https://www.scamshield.org.sg/about-bot) | Singapore, WhatsApp + Telegram (government) | Forward a message, get a scam check, report to police | Sinhala / Tamil, automatic alerts, emergency bank-first flow |
 | [CheckMate](https://github.com/bettersg/checkMate) | Singapore, WhatsApp (non-profit, volunteers + GenAI) | Explains scam giveaways and misinformation | A complaint helper, and a desk for the authorities |
@@ -571,13 +571,13 @@ The app and the Authority Desk share TypeScript and React, so one person can own
 | Poor Sinhala / Tamil speech recognition (pilot: voice notes are not built) | Wrong verdict on voice notes | Echo the transcript back for confirmation; ask for a screenshot if the user says the transcript is wrong |
 | Gemini outage or timeout | A silent fallback gives wrong or invented details | Rules-only basic verdict, clearly labelled; no default values; 8-second timeout, then the labelled fallback, with no retry; alert the team |
 | Prompt injection inside scam text | The app gives attacker-chosen advice | Content treated as data; templated guidance; output schema validation |
-| Scammers impersonate Suraksha-Pay | A fake "Suraksha-Pay" asks for OTPs | Verified business badge; the app states "Suraksha-Pay will never ask for your OTP"; publish the official number via partners |
+| Scammers impersonate CheckWise | A fake "CheckWise" asks for OTPs | Verified business badge; the app states "CheckWise will never ask for your OTP"; publish the official number via partners |
 | On-device filter drops a real scam | The user gets no warning at all | Filter tuned for recall (≥ 98% of scams passed on, measured on the test set); the filter only decides "check or not" and never says "safe"; hard signals always pass |
 | Notification text missing or partial (muted chat, open chat, grouped messages, images) | Scam arrives with no alert | Read `MessagingStyle` messages when present; state the limit in the app and the demo; share-sheet check as the backup |
 | Phone maker's battery saver stops the listener | Alerts silently stop | First run asks for a battery-optimisation exception; home screen shows a red banner when Notification access or the listener is off |
 | Users see the app as spying | Low installs, bad press | Plain-language disclosure, per-app toggles, "stayed on your phone" counter, no copy of skipped messages, open-source filter |
 | Google Play rejects the app | No store listing for the pilot | No SMS permissions requested; prominent disclosure; privacy policy; APK install for the hackathon |
-| Fake "Suraksha-Pay" APK spread by scammers | Malware posing as a scam guard | Publish the official download link only through partners; the app never asks for OTPs, PINs or bank logins |
+| Fake "CheckWise" APK spread by scammers | Malware posing as a scam guard | Publish the official download link only through partners; the app never asks for OTPs, PINs or bank logins |
 | iPhone users get less protection | Uneven coverage | A Shortcuts automation checks each SMS and iMessage; paste / share check for WhatsApp; Message Filter extension as a stretch goal |
 | Privacy breach of case data | Legal (PDPA) and reputational harm | Redaction, encryption, RBAC, audit logs, retention limits |
 | Cost of LLM / OCR / ASR at scale | Unsustainable | On-device filter keeps most messages away from Gemini; rules-first short-circuit; one Gemini Flash call per check; pilot: cache verdicts per indicator |
@@ -591,7 +591,7 @@ The app and the Authority Desk share TypeScript and React, so one person can own
 One script serves both the submission demo video (due 10 Dec) and the finalists' stage slot on 3 Jan: three citizen scenarios, two on a real Android phone and one on an iPhone, each with the app installed (screen mirrored), then the Authority Desk showing the ticket just filed. Timings assume four minutes; check the length the submission template allows.
 
 1. **Hook (20 s).** "Last year online scam complaints to Sri Lanka Police doubled to 3,100. Most victims don't know whom to call in the first hour."
-2. **Scenario A, Sinhala SMS, automatic (40 s).** A teammate sends a fake "BOC account suspended, click link" SMS to the demo phone. Nobody touches the phone. Within seconds a Suraksha-Pay alert appears in Sinhala: **High**, bank phishing, the warning signs quoted from the message, "do not click". Then a normal "see you at 6" SMS arrives, and no alert appears; the "stayed on your phone" counter goes up by one.
+2. **Scenario A, Sinhala SMS, automatic (40 s).** A teammate sends a fake "BOC account suspended, click link" SMS to the demo phone. Nobody touches the phone. Within seconds a CheckWise alert appears in Sinhala: **High**, bank phishing, the warning signs quoted from the message, "do not click". Then a normal "see you at 6" SMS arrives, and no alert appears; the "stayed on your phone" counter goes up by one.
 3. **Scenario B, emergency on WhatsApp in English (60 s).** A WhatsApp message asks for the "6-digit code to join the meeting". The alert appears; the user opens it and answers "Did you share the code?" with yes. The verdict goes to **Critical**: call your bank first, then the steps to take back the WhatsApp account, then "Report this". The complaint helper asks for what is missing, the user confirms each value, reads the statement and approves it, and "My reports" shows reference SP-2026-000042.
 4. **Scenario C, Tamil message on an iPhone (50 s).** A message in Tamil says the sender is from the CID, that the user's account is in a money-laundering case, and asks for an OTP. iOS lets no app read messages, so the user shares it into the app from the share sheet (or pastes it). The app answers in Tamil: **High**, authority impersonation, "Police never ask for OTP".
 5. **Authority Desk (60 s).** The ticket from scenario B appears in the inbox within seconds, with its AI summary, the masked message, the confirmed details and the indicators. A ticket filed earlier shares the same number and is listed as similar. The overview shows tickets by scam type and by day. Every page says it is a demo portal, not a government system.

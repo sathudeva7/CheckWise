@@ -3,7 +3,7 @@
 Shared instructions for every coding agent (Claude Code, Gemini CLI, Codex, Copilot, Cursor) and
 for teammates.
 
-**Suraksha-Pay** is a mobile app that warns Sri Lankans, in Sinhala, Tamil or English, when an SMS
+**CheckWise** is a mobile app that warns Sri Lankans, in Sinhala, Tamil or English, when an SMS
 or WhatsApp message they receive is a scam and what to do next. On Android it alerts automatically;
 on any phone people can paste or share a message into it. iOS lets no app read messages, so on
 iPhone a Shortcuts automation can also run the app's own check (spec 003). The app is the only

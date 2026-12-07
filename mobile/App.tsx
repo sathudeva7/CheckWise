@@ -283,7 +283,7 @@ function Router() {
         <View style={styles.homeBar}>
           <View style={styles.brand}>
             <Icon name="shield" size={28} color={colors.primary} />
-            <Text style={styles.brandText}>Suraksha-Pay</Text>
+            <Text style={styles.brandText}>CheckWise</Text>
           </View>
           <Pressable
             accessibilityRole="button"

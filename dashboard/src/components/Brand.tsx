@@ -10,7 +10,7 @@ export function Brand() {
       <span>
         <span className="brand-name">Authority Desk</span>
         <br />
-        <span className="brand-sub">Suraksha-Pay scam complaints</span>
+        <span className="brand-sub">CheckWise scam complaints</span>
       </span>
     </div>
   );
