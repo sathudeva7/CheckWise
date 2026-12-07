@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Suraksha-Pay prototype</title>
+<title>CheckWise prototype</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -57,7 +57,7 @@ a{color:#0B4F9C}a:hover{color:#083B75}
 <sc-if value="{{ bar.home }}" hint-placeholder-val="{{ false }}">
 <div class="row" style="gap: 10px; padding-left: 8px; color: #0B4F9C; flex: 1">
 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
-<span style="font-size: 20px; font-weight: 700; color: #101828">Suraksha-Pay</span>
+<span style="font-size: 20px; font-weight: 700; color: #101828">CheckWise</span>
 </div>
 <button class="iconbtn" aria-label="{{t.home_settings}}" onClick="{{ go.settings }}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10"></path><path d="M18 7h2"></path><circle cx="16" cy="7" r="2"></circle><path d="M4 17h4"></path><path d="M12 17h8"></path><circle cx="10" cy="17" r="2"></circle></svg></button>
 </sc-if>
@@ -77,7 +77,7 @@ a{color:#0B4F9C}a:hover{color:#083B75}
 <div class="body" style="padding-top: 72px; gap: 20px">
 <div class="row" style="gap: 10px; color: #0B4F9C">
 <svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 40px; height: 40px"><path d="M12 3l8 3v6c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V6l8-3z"></path><path d="M9 12l2 2 4-4"></path></svg>
-<span style="font-size: 24px; font-weight: 700; color: #101828">Suraksha-Pay</span>
+<span style="font-size: 24px; font-weight: 700; color: #101828">CheckWise</span>
 </div>
 <h1 class="h1" style="margin-top: 24px">ඔබේ භාෂාව තෝරන්න<br>உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்<br>Choose your language</h1>
 <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 8px">
@@ -373,7 +373,7 @@ a{color:#0B4F9C}a:hover{color:#083B75}
 <div style="width: 344px; display: flex; flex-direction: column; gap: 18px; overflow-y: auto; padding-right: 4px">
 <div style="display: flex; flex-direction: column; gap: 6px">
 <p class="label">PROTOTYPE CONTROLS</p>
-<h2 style="margin: 0; font-size: 22px; line-height: 1.3">Suraksha-Pay · Android</h2>
+<h2 style="margin: 0; font-size: 22px; line-height: 1.3">CheckWise · Android</h2>
 <p class="small">Press Play, then tap through the phone. These controls are for testing and are not part of the app.</p>
 </div>
 <div style="display: flex; flex-direction: column; gap: 8px">
@@ -442,28 +442,28 @@ class Component extends DCLogic {
         continue: 'Continue', back: 'Back', skip: 'Not now', done: 'Done',
         step: 'Step {n} of 4',
         priv_title: 'Before we start',
-        priv_lead: 'Suraksha-Pay warns you when a new SMS or WhatsApp message looks like a scam.',
+        priv_lead: 'CheckWise warns you when a new SMS or WhatsApp message looks like a scam.',
         priv_1_t: 'What it reads',
         priv_1_b: 'New notifications from the apps you choose, such as Messages and WhatsApp. Not your old chats.',
         priv_2_t: 'What stays on your phone',
         priv_2_b: 'Ordinary messages are checked on your phone and never leave it. We keep no copy.',
         priv_3_t: 'What is checked online',
         priv_3_b: 'Only messages with a link, a number, money or code words. OTPs, PINs and card numbers are removed first.',
-        priv_never: 'Suraksha-Pay will never ask for your OTP, PIN or bank password.',
+        priv_never: 'CheckWise will never ask for your OTP, PIN or bank password.',
         priv_more: 'Read the privacy policy',
         acc_title: 'Turn on Notification access',
-        acc_body: 'Android will open its settings. Find Suraksha-Pay in the list and switch it on.',
+        acc_body: 'Android will open its settings. Find CheckWise in the list and switch it on.',
         acc_step1: 'Tap “Open settings”',
-        acc_step2: 'Tap Suraksha-Pay',
+        acc_step2: 'Tap CheckWise',
         acc_step3: 'Switch on “Allow notification access”',
-        acc_warn: 'Android will warn that the app can read notifications. That is expected: this is how Suraksha-Pay sees new messages.',
+        acc_warn: 'Android will warn that the app can read notifications. That is expected: this is how CheckWise sees new messages.',
         acc_btn: 'Open settings',
         apps_title: 'Which apps should we watch?',
         apps_sub: 'We only read notifications from the apps you switch on.',
         apps_note: 'You can change this at any time in Settings.',
         bat_title: 'Keep the warnings working',
         bat_body: 'Some phones stop apps in the background to save battery. Then you would not get warnings.',
-        bat_btn: 'Allow Suraksha-Pay to run',
+        bat_btn: 'Allow CheckWise to run',
         bat_note: 'This uses very little battery.',
         home_on: 'Watching for scams',
         home_off: 'Warnings are off',
@@ -478,7 +478,7 @@ class Component extends DCLogic {
         home_recent: 'Recent checks',
         home_reports: 'My reports',
         home_settings: 'Settings',
-        notif_app: 'Suraksha-Pay · now',
+        notif_app: 'CheckWise · now',
         notif_high_t: 'Likely scam in Messages',
         notif_high_b: 'Don’t click, reply or pay. Tap to see why.',
         notif_med_t: 'Be careful with this WhatsApp message',
@@ -487,7 +487,7 @@ class Component extends DCLogic {
         paste_label: 'Paste the message here',
         paste_ph: 'Press and hold here, then choose Paste',
         paste_btn: 'Check',
-        paste_share: 'You can also share a message or screenshot from any app: tap Share, then Suraksha-Pay.',
+        paste_share: 'You can also share a message or screenshot from any app: tap Share, then CheckWise.',
         paste_note: 'OTPs, PINs and card numbers are removed before checking.',
         chk_title: 'Checking…', chk_sub: 'This takes a few seconds.',
         v_high: 'Very likely a scam', v_high_sub: 'Do not reply, click or pay.',
@@ -519,7 +519,7 @@ class Component extends DCLogic {
         em_s1: 'Call your bank now',
         em_s1_b: 'Ask them to block your card or online banking and give you a reference number.',
         em_call: 'Call your bank',
-        em_call_note: '24-hour line from Suraksha-Pay’s checked list',
+        em_call_note: '24-hour line from CheckWise’s checked list',
         em_called: 'I have called my bank',
         em_s2: 'Then report it',
         em_s2_b: 'We prepare a complaint to Sri Lanka CERT and the Police CID. You check it before anything is sent.',
@@ -555,28 +555,28 @@ class Component extends DCLogic {
         continue: 'ඉදිරියට', back: 'ආපසු', skip: 'දැන් නොවේ', done: 'හරි',
         step: 'පියවර {n} / 4',
         priv_title: 'ආරම්භ කිරීමට පෙර',
-        priv_lead: 'අලුත් SMS හෝ WhatsApp පණිවිඩයක් වංචාවක් ලෙස පෙනේ නම් Suraksha-Pay ඔබට අනතුරු අඟවයි.',
+        priv_lead: 'අලුත් SMS හෝ WhatsApp පණිවිඩයක් වංචාවක් ලෙස පෙනේ නම් CheckWise ඔබට අනතුරු අඟවයි.',
         priv_1_t: 'කියවන්නේ කුමක්ද',
         priv_1_b: 'ඔබ තෝරන යෙදුම්වලින් (Messages, WhatsApp වැනි) එන අලුත් දැනුම්දීම් පමණි. ඔබේ පැරණි චැට් නොවේ.',
         priv_2_t: 'ඔබේ දුරකථනයේම රැඳෙන දේ',
         priv_2_b: 'සාමාන්‍ය පණිවිඩ ඔබේ දුරකථනයේම පරීක්ෂා කෙරේ; ඒවා කොහේවත් යවන්නේ නැත. අපි පිටපතක් තබා නොගනිමු.',
         priv_3_t: 'අන්තර්ජාලයෙන් පරීක්ෂා කරන දේ',
         priv_3_b: 'සබැඳියක්, අංකයක්, මුදල් හෝ කේත ගැන සඳහන් පණිවිඩ පමණි. OTP, PIN සහ කාඩ්පත් අංක මුලින්ම ඉවත් කෙරේ.',
-        priv_never: 'Suraksha-Pay කිසිදා ඔබේ OTP, PIN හෝ බැංකු මුරපදය ඉල්ලන්නේ නැත.',
+        priv_never: 'CheckWise කිසිදා ඔබේ OTP, PIN හෝ බැංකු මුරපදය ඉල්ලන්නේ නැත.',
         priv_more: 'පෞද්ගලිකත්ව ප්‍රතිපත්තිය කියවන්න',
         acc_title: 'දැනුම්දීම් ප්‍රවේශය සක්‍රිය කරන්න',
-        acc_body: 'Android සැකසුම් විවෘත වේ. ලැයිස්තුවේ Suraksha-Pay සොයා එය සක්‍රිය කරන්න.',
+        acc_body: 'Android සැකසුම් විවෘත වේ. ලැයිස්තුවේ CheckWise සොයා එය සක්‍රිය කරන්න.',
         acc_step1: '“සැකසුම් විවෘත කරන්න” ඔබන්න',
-        acc_step2: 'Suraksha-Pay ඔබන්න',
+        acc_step2: 'CheckWise ඔබන්න',
         acc_step3: '“දැනුම්දීම් ප්‍රවේශයට ඉඩ දෙන්න” සක්‍රිය කරන්න',
-        acc_warn: 'යෙදුමට දැනුම්දීම් කියවිය හැකි බවට Android අනතුරු ඇඟවීමක් පෙන්වයි. එය සාමාන්‍යයි: Suraksha-Pay අලුත් පණිවිඩ දකින්නේ මේ ආකාරයටයි.',
+        acc_warn: 'යෙදුමට දැනුම්දීම් කියවිය හැකි බවට Android අනතුරු ඇඟවීමක් පෙන්වයි. එය සාමාන්‍යයි: CheckWise අලුත් පණිවිඩ දකින්නේ මේ ආකාරයටයි.',
         acc_btn: 'සැකසුම් විවෘත කරන්න',
         apps_title: 'අප නිරීක්ෂණය කළ යුතු යෙදුම් මොනවාද?',
         apps_sub: 'ඔබ සක්‍රිය කරන යෙදුම්වල දැනුම්දීම් පමණක් අපි කියවමු.',
         apps_note: 'සැකසුම් තුළ ඕනෑම වේලාවක මෙය වෙනස් කළ හැක.',
         bat_title: 'අනතුරු ඇඟවීම් නොනවත්වා තබාගන්න',
         bat_body: 'සමහර දුරකථන බැටරිය ඉතිරි කිරීමට පසුබිමේ යෙදුම් නවත්වයි. එවිට ඔබට අනතුරු ඇඟවීම් නොලැබේ.',
-        bat_btn: 'Suraksha-Pay ක්‍රියාත්මක වීමට ඉඩ දෙන්න',
+        bat_btn: 'CheckWise ක්‍රියාත්මක වීමට ඉඩ දෙන්න',
         bat_note: 'මෙය භාවිත කරන්නේ ඉතා සුළු බැටරි ප්‍රමාණයකි.',
         home_on: 'වංචා සඳහා නිරීක්ෂණය කරමින්',
         home_off: 'අනතුරු ඇඟවීම් අක්‍රියයි',
@@ -591,7 +591,7 @@ class Component extends DCLogic {
         home_recent: 'මෑත පරීක්ෂා',
         home_reports: 'මගේ පැමිණිලි',
         home_settings: 'සැකසුම්',
-        notif_app: 'Suraksha-Pay · දැන්',
+        notif_app: 'CheckWise · දැන්',
         notif_high_t: 'Messages හි වංචාවක් විය හැක',
         notif_high_b: 'ක්ලික් කරන්න, පිළිතුරු දෙන්න හෝ ගෙවන්න එපා. හේතුව බැලීමට ඔබන්න.',
         notif_med_t: 'මෙම WhatsApp පණිවිඩය ගැන ප්‍රවේසම් වන්න',
@@ -600,7 +600,7 @@ class Component extends DCLogic {
         paste_label: 'පණිවිඩය මෙහි අලවන්න',
         paste_ph: 'මෙතැන ඔබාගෙන සිට Paste තෝරන්න',
         paste_btn: 'පරීක්ෂා කරන්න',
-        paste_share: 'ඕනෑම යෙදුමකින් පණිවිඩයක් හෝ තිර රුවක් බෙදාගත හැක: Share ඔබා Suraksha-Pay තෝරන්න.',
+        paste_share: 'ඕනෑම යෙදුමකින් පණිවිඩයක් හෝ තිර රුවක් බෙදාගත හැක: Share ඔබා CheckWise තෝරන්න.',
         paste_note: 'පරීක්ෂා කිරීමට පෙර OTP, PIN සහ කාඩ්පත් අංක ඉවත් කෙරේ.',
         chk_title: 'පරීක්ෂා කරමින්…', chk_sub: 'මේ සඳහා තත්පර කිහිපයක් ගතවේ.',
         v_high: 'බොහෝ විට වංචාවකි', v_high_sub: 'පිළිතුරු දෙන්න, ක්ලික් කරන්න හෝ ගෙවන්න එපා.',
@@ -632,7 +632,7 @@ class Component extends DCLogic {
         em_s1: 'දැන්ම ඔබේ බැංකුවට අමතන්න',
         em_s1_b: 'ඔබේ කාඩ්පත හෝ ඔන්ලයින් බැංකුකරණය අවහිර කර, යොමු අංකයක් දෙන ලෙස ඉල්ලන්න.',
         em_call: 'ඔබේ බැංකුවට අමතන්න',
-        em_call_note: 'Suraksha-Pay පරීක්ෂා කළ ලැයිස්තුවේ ඇති පැය 24 අංකය',
+        em_call_note: 'CheckWise පරීක්ෂා කළ ලැයිස්තුවේ ඇති පැය 24 අංකය',
         em_called: 'මම බැංකුවට ඇමතුවා',
         em_s2: 'ඉන්පසු වාර්තා කරන්න',
         em_s2_b: 'ශ්‍රී ලංකා CERT සහ පොලිස් CID වෙත පැමිණිල්ලක් අපි සකස් කරමු. කිසිවක් යැවීමට පෙර ඔබ එය පරීක්ෂා කරයි.',
@@ -668,28 +668,28 @@ class Component extends DCLogic {
         continue: 'தொடரவும்', back: 'பின்செல்', skip: 'இப்போது வேண்டாம்', done: 'சரி',
         step: 'படி {n} / 4',
         priv_title: 'தொடங்கும் முன்',
-        priv_lead: 'புதிய SMS அல்லது WhatsApp செய்தி மோசடி போலத் தெரிந்தால் Suraksha-Pay உங்களை எச்சரிக்கும்.',
+        priv_lead: 'புதிய SMS அல்லது WhatsApp செய்தி மோசடி போலத் தெரிந்தால் CheckWise உங்களை எச்சரிக்கும்.',
         priv_1_t: 'எதைப் படிக்கிறது',
         priv_1_b: 'நீங்கள் தேர்ந்தெடுக்கும் செயலிகளின் (Messages, WhatsApp போன்றவை) புதிய அறிவிப்புகள் மட்டும். உங்கள் பழைய உரையாடல்கள் அல்ல.',
         priv_2_t: 'உங்கள் போனிலேயே இருப்பவை',
         priv_2_b: 'சாதாரண செய்திகள் உங்கள் போனிலேயே சரிபார்க்கப்படும்; அவை வெளியே அனுப்பப்படாது. நாங்கள் எந்த நகலையும் வைத்திருப்பதில்லை.',
         priv_3_t: 'இணையத்தில் சரிபார்க்கப்படுபவை',
         priv_3_b: 'இணைப்பு, எண், பணம் அல்லது குறியீடு பற்றிய சொற்கள் உள்ள செய்திகள் மட்டும். OTP, PIN, அட்டை எண்கள் முதலில் நீக்கப்படும்.',
-        priv_never: 'Suraksha-Pay ஒருபோதும் உங்கள் OTP, PIN அல்லது வங்கிக் கடவுச்சொல்லைக் கேட்காது.',
+        priv_never: 'CheckWise ஒருபோதும் உங்கள் OTP, PIN அல்லது வங்கிக் கடவுச்சொல்லைக் கேட்காது.',
         priv_more: 'தனியுரிமைக் கொள்கையைப் படிக்கவும்',
         acc_title: 'அறிவிப்பு அணுகலை இயக்கவும்',
-        acc_body: 'Android அமைப்புகள் திறக்கும். பட்டியலில் Suraksha-Pay ஐக் கண்டுபிடித்து இயக்கவும்.',
+        acc_body: 'Android அமைப்புகள் திறக்கும். பட்டியலில் CheckWise ஐக் கண்டுபிடித்து இயக்கவும்.',
         acc_step1: '“அமைப்புகளைத் திற” என்பதைத் தட்டவும்',
-        acc_step2: 'Suraksha-Pay ஐத் தட்டவும்',
+        acc_step2: 'CheckWise ஐத் தட்டவும்',
         acc_step3: '“அறிவிப்பு அணுகலை அனுமதி” என்பதை இயக்கவும்',
-        acc_warn: 'இந்தச் செயலி அறிவிப்புகளைப் படிக்கலாம் என்று Android எச்சரிக்கும். இது இயல்பானது: புதிய செய்திகளை Suraksha-Pay பார்ப்பது இப்படித்தான்.',
+        acc_warn: 'இந்தச் செயலி அறிவிப்புகளைப் படிக்கலாம் என்று Android எச்சரிக்கும். இது இயல்பானது: புதிய செய்திகளை CheckWise பார்ப்பது இப்படித்தான்.',
         acc_btn: 'அமைப்புகளைத் திற',
         apps_title: 'எந்தச் செயலிகளைக் கண்காணிக்க வேண்டும்?',
         apps_sub: 'நீங்கள் இயக்கும் செயலிகளின் அறிவிப்புகளை மட்டுமே படிப்போம்.',
         apps_note: 'இதை எப்போது வேண்டுமானாலும் அமைப்புகளில் மாற்றலாம்.',
         bat_title: 'எச்சரிக்கைகள் தொடர்ந்து வேலை செய்யட்டும்',
         bat_body: 'சில போன்கள் பேட்டரியைச் சேமிக்கப் பின்னணிச் செயலிகளை நிறுத்துகின்றன. அப்போது உங்களுக்கு எச்சரிக்கைகள் வராது.',
-        bat_btn: 'Suraksha-Pay இயங்க அனுமதி',
+        bat_btn: 'CheckWise இயங்க அனுமதி',
         bat_note: 'இது மிகக் குறைந்த பேட்டரியையே பயன்படுத்தும்.',
         home_on: 'மோசடிகளைக் கண்காணிக்கிறது',
         home_off: 'எச்சரிக்கைகள் நிறுத்தப்பட்டுள்ளன',
@@ -704,7 +704,7 @@ class Component extends DCLogic {
         home_recent: 'சமீபத்திய சரிபார்ப்புகள்',
         home_reports: 'என் புகார்கள்',
         home_settings: 'அமைப்புகள்',
-        notif_app: 'Suraksha-Pay · இப்போது',
+        notif_app: 'CheckWise · இப்போது',
         notif_high_t: 'Messages இல் மோசடியாக இருக்கலாம்',
         notif_high_b: 'கிளிக் செய்யவோ, பதில் அனுப்பவோ, பணம் செலுத்தவோ வேண்டாம். காரணத்தைப் பார்க்கத் தட்டவும்.',
         notif_med_t: 'இந்த WhatsApp செய்தியில் கவனமாக இருங்கள்',
@@ -713,7 +713,7 @@ class Component extends DCLogic {
         paste_label: 'செய்தியை இங்கே ஒட்டவும்',
         paste_ph: 'இங்கே அழுத்திப் பிடித்து Paste ஐத் தேர்ந்தெடுக்கவும்',
         paste_btn: 'சரிபார்',
-        paste_share: 'எந்தச் செயலியிலிருந்தும் ஒரு செய்தியையோ திரைப்பிடிப்பையோ பகிரலாம்: Share ஐத் தட்டி, Suraksha-Pay ஐத் தேர்ந்தெடுக்கவும்.',
+        paste_share: 'எந்தச் செயலியிலிருந்தும் ஒரு செய்தியையோ திரைப்பிடிப்பையோ பகிரலாம்: Share ஐத் தட்டி, CheckWise ஐத் தேர்ந்தெடுக்கவும்.',
         paste_note: 'சரிபார்க்கும் முன் OTP, PIN, அட்டை எண்கள் நீக்கப்படும்.',
         chk_title: 'சரிபார்க்கிறது…', chk_sub: 'இதற்குச் சில வினாடிகள் ஆகும்.',
         v_high: 'பெரும்பாலும் மோசடி', v_high_sub: 'பதில் அனுப்பவோ, கிளிக் செய்யவோ, பணம் செலுத்தவோ வேண்டாம்.',
@@ -745,7 +745,7 @@ class Component extends DCLogic {
         em_s1: 'இப்போதே உங்கள் வங்கியை அழையுங்கள்',
         em_s1_b: 'உங்கள் அட்டை அல்லது இணைய வங்கியைத் தடுத்து, ஒரு குறிப்பு எண் தரும்படி கேளுங்கள்.',
         em_call: 'உங்கள் வங்கியை அழை',
-        em_call_note: 'Suraksha-Pay சரிபார்த்த பட்டியலில் உள்ள 24 மணி நேர எண்',
+        em_call_note: 'CheckWise சரிபார்த்த பட்டியலில் உள்ள 24 மணி நேர எண்',
         em_called: 'வங்கியை அழைத்துவிட்டேன்',
         em_s2: 'பிறகு புகாரளியுங்கள்',
         em_s2_b: 'இலங்கை CERT மற்றும் காவல்துறை CID க்கான புகாரை நாங்கள் தயாரிப்போம். எதுவும் அனுப்பப்படும் முன் நீங்கள் அதைச் சரிபார்ப்பீர்கள்.',
@@ -929,7 +929,7 @@ class Component extends DCLogic {
       '\n\nName: ' + (st.name || '[Your name]') +
       '\nNIC: ' + (st.nic || '[Your NIC number]') +
       '\nPhone: ' + (st.phone || '[Your phone number]') +
-      '\n\nSuraksha-Pay case: SP-2026-000123';
+      '\n\nCheckWise case: SP-2026-000123';
 
     const reports = (st.filed ? [{ ref: 'SP-2026-000123', to: 'Sri Lanka CERT', date: t.r_today, status: t.rep_sent, pillBg: '#E8F0FB', pillFg: '#0B4F9C' }] : [])
       .concat([{ ref: 'SP-2026-000098', to: 'Sri Lanka CERT', date: '12 Nov', status: t.rep_recv, pillBg: '#ECFDF3', pillFg: '#085D3A' }]);

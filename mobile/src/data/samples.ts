@@ -141,6 +141,6 @@ export function draftComplaint(opts: {
     (opts.nic || '[Your NIC number]') +
     '\nPhone: ' +
     (opts.phone || '[Your phone number]') +
-    '\n\nSuraksha-Pay case: SP-2026-000123'
+    '\n\nCheckWise case: SP-2026-000123'
   );
 }

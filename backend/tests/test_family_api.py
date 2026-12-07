@@ -268,7 +268,7 @@ async def test_saying_i_paid_emails_the_contact_once(fenv: FEnv) -> None:
     await fenv.client.post(url, json=body, headers=auth(token))
     acted = [s for s in fenv.subjects() if s.startswith("Urgent")]
     assert len(acted) == 1
-    assert "Appa told Suraksha-Pay that they sent money" in fenv.mailer.sent[-1][1].body
+    assert "Appa told CheckWise that they sent money" in fenv.mailer.sent[-1][1].body
 
 
 async def test_acting_on_a_low_message_or_someone_elses_check_sends_nothing(fenv: FEnv) -> None:

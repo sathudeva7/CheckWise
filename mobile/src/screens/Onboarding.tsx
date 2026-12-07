@@ -30,7 +30,7 @@ export function LanguageScreen() {
     <Screen bodyStyle={{ paddingTop: 72, gap: 20 }}>
       <View style={styles.brand}>
         <Icon name="shield" size={40} color={colors.primary} />
-        <Text style={styles.brandText}>Suraksha-Pay</Text>
+        <Text style={styles.brandText}>CheckWise</Text>
       </View>
       <H1 style={{ marginTop: 24 }}>
         {'ඔබේ භාෂාව තෝරන්න\nஉங்கள் மொழியைத் தேர்ந்தெடுக்கவும்\nChoose your language'}

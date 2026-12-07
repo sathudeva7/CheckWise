@@ -59,7 +59,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
             await task
 
 
-app = FastAPI(title="Suraksha-Pay API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="CheckWise API", version="0.1.0", lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(analyse.router)
 app.include_router(mobile.router)

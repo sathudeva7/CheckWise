@@ -32,7 +32,7 @@ def test_the_found_email_names_the_person_the_type_and_the_time() -> None:
 def test_the_acted_email_says_what_the_person_did(kind: Kind, what: str) -> None:
     mail = alert_mail("en", name="Appa", kind=kind, scam_type=ScamType.OTP, when=WHEN)
     assert mail.subject.startswith("Urgent")
-    assert f"Appa told Suraksha-Pay that they {what}" in mail.body
+    assert f"Appa told CheckWise that they {what}" in mail.body
     assert UNIVERSAL in mail.body
 
 

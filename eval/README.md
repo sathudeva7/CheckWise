@@ -1,6 +1,6 @@
 # Eval: the labelled test set
 
-The test set measures whether Suraksha-Pay gives the right verdict. CI runs it, and the
+The test set measures whether CheckWise gives the right verdict. CI runs it, and the
 submission's accuracy figures come from it.
 
 ## Sample format

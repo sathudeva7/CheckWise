@@ -27,8 +27,8 @@ export function AuthHero() {
       <div>
         <h2>Every scam complaint, in one calm place.</h2>
         <p>
-          Complaints filed by citizens in the Suraksha-Pay app arrive here with an approved
-          statement, the masked message and the warning signs found.
+          Complaints filed by citizens in the CheckWise app arrive here with an approved statement,
+          the masked message and the warning signs found.
         </p>
       </div>
       <ul className="features">

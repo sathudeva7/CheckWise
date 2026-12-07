@@ -1,7 +1,7 @@
-# Suraksha-Pay mobile app
+# CheckWise mobile app
 
 React Native with Expo SDK 58 (development build, not Expo Go), TypeScript strict, Android first.
-The screens follow `docs/Suraksha-Pay-App-Prototype.pdf`. Spec 002 (`specs/002-app-check/`) connects
+The screens follow `docs/CheckWise-App-Prototype.pdf`. Spec 002 (`specs/002-app-check/`) connects
 the "Check a message" screen to the backend.
 
 ## What is here

@@ -7,14 +7,14 @@ Banks, links and messages are fictional.
 
 - `Main.dc.html`, `canvas.json`: the prototype, in the format of a Claude Design canvas. To edit it,
   publish both files to a new Design canvas (`project/Main.dc.html`, `project/canvas.json`).
-- `build-pdf.mjs`: renders every screen in all three languages to `docs/Suraksha-Pay-App-Prototype.pdf`.
+- `build-pdf.mjs`: renders every screen in all three languages to `docs/CheckWise-App-Prototype.pdf`.
 
 Rebuild the PDF (macOS, from this folder):
 
 ```sh
 node build-pdf.mjs Main.dc.html /tmp/walkthrough.html
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --no-pdf-header-footer \
-  --virtual-time-budget=20000 --print-to-pdf="$PWD/../../Suraksha-Pay-App-Prototype.pdf" \
+  --virtual-time-budget=20000 --print-to-pdf="$PWD/../../CheckWise-App-Prototype.pdf" \
   file:///tmp/walkthrough.html
 ```
 
