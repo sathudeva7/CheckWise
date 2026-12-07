@@ -9,7 +9,8 @@ export default {
           "source": "\\b(?:https?://|www\\.)[^\\s<>\\\"']+",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "extract.domain",
@@ -18,7 +19,8 @@ export default {
           "source": "(?<![@\\w.-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.)+(?:lk|com|net|org|info|xyz|top|online|site|app|link|io|co|me|live|club|shop|vip|cc|in|biz|click|support|help|tk|ml|ga|cf|gq|buzz|icu)\\b(?:/[^\\s<>\\\"']*)?",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "extract.phone",
@@ -27,7 +29,8 @@ export default {
           "source": "(?<![\\d+])(?:\\+94|0094|0)[\\s-]?(?<area>7\\d|[1-9]\\d)[\\s-]?(?<a>\\d{3})[\\s-]?(?<b>\\d{4})(?!\\d)",
           "flags": ""
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "extract.account",
@@ -36,7 +39,8 @@ export default {
           "source": "(?:\\baccount\\b(?:\\s*(?:no|number|#))?|\\bacc(?:t)?\\.?(?:\\s*no)?|\\ba/c\\b|ගිණුම|கணக்கு)[^0-9\\n]{0,20}(?<num>(?:\\d[ -]?){7,17}\\d)(?!\\d)",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "extract.amount",
@@ -45,7 +49,8 @@ export default {
           "source": "(?:\\brs\\.?|\\blkr|රු\\.?|ரூ\\.?)\\s?(?<num>\\d{1,3}(?:,\\d{3})+|\\d+)(?:\\.\\d{1,2})?",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "extract.apk",
@@ -54,7 +59,8 @@ export default {
           "source": "[\\w\\-.()඀-෿஀-௿]+\\.apk\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "rule.meeting_code",
@@ -67,7 +73,8 @@ export default {
           "source": "\\b(code|otp|6[- ]digit)\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "rule.authority_demand",
@@ -80,7 +87,8 @@ export default {
           "source": "\\b(pay|transfer|usdt|safe account|otp|pin|cvv|deposit|fine)\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "rule.apk_file",
@@ -89,7 +97,8 @@ export default {
           "source": "\\.apk\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "rule.credential_request",
@@ -100,6 +109,12 @@ export default {
         },
         {
           "source": "\\b(otp|pin|cvv|password|one[- ]time)\\b",
+          "flags": "i"
+        }
+      ],
+      "none": [
+        {
+          "source": "\\b(do not|don't|never)\\s+(share|disclose|give)\\b",
           "flags": "i"
         }
       ]
@@ -115,7 +130,8 @@ export default {
           "source": "\\b(won|winner|prize|lottery|parcel|gift|reward)\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "rule.urgency",
@@ -124,7 +140,8 @@ export default {
           "source": "\\b(urgent|immediately|within 24 hours|suspended|blocked|deactivated|last chance)\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "word.code",
@@ -133,7 +150,8 @@ export default {
           "source": "\\b(code|otp|6[- ]digit)\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "word.credential",
@@ -142,7 +160,8 @@ export default {
           "source": "\\b(otp|pin|cvv|password|one[- ]time)\\b",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "word.authority",
@@ -151,7 +170,8 @@ export default {
           "source": "\\b(cid|police|cbsl|central bank|officer)\\b|පොලිස|பொலிஸ்",
           "flags": "i"
         }
-      ]
+      ],
+      "none": []
     },
     {
       "id": "redact.card",
@@ -160,7 +180,8 @@ export default {
           "source": "(?<!\\d)(?:\\d[ -]?){12,18}\\d(?!\\d)",
           "flags": ""
         }
-      ]
+      ],
+      "none": []
     }
   ],
   "redact": {
@@ -214,7 +235,6 @@ export default {
       "needs_check": true,
       "hits": [
         "extract.amount",
-        "rule.credential_request",
         "word.code",
         "word.credential"
       ],
@@ -341,11 +361,32 @@ export default {
       "text": "Your OTP is 482913. Do not share it with anyone.",
       "needs_check": true,
       "hits": [
-        "rule.credential_request",
         "word.code",
         "word.credential"
       ],
       "masked": "Your OTP is [OTP REDACTED]. Do not share it with anyone."
+    },
+    {
+      "text": "LKR 7,500.00 debited to Ac No:12345XXXXX67 on 07/12/26 Reason:MB BillPmt Bal:LKR 18,005.98 Protect from scams DO NOT SHARE ACCOUNT DETAILS /OTP",
+      "needs_check": true,
+      "hits": [
+        "extract.amount",
+        "word.code",
+        "word.credential"
+      ],
+      "masked": "LKR 7,500.00 debited to Ac No:12345XXXXX67 on 07/12/26 Reason:MB BillPmt Bal:LKR 18,005.98 Protect from scams DO NOT SHARE ACCOUNT DETAILS /OTP"
+    },
+    {
+      "text": "Please share your OTP with our officer to keep the account",
+      "needs_check": true,
+      "hits": [
+        "rule.authority_demand",
+        "rule.credential_request",
+        "word.code",
+        "word.credential",
+        "word.authority"
+      ],
+      "masked": "Please share your OTP with our officer to keep the account"
     },
     {
       "text": "Please send me the 6-digit code you just got: 482913",

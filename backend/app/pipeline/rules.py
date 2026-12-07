@@ -26,6 +26,9 @@ class Rule:
     scam_type: ScamType | None  # None = a soft signal that does not imply a type
     risk: ModelRisk
     all_of: tuple[re.Pattern[str], ...]  # every pattern must match somewhere in the text
+    # The rule does not fire when any of these matches. It is part of the rule, so the phone's
+    # filter (device_filter.py) gets the exception with the rule.
+    none_of: tuple[re.Pattern[str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -39,6 +42,9 @@ class RuleHit:
 def _p(pattern: str) -> re.Pattern[str]:
     return re.compile(pattern, re.IGNORECASE)
 
+
+# A genuine bank OTP SMS tells you NOT to share it. This must not trip credential_request.
+_DO_NOT_SHARE = _p(r"\b(do not|don't|never)\s+(share|disclose|give)\b")
 
 RULES: tuple[Rule, ...] = (
     Rule(
@@ -70,6 +76,7 @@ RULES: tuple[Rule, ...] = (
             _p(r"\b(share|send|give|tell|provide|enter|reply with)\b"),
             _p(r"\b(otp|pin|cvv|password|one[- ]time)\b"),
         ),
+        none_of=(_DO_NOT_SHARE,),
     ),
     Rule(
         id="advance_fee",
@@ -95,8 +102,12 @@ RULES: tuple[Rule, ...] = (
     ),
 )
 
-# A genuine bank OTP SMS tells you NOT to share it. This must not trip credential_request.
-_DO_NOT_SHARE = _p(r"\b(do not|don't|never)\s+(share|disclose|give)\b")
+
+def matches(rule: Rule, text: str) -> bool:
+    """True when every `all_of` pattern matches and no `none_of` pattern does."""
+    return all(p.search(text) for p in rule.all_of) and not any(
+        p.search(text) for p in rule.none_of
+    )
 
 
 def _evidence(rule: Rule, text: str) -> str:
@@ -112,9 +123,7 @@ def run_rules(text: str) -> list[RuleHit]:
     english = load_templates("en")
     hits: list[RuleHit] = []
     for rule in RULES:
-        if not all(p.search(text) for p in rule.all_of):
-            continue
-        if rule.id == "credential_request" and _DO_NOT_SHARE.search(text):
+        if not matches(rule, text):
             continue
         hits.append(
             RuleHit(

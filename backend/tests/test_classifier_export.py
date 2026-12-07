@@ -123,3 +123,36 @@ def test_export_needs_an_alert_threshold_at_or_above_the_send_threshold(alert: A
         build_export(
             kernel(), 0.0, passing_report(alert_threshold=alert), mode="assist", sample_texts=TEXTS
         )
+
+
+def test_owner_can_set_the_send_threshold_and_the_file_says_so() -> None:
+    e = build_export(
+        kernel(), 0.0, passing_report(), mode="assist", sample_texts=TEXTS, send_threshold=0.2
+    )
+    assert e["threshold"] == 0.2
+    assert e["owner_set"] == ["threshold"]
+    # The scores still say which threshold they were measured at.
+    assert e["scores"]["threshold"] == 0.4
+
+
+def test_owner_send_threshold_must_not_be_above_the_alert_threshold() -> None:
+    with pytest.raises(ValueError, match="alert"):
+        build_export(
+            kernel(), 0.0, passing_report(), mode="assist", sample_texts=TEXTS, send_threshold=0.8
+        )
+
+
+def test_owner_can_allow_decide_without_a_passing_report_and_the_file_says_so() -> None:
+    report = passing_report(practice=True)
+    with pytest.raises(ValueError, match="decide"):
+        build_export(kernel(), 0.0, report, mode="decide", sample_texts=TEXTS)
+    e = build_export(kernel(), 0.0, report, mode="decide", sample_texts=TEXTS, owner_override=True)
+    assert e["mode"] == "decide"
+    assert e["owner_set"] == ["mode"]
+
+
+def test_owner_override_is_not_recorded_when_the_report_passes() -> None:
+    e = build_export(
+        kernel(), 0.0, passing_report(), mode="decide", sample_texts=TEXTS, owner_override=True
+    )
+    assert set(e) == FIELDS

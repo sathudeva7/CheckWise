@@ -1,6 +1,7 @@
 """Export the trained model to the phone (spec 006 T019; contracts/phone-model.md).
 
-    uv run --project backend python eval/classifier/export.py [--mode assist|decide]   (repo root)
+    uv run --project backend python eval/classifier/export.py [--mode assist|decide]
+        [--send-threshold 0.2] [--owner-override]                                      (repo root)
 
 Reads eval/classifier/out/model.npz and report.json (from train.py and score.py) and writes
 mobile/src/filter/classifier.ts: plain data the phone (and later the iPhone app) loads. Keeps only
@@ -11,6 +12,9 @@ probability so the app's test proves TypeScript scores them the same. Two thresh
 `--mode decide` (only phone-detected scams leave the phone) is refused unless the score report
 is from real messages and meets the spec's targets (SC-001, SC-006). The catch rates must meet
 them at the low end of their 95% range, so a lucky score on few messages does not unlock it.
+The project owner can decide otherwise: `--owner-override` allows `decide` without that proof, and
+`--send-threshold` replaces the scorer's send threshold. The file then lists what the owner set in
+`owner_set`, and `scores` keeps the scorer's own threshold, the one its rates were measured at.
 Any export is refused when the report scored a different number of weights than the file keeps.
 """
 
@@ -109,11 +113,18 @@ def build_export(
     mode: str,
     sample_texts: list[str],
     version: str | None = None,
+    send_threshold: float | None = None,
+    owner_override: bool = False,
 ) -> dict[str, Any]:
+    """`send_threshold` and `owner_override` are the owner's decisions (see the module docstring);
+    what they changed is listed in the export's `owner_set`."""
     if mode not in ("assist", "decide"):
         raise ValueError("mode must be assist or decide")
+    owner_set: list[str] = []
     if mode == "decide" and (blockers := decide_blockers(report)):
-        raise ValueError("decide mode refused: " + "; ".join(blockers))
+        if not owner_override:
+            raise ValueError("decide mode refused: " + "; ".join(blockers))
+        owner_set.append("mode")
     bias = round(float(bias), 6)
     threshold = round(float(report.get("threshold", 0.5)), 6)
     alert = report.get("alert_threshold")
@@ -121,6 +132,11 @@ def build_export(
         raise ValueError(
             "the report has no alert threshold at or above the send threshold; run score.py again"
         )
+    if send_threshold is not None:
+        if not 0 < send_threshold <= alert:
+            raise ValueError("the send threshold must be above 0 and not above the alert threshold")
+        threshold = round(float(send_threshold), 6)
+        owner_set.insert(0, "threshold")
     limit = MAX_BUCKETS
     while True:
         weights = prune(kernel, limit)
@@ -139,6 +155,8 @@ def build_export(
                 for t in sample_texts
             ],
         }
+        if owner_set:
+            export["owner_set"] = owner_set
         if len(render(export).encode("utf-8")) <= MAX_BYTES:
             break
         limit = int(limit * 0.8)
@@ -155,6 +173,16 @@ def build_export(
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["assist", "decide"], default="assist")
+    ap.add_argument(
+        "--send-threshold",
+        type=float,
+        help="owner decision: send at or above this score, not the scorer's threshold",
+    )
+    ap.add_argument(
+        "--owner-override",
+        action="store_true",
+        help="owner decision: allow decide mode though the score report does not meet the targets",
+    )
     args = ap.parse_args()
     model = np.load(OUT_DIR / "model.npz")
     report = json.loads((OUT_DIR / "report.json").read_text(encoding="utf-8"))
@@ -167,6 +195,8 @@ def main() -> int:
             mode=args.mode,
             sample_texts=samples,
             version=str(model["version"]),
+            send_threshold=args.send_threshold,
+            owner_override=args.owner_override,
         )
     except ValueError as e:
         print(e)
@@ -176,6 +206,7 @@ def main() -> int:
     print(
         f"wrote {TARGET.relative_to(ROOT)}: {len(export['weights'])} weights, "
         f"{size / 1000:.0f} kB, mode {export['mode']}, threshold {export['threshold']}"
+        + (f", set by the owner: {', '.join(export['owner_set'])}" if "owner_set" in export else "")
     )
     return 0
 

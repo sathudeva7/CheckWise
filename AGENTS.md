@@ -163,6 +163,11 @@ own phone can add or remove the contact; it is stored encrypted and removed by "
 Before a pilot, add a confirm step for the contact. Email needs `SMTP_HOST`, `MAIL_FROM` and
 `IDENTITY_KEY`; routes are in `api/family.py`.
 
+Settled (what the phone sends, 2026-12-07, owner decision): the phone sends a message for a check
+only when its classifier scores it 0.20 or more, or a full scam rule (`rule.*`) matches (`decide`
+mode, spec 006 R3). A link, an amount or a phone number alone no longer sends it. The threshold was
+picked on the 150 cross-check messages, not on real ones: pick it again when real messages exist.
+
 Settled (app alerts, 2026-11-27): `/app/check` returns the verdict in the same request (8 s
 budget), and the app posts its own local notification. No push (Firebase Cloud Messaging) in the MVP.
 

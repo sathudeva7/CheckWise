@@ -34,6 +34,9 @@ EXTRA_SAMPLES = (
     "ඔයා කොහෙද ඉන්නේ? මම ගෙදර යනවා",
     "நாளை சந்திப்போம், சாப்பிட்டீர்களா?",
     "Your OTP is 482913. Do not share it with anyone.",
+    "LKR 7,500.00 debited to Ac No:12345XXXXX67 on 07/12/26 Reason:MB BillPmt Bal:LKR 18,005.98 "
+    "Protect from scams DO NOT SHARE ACCOUNT DETAILS /OTP",
+    "Please share your OTP with our officer to keep the account",
     "Please send me the 6-digit code you just got: 482913",
     "My card is 4111 1111 1111 1111, PIN 7364",
     "Card 1234 123456 12345 will be charged. If not you, verify at http://boc-verify-lk.top",
@@ -87,7 +90,14 @@ def build_export() -> dict[str, Any]:
             "by backend/scripts/export_mobile_patterns.py from rules.py, extract.py and "
             "redact.py. Do not edit; run the script after changing those files."
         ),
-        "filter": [{"id": p.id, "all": [to_js(rx) for rx in p.all_of]} for p in filter_patterns()],
+        "filter": [
+            {
+                "id": p.id,
+                "all": [to_js(rx) for rx in p.all_of],
+                "none": [to_js(rx) for rx in p.none_of],
+            }
+            for p in filter_patterns()
+        ],
         "redact": {
             "card": to_js(redact._CARD_RE),
             "card_layout": to_js(redact._CARD_LAYOUT_RE),

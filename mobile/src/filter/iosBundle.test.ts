@@ -43,7 +43,7 @@ test('an ordinary message is kept back', () => {
 });
 
 test('a flagged message is sent masked, never in the clear', () => {
-  const text = 'Your OTP is 482913. Verify now at http://bank-verify.xyz/login';
+  const text = 'BOC Alert: your account is suspended. Your OTP is 482913. Verify now at http://bank-verify.xyz/login';
   const d = JSON.parse(filter.check(text)) as { send: boolean; masked?: string };
   assert.equal(d.send, true);
   assert.ok(d.masked && !d.masked.includes('482913'), d.masked);
