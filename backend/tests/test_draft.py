@@ -73,12 +73,32 @@ def test_fill_uses_display_values() -> None:
 
 async def test_a_good_draft_is_filled_with_confirmed_values() -> None:
     ai = FakeComplaints(
-        statement_en="On {received_at} I lost {amount_lost} from my {bank} account."
+        statement_en=(
+            "On {received_at} I lost {amount_lost} from my {bank} account. "
+            'In my own words: "{what_happened}"'
+        )
     )
     s = await build_statement(form(), ai, timeout_s=1)
     assert s.source == "gemini"
-    assert s.statement_en == "On 30 Nov 2026 I lost LKR 25,000 from my Bank of Ceylon account."
+    assert s.statement_en == (
+        "On 30 Nov 2026 I lost LKR 25,000 from my Bank of Ceylon account. "
+        'In my own words: "they took my money"'
+    ), "a draft that uses every answer gets nothing added"
     assert s.statement_local is None, "English users read the English statement"
+
+
+async def test_answers_the_draft_left_out_are_listed_below_it() -> None:
+    # Phase 2 test run (TC-106, TC-107): what the user typed was missing from the review.
+    ai = FakeComplaints(statement_en="On {received_at} I lost {amount_lost}.")
+    s = await build_statement(form(), ai, timeout_s=1)
+    assert s.source == "gemini"
+    assert s.statement_en.splitlines() == [
+        "On 30 Nov 2026 I lost LKR 25,000.",
+        "Details:",
+        "- What happened: they took my money",
+        "- Bank: Bank of Ceylon",
+    ]
+    assert "Transaction reference" not in s.statement_en, "a skipped field stays out"
 
 
 async def test_only_confirmed_non_empty_fields_are_placeholders_and_values_are_not_sent() -> None:
@@ -120,6 +140,18 @@ async def test_the_local_statement_is_always_the_template() -> None:
     s = await build_statement(f, ai, timeout_s=1)
     assert s.statement_local == template_statement(f, "si")
     assert s.statement_local != "I lost LKR 25,000."
+
+
+@pytest.mark.parametrize("lang", ["en", "si", "ta"])
+def test_the_statement_does_not_say_when_the_message_arrived(lang: str) -> None:
+    # The server only knows when the message was checked, not when it arrived (TC-109).
+    text = template_statement(form(lang), lang)
+    first = text.splitlines()[0]
+    assert "30 Nov 2026" in first
+    assert first.index("SMS") < first.index("30 Nov 2026"), "the date belongs to the check"
+    if lang == "en":
+        assert "checked it with CheckWise on 30 Nov 2026" in first
+        assert "On 30 Nov 2026 I received" not in first
 
 
 def test_the_template_holds_only_confirmed_facts() -> None:

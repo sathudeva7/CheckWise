@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Alert, Clock, Coins, Inbox as InboxIcon } from "../components/Icons";
 import { RiskTag, StatusTag } from "../components/RiskTag";
 import { fetchDepartments, fetchTickets } from "../lib/api";
-import type { Department, TicketFilters, TicketSummary } from "../lib/types";
+import type { Department, TicketFilters, TicketSort, TicketSummary } from "../lib/types";
 import { RISKS, STATUSES } from "../lib/types";
 
 /** The inbox reloads while the page is visible, so a new ticket shows within 10 s (SC-005). */
@@ -24,10 +24,11 @@ const TYPES = [
   "INS",
 ];
 
-function age(hours: number): string {
-  if (hours < 1) return "under 1 h";
-  if (hours < 48) return `${hours} h`;
-  return `${Math.floor(hours / 24)} d`;
+/** How long ago the complaint was received. */
+function received(hours: number): string {
+  if (hours < 1) return "under 1 h ago";
+  if (hours < 48) return `${hours} h ago`;
+  return `${Math.floor(hours / 24)} d ago`;
 }
 
 function Stat(props: { icon: ReactNode; tone?: string; value: string; label: string }) {
@@ -45,18 +46,19 @@ function Stat(props: { icon: ReactNode; tone?: string; value: string; label: str
 export function InboxPage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<TicketFilters>({});
+  const [sort, setSort] = useState<TicketSort>("risk");
   const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetchTickets(filters)
+    fetchTickets(filters, sort)
       .then((page) => {
         setTickets(page.items);
         setError(null);
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, [filters]);
+  }, [filters, sort]);
 
   useEffect(() => {
     load();
@@ -88,7 +90,9 @@ export function InboxPage() {
       <div className="page-head">
         <div>
           <h2>Tickets</h2>
-          <p className="page-sub">Every department · Critical first</p>
+          <p className="page-sub">
+            Every department · {sort === "newest" ? "Newest first" : "Critical first"}
+          </p>
         </div>
         <span className="live">
           <span className="live-dot" aria-hidden="true" />
@@ -207,6 +211,18 @@ export function InboxPage() {
             onChange={(e) => set("to", e.target.value)}
           />
         </label>
+        <label className="field">
+          Order
+          <select
+            id="ticket-order"
+            aria-label="Order"
+            value={sort}
+            onChange={(e) => setSort(e.target.value as TicketSort)}
+          >
+            <option value="risk">Critical first</option>
+            <option value="newest">Newest first</option>
+          </select>
+        </label>
         <span className="spacer" />
         {filtered ? (
           <button type="button" className="secondary" onClick={() => setFilters({})}>
@@ -261,7 +277,7 @@ export function InboxPage() {
                   <th>Status</th>
                   <th className="num">Lost (LKR)</th>
                   <th>District</th>
-                  <th className="num">Age</th>
+                  <th className="num">Received</th>
                 </tr>
               </thead>
               <tbody>
@@ -303,7 +319,9 @@ export function InboxPage() {
                       {t.amount_lost === null ? "—" : t.amount_lost.toLocaleString()}
                     </td>
                     <td>{t.district ?? "—"}</td>
-                    <td className="num">{age(t.age_hours)}</td>
+                    <td className="num" title={new Date(t.created_at).toLocaleString()}>
+                      {received(t.age_hours)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

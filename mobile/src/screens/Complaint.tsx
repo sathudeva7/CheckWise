@@ -2,7 +2,8 @@
 // Everything the user reads here comes from the server's templates or the app's strings; the app
 // never decides a value itself. Free text is masked before it is sent (src/api.ts).
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
   answerComplaint,
@@ -16,9 +17,14 @@ import {
   type ComplaintField,
   type ComplaintView,
   type Department,
+  dayFromIso,
+  earliestLossDay,
   editableFields,
+  isoDay,
+  knownFields,
   nextStep,
   pendingFields,
+  savedInput,
 } from '../complaint';
 import { Icon } from '../components/Icon';
 import { Button, Card, H1, H2, Label, Lead, Note, Pill, Screen, Small } from '../components/ui';
@@ -59,7 +65,7 @@ export function ComplaintScreen() {
 
   const step = nextStep(view);
   const formMode = view.mode === 'form';
-  const prefill = view.fields.filter((f) => f.kind === 'prefill');
+  const known = knownFields(view);
   const pending = pendingFields(view);
   const questionField = view.question ? view.fields.find((f) => f.key === view.question?.field) : undefined;
 
@@ -77,7 +83,11 @@ export function ComplaintScreen() {
   };
 
   const next = async () => {
-    if ((showAll || formMode) && !(await saveAll())) return;
+    // Values typed in the list are saved even when the list was hidden again.
+    if (!(await saveAll())) {
+      setShowAll(true);
+      return;
+    }
     go('details');
   };
 
@@ -111,7 +121,7 @@ export function ComplaintScreen() {
 
       <Card style={{ gap: 6 }}>
         <Label>{t.c_known}</Label>
-        {prefill.map((f) => (
+        {known.map((f) => (
           <View key={f.key} style={{ gap: 2 }}>
             <Small>{f.label}</Small>
             <Text style={styles.value}>{f.display}</Text>
@@ -147,7 +157,7 @@ export function ComplaintScreen() {
                   style={styles.small}
                   onPress={() => {
                     setEditing(f.key);
-                    setEdit(f.kind === 'text' || f.kind === 'amount' ? String(f.value ?? '') : '');
+                    setEdit(f.kind === 'text' || f.kind === 'amount' || f.kind === 'date' ? String(f.value ?? '') : '');
                   }}
                 />
               </>
@@ -209,21 +219,25 @@ export function ComplaintScreen() {
 
       {showAll || formMode ? (
         <Card>
-          {editableFields(view).map((f) => (
-            <View key={f.key} style={{ gap: 6 }}>
-              <Text style={styles.label}>
-                {f.label}
-                {f.required ? ' *' : ''}
-              </Text>
-              {f.state === 'confirmed' ? <Small>{f.display}</Small> : null}
-              <FieldInput
-                field={f}
-                value={values[f.key] ?? ''}
-                onChange={(v) => setValues({ ...values, [f.key]: v })}
-                placeholder={f.kind === 'date' ? 'YYYY-MM-DD' : t.c_placeholder}
-              />
-            </View>
-          ))}
+          {editableFields(view).map((f) => {
+            // The control shows the saved value until the user types or picks another one.
+            const saved = savedInput(f);
+            const chips = !INPUT_KINDS.has(f.kind) && Boolean(f.options?.length);
+            const shown = !chips || f.options?.some((o) => o.value === saved);
+            return (
+              <View key={f.key} style={{ gap: 6 }}>
+                {/* No field is mandatory, so none is marked with an asterisk. */}
+                <Text style={styles.label}>{f.label}</Text>
+                {f.state === 'confirmed' && !shown ? <Small>{f.display}</Small> : null}
+                <FieldInput
+                  field={f}
+                  value={values[f.key] ?? saved}
+                  onChange={(v) => setValues({ ...values, [f.key]: v })}
+                  placeholder={f.kind === 'date' ? 'YYYY-MM-DD' : t.c_placeholder}
+                />
+              </View>
+            );
+          })}
           <Button label={t.c_save} kind="secondary" onPress={() => void saveAll()} />
         </Card>
       ) : null}
@@ -243,6 +257,9 @@ function FieldInput({
   onChange: (v: string) => void;
   placeholder: string;
 }) {
+  if (field.kind === 'date') {
+    return <DateField label={field.label} value={value} onChange={onChange} placeholder={placeholder} />;
+  }
   if (!INPUT_KINDS.has(field.kind) && field.options?.length) {
     return (
       <View style={styles.wrap}>
@@ -270,6 +287,44 @@ function FieldInput({
       maxLength={field.kind === 'last4' ? 4 : 1000}
       style={styles.input}
     />
+  );
+}
+
+/**
+ * A date picked from the phone's calendar and kept as YYYY-MM-DD. Nothing is filled in until the
+ * user picks a day: the calendar only opens on today. Days after today, and days further back
+ * than the server accepts, cannot be picked.
+ */
+function DateField({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const today = new Date();
+  const limits = { mode: 'date' as const, minimumDate: earliestLossDay(today), maximumDate: today };
+  const shown = dayFromIso(value) ?? today;
+  const pick = (_event: unknown, day: Date) => onChange(isoDay(day));
+  const press = () => {
+    if (Platform.OS === 'android') DateTimePickerAndroid.open({ ...limits, value: shown, onValueChange: pick });
+    else setOpen(!open);
+  };
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={press} style={[styles.input, styles.dateBox]}>
+        <Text style={[styles.dateText, !value && { color: colors.textFaint }]}>{value || placeholder}</Text>
+        <Icon name="chevron" size={20} color={colors.textMuted} />
+      </Pressable>
+      {open && Platform.OS === 'ios' ? (
+        <DateTimePicker {...limits} display="inline" value={shown} onValueChange={pick} />
+      ) : null}
+    </View>
   );
 }
 
@@ -344,6 +399,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     color: colors.text,
   },
+  dateBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  dateText: { fontSize: 17, color: colors.text },
   chip: { borderWidth: 1.5, borderColor: colors.primary, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8 },
   chipOn: { backgroundColor: colors.primary },
   chipText: { fontSize: 15, color: colors.primary, fontWeight: '600' },

@@ -107,9 +107,46 @@ export function nextStep(view: ComplaintView): NextStep {
   return 'review';
 }
 
-/** "Continue" is offered once nothing waits for a Yes / Change / Skip. */
+/**
+ * "Continue" is offered once nothing waits for a Yes / Change / Skip and every question has been
+ * answered or skipped (the server's `ready_for_review`). The basic form has no questions.
+ */
 export function canContinue(view: ComplaintView): boolean {
-  return pendingFields(view).length === 0;
+  if (pendingFields(view).length > 0) return false;
+  return view.mode === 'form' || view.ready_for_review;
+}
+
+/** What the complaint already holds: the prefilled facts, then the answers the user confirmed. */
+export function knownFields(view: ComplaintView): ComplaintField[] {
+  return view.fields.filter((f) => f.kind === 'prefill' || f.state === 'confirmed');
+}
+
+/** A saved value as the whole-form control holds it, so the form shows what is already saved. */
+export function savedInput(field: ComplaintField): string {
+  if (field.state !== 'confirmed' || field.value === null || typeof field.value === 'boolean') return '';
+  return String(field.value);
+}
+
+/** How far back the date of the loss may be: the server's rule (backend complaints/fields.py). */
+const LOSS_DATE_BACK_DAYS = 730;
+
+/** A day on the phone's calendar as the server reads it: YYYY-MM-DD. */
+export function isoDay(d: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
+}
+
+/** The day a YYYY-MM-DD value names, or null when it is not a real day. */
+export function dayFromIso(value: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return isoDay(d) === value.trim() ? d : null;
+}
+
+/** The earliest day the calendar offers for the date of the loss. */
+export function earliestLossDay(today: Date): Date {
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - LOSS_DATE_BACK_DAYS);
 }
 
 /** Follow-up answers that mean the user acted (spec 007 FR-003; data/followups.json). */

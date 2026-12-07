@@ -56,7 +56,8 @@
         {
           "backgroundColor": "#F5F7FA"
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "owner": "sathu7",
     "extra": {

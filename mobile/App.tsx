@@ -132,7 +132,9 @@ function backTarget(state: State): ScreenName | null {
   const back: Partial<Record<ScreenName, ScreenName>> = {
     privacy: 'lang',
     access: 'privacy',
-    contacts: 'access',
+    // With notification access on, the access step moves forward by itself: Back from the
+    // next step would bounce, so it goes to the step before.
+    contacts: state.accessGranted ? 'privacy' : 'access',
     apps: 'contacts',
     battery: 'apps',
     paste: 'home',

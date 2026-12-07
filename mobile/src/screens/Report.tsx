@@ -123,6 +123,9 @@ function Step({ n, title, body, color }: { n: number; title: string; body: strin
   );
 }
 
+/** The shape of a phone number the form accepts, shown as a hint. Not a real number. */
+const PHONE_FORMAT = '07XXXXXXXX';
+
 /** Spec 007: who the complainant is, given for this complaint only, with consent (FR-015, FR-016). */
 export function DetailsScreen() {
   const { state } = useApp();
@@ -176,6 +179,7 @@ function IdentityScreen() {
         onChange={(phone) => set({ phone })}
         autoComplete="tel"
         keyboardType="phone-pad"
+        placeholder={PHONE_FORMAT}
         invalid={bad('phone')}
       />
       <View style={{ gap: 6 }}>
@@ -233,6 +237,7 @@ function Field({
   onChange,
   autoComplete,
   keyboardType,
+  placeholder,
   invalid,
 }: {
   label: string;
@@ -240,6 +245,7 @@ function Field({
   onChange: (v: string) => void;
   autoComplete?: 'name' | 'tel';
   keyboardType?: 'phone-pad';
+  placeholder?: string;
   invalid?: boolean;
 }) {
   return (
@@ -251,6 +257,8 @@ function Field({
         onChangeText={onChange}
         autoComplete={autoComplete}
         keyboardType={keyboardType}
+        placeholder={placeholder}
+        placeholderTextColor={colors.textFaint}
         style={[styles.input, invalid && { borderColor: colors.danger }]}
       />
     </View>
