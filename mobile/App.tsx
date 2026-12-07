@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
-import { type JSX, useEffect, useRef } from 'react';
+import { type JSX, useEffect, useRef, useState } from 'react';
 import {
   AppState,
   BackHandler,
@@ -22,6 +22,7 @@ import { appStore } from './src/alerts/appStore';
 import { retryWaiting } from './src/alerts/process';
 import { liveDeps } from './src/alerts/task';
 import { Icon } from './src/components/Icon';
+import { OpeningAnimation } from './src/components/OpeningAnimation';
 import { TopBar } from './src/components/ui';
 import { fill } from './src/i18n';
 import { useInsets } from './src/insets';
@@ -78,12 +79,15 @@ if (Platform.OS === 'ios') {
 const DEV_PACKAGES = __DEV__ ? ['com.android.shell'] : [];
 
 export default function App() {
+  // The opening animation covers the app once, each time the app is started.
+  const [opening, setOpening] = useState(true);
   return (
     <>
       <AppProvider>
         <Router />
         <StatusBar style="dark" />
       </AppProvider>
+      {opening && <OpeningAnimation onDone={() => setOpening(false)} />}
     </>
   );
 }
