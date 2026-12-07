@@ -51,6 +51,7 @@ are: they are what the model must learn. `eval/classifier/check_messages.py` rej
 | `public-warnings.jsonl` | Scam texts quoted in Sri Lanka CERT, CBSL, Police, bank and news warnings |
 | `team-consent.jsonl` | Messages team members and their families received, shared with consent |
 | `generated-<lang>.jsonl` | Written by Gemini (`eval/classifier/generate.py`); Sinhala and Tamil ones are used only after a native speaker sets `reviewed_by` |
+| `generated-templates.jsonl` | 88 template messages (en, si, ta) added by the owner on 2026-12-07: lottery, job, bank, fine and parcel scams, and bills, OTPs, data offers and deliveries. Not real, and not reviewed by a native speaker |
 | `split.json` | Written by `eval/classifier/split.py`: which real messages are kept for scoring |
 
 ## Consent for team messages
