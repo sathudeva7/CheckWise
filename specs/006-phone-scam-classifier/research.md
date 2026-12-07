@@ -55,6 +55,13 @@ decision below says otherwise.
   - `"decide"`: the phone sends only messages the classifier or a full scam rule flags; indicator-only
     hits (a link, a number) stay on the phone.
   The exporter refuses `--mode decide` unless the scorer's latest report meets SC-001 and SC-006.
+- **Owner decision (2026-12-07)**: the shipped model is in `decide` mode with a send threshold of
+  0.20, set by the owner with `export.py --mode decide --owner-override --send-threshold 0.2`,
+  without the proof above (the score is still a practice score). Reason: in `assist` mode an
+  amount or a link alone sent 29 of 75 genuine cross-check messages to the server. With this
+  setting it is 10 of 75 (11 with the model retrained the same day), and 75 of 75 scams are
+  still sent, but 0.20 was picked on those same 150
+  messages, which are not real ones. Pick it again on real messages when there are some (T008).
 - **Two thresholds** (added 2026-12-01, T038): `threshold` (false alarms at or under 10%) decides
   what is sent for checking; `alert_threshold` (at or under 1%, never below `threshold`) decides
   what gets the phone's instant alert and the `model.scam` device hit. A score between the two

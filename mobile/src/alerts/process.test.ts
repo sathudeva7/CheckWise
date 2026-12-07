@@ -8,7 +8,7 @@ import { type Deps, handleIncoming, type Incoming, messageId, retryWaiting } fro
 import { createStore, KEEP_MS, type Store } from './store.ts';
 
 const NOW = Date.UTC(2026, 10, 29, 10);
-// Only indicators (a link): the server decides, as in spec 003, with no early alert.
+// Only indicators (a link) and a weak classifier flag: the server decides, with no early alert.
 const SCAM = 'BOC: please verify your account at http://boc-verify-lk.top';
 // A full scam rule (rule.urgency) as well: the phone alerts before the check (spec 006).
 const RULE_SCAM = 'BOC Alert: your account is suspended. Verify now at http://boc-verify-lk.top';
@@ -57,8 +57,11 @@ class Fake {
   cancelled: string[] = [];
   checks: { text: string; origin: string; sender: string | null; hits: string[]; lang: string }[] = [];
   outcome: CheckOutcome = { kind: 'ok', response: response('High') };
-  /** Spec 006: what the phone's classifier says ('none' = no flag, or the model is missing). */
-  level: 'scam' | 'check' | 'none' = 'none';
+  /**
+   * Spec 006: what the phone's classifier says ('none' = no flag). Unset: a weak flag ('check') on
+   * every message but ORDINARY, because in `decide` mode an indicator alone sends nothing.
+   */
+  level: 'scam' | 'check' | 'none' | null = null;
   classified: string[] = [];
   /** How many alerts were already posted when each check was made. */
   postedBeforeCheck: number[] = [];
@@ -100,7 +103,7 @@ class Fake {
       }),
       classify: (text) => {
         this.classified.push(text);
-        return this.level;
+        return this.level ?? (text === ORDINARY ? 'none' : 'check');
       },
       appName: (pkg) => (pkg.includes('whatsapp') ? 'WhatsApp' : 'Messages'),
       contacts: {
@@ -400,7 +403,7 @@ describe('spec 005: saved contacts and the contact lookup', () => {
   });
 });
 
-describe('spec 006: the phone classifier in assist mode', () => {
+describe('spec 006: the phone classifier decides what is sent', () => {
   test('a classifier flag alerts at once, before the check, and tells the server', async () => {
     f.level = 'scam';
     const out = await handleIncoming(sms(SINGLISH), f.deps());
@@ -442,6 +445,7 @@ describe('spec 006: the phone classifier in assist mode', () => {
   });
 
   test('a full scam rule alerts at once too, without the classifier', async () => {
+    f.level = 'none';
     await handleIncoming(sms(RULE_SCAM), f.deps());
     assert.deepEqual(f.postedBeforeCheck, [1]);
     assert.equal(f.posted[0].title, 'This looks like a scam');
@@ -449,15 +453,15 @@ describe('spec 006: the phone classifier in assist mode', () => {
     assert.ok(f.checks[0].hits.includes('rule.urgency'));
   });
 
-  test('only a link or number: sent quietly, the alert waits for the verdict', async () => {
-    f.outcome = { kind: 'ok', response: response('Low') };
-    assert.equal(await handleIncoming(sms(SCAM), f.deps()), 'low');
-    assert.deepEqual(f.postedBeforeCheck, [0]);
+  test('only a link or number, no classifier flag: kept back, nothing sent or shown', async () => {
+    f.level = 'none';
+    assert.equal(await handleIncoming(sms(SCAM), f.deps()), 'kept_back');
+    assert.equal(f.checks.length, 0);
     assert.equal(f.posted.length, 0);
-    assert.ok(!f.checks[0].hits.includes('model.scam'));
   });
 
   test('no pattern hit and no classifier flag: kept back, the text goes nowhere', async () => {
+    f.level = 'none';
     assert.equal(await handleIncoming(sms(SINGLISH), f.deps()), 'kept_back');
     assert.deepEqual(f.classified, [SINGLISH]); // scored on the phone only
     assert.equal(f.checks.length + f.posted.length, 0);

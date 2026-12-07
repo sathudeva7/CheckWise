@@ -49,7 +49,13 @@ ids, ≤ 64 chars.)
 ## Guarantees
 
 - `mode: "decide"` is only written when `scores` meets SC-001 and SC-006, with the catch rates
-  at the low end of their 95% range; the exporter refuses otherwise.
+  at the low end of their 95% range; the exporter refuses otherwise, unless the owner passes
+  `--owner-override`.
+- `owner_set` is present only when the owner overrode the scorer: it lists `"threshold"`
+  (`--send-threshold`) and/or `"mode"` (`--owner-override`). `scores.threshold` then still holds
+  the scorer's threshold, the one the rates in `scores` were measured at.
+- In `decide` mode a message with only an indicator or a rule word (no classifier flag, no full
+  `rule.*` hit) stays on the phone. A missing or broken model means `assist`.
 - `scores` describes this file's model: the scorer uses the exported weights and threshold, and
   the exporter refuses a report whose `weights_scored` differs from the weights it keeps.
 - The app's test fails if any `samples[i].probability` differs from TypeScript's by more than 1e-6.
