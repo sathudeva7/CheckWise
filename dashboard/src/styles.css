@@ -654,9 +654,56 @@ button:disabled {
   display: none;
 }
 
-@media (min-width: 1280px) {
+/* Date filters: "Any date" while empty. The hint needs WebKit's date parts to hide mm/dd/yyyy;
+   other browsers keep their own placeholder. */
+.datebox {
+  position: relative;
+  display: block;
+}
+
+.datebox > input {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.datebox-hint {
+  display: none;
+}
+
+@supports selector(::-webkit-datetime-edit) {
+  .datebox.empty > input:not(:focus)::-webkit-datetime-edit {
+    opacity: 0;
+  }
+
+  .datebox.empty > input:not(:focus) + .datebox-hint {
+    display: block;
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    text-transform: none;
+    letter-spacing: normal;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+}
+
+/* Eight filters as two even rows of four, so no choice or date is cut off. */
+@media (min-width: 900px) {
   .toolbar {
-    grid-template-columns: 1.6fr repeat(6, minmax(0, 1fr)) auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .toolbar > button {
+    grid-column: 1 / -1;
+    justify-self: end;
   }
 }
 
