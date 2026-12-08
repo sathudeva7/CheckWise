@@ -134,9 +134,9 @@ export function logDecision(s: StoredState, d: Decision): StoredState {
   return { ...s, log: [entry, ...s.log].slice(0, MAX_LOG) };
 }
 
-/** "Delete my data": everything except the settings. */
+/** "Delete my data": everything except the settings. Setup counts as not done, so it runs again. */
 export function deleteAll(s: StoredState, now: number): StoredState {
-  return emptyState(now, s.settings);
+  return emptyState(now, { ...s.settings, onboarded: false });
 }
 
 // --- Persistence ------------------------------------------------------------------------------

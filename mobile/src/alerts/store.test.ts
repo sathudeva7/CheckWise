@@ -124,6 +124,12 @@ test('delete all keeps settings only', () => {
   assert.equal(d.settings.lang, 'si');
 });
 
+test('after delete all, setup is not finished: reopening the app shows setup again', () => {
+  const s = emptyState(NOW);
+  const done = { ...s, settings: { ...s.settings, onboarded: true } };
+  assert.equal(deleteAll(done, NOW).settings.onboarded, false);
+});
+
 describe('createStore', () => {
   function memory(initial: string | null = null) {
     let data = initial;
