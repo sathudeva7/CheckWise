@@ -1,11 +1,8 @@
 # OS / editors
 .DS_Store
 .idea/
-.vscode/
 
 # Secrets
-.env
-.env.*
 !.env.example
 
 # Python
@@ -29,3 +26,4 @@ eval/results/
 
 # Spec 006: trained model files (the exported mobile/src/filter/classifier.ts is committed)
 eval/classifier/out/
+config.bat

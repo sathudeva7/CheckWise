@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
+  Keyboard,
+  type LayoutChangeEvent,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useInsets } from '../insets';
+import { keyboardPadding } from '../layout';
 
 import { colors, type } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -51,17 +55,51 @@ export function Screen({
   bodyStyle?: StyleProp<ViewStyle>;
 }) {
   const insets = useInsets();
+  const keyboard = useKeyboardSpace(insets.bottom);
+  // With the keyboard open, the gesture bar is below it and needs no room of its own.
+  const bottom = keyboard.open ? 0 : insets.bottom;
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, { paddingBottom: keyboard.padding }]} onLayout={keyboard.onLayout}>
       <ScrollView
-        contentContainerStyle={[styles.body, !footer && { paddingBottom: 24 + insets.bottom }, bodyStyle]}
+        contentContainerStyle={[styles.body, !footer && { paddingBottom: 24 + bottom }, bodyStyle]}
         keyboardShouldPersistTaps="handled"
       >
         {children}
       </ScrollView>
-      {footer ? <View style={[styles.foot, { paddingBottom: 20 + insets.bottom }]}>{footer}</View> : null}
+      {footer ? <View style={[styles.foot, { paddingBottom: 20 + bottom }]}>{footer}</View> : null}
     </View>
   );
+}
+
+/**
+ * Android draws the app edge to edge and no longer shrinks it for the keyboard, so the screen
+ * makes room itself. The ScrollView then keeps the box being typed in on screen.
+ */
+function useKeyboardSpace(gestureBar: number) {
+  const [keyboard, setKeyboard] = useState(0);
+  const [height, setHeight] = useState(0);
+  const fullHeight = useRef(0);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height));
+    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const next = e.nativeEvent.layout.height;
+    if (keyboard === 0) fullHeight.current = next;
+    setHeight(next);
+  };
+
+  // Android reports the keyboard's height without the gesture bar underneath it.
+  const open = keyboard > 0;
+  const covered = open ? keyboard + gestureBar : 0;
+  return { open, padding: keyboardPadding(covered, fullHeight.current, height), onLayout };
 }
 
 export function TopBar({
