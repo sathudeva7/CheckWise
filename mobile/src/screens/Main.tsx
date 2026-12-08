@@ -482,6 +482,8 @@ export function DeleteScreen() {
     clearShared(); // iPhone: the action's found scams and waiting messages (spec 003)
     resetContactSkips(); // the count of skipped contact messages (spec 005)
     go('deleted', {
+      // Closing the app here, before "Start again", must reopen on setup, not Home.
+      onboarded: false,
       iosFound: [],
       recentChecks: [],
       lastCheck: null,
