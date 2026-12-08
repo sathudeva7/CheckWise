@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthHero } from "../components/AuthHero";
 import { Alert, Lock } from "../components/Icons";
+import { PasswordField } from "../components/PasswordField";
 import { AUTH_MODE, authErrorMessage, signUp } from "../lib/auth";
 
 const MIN_PASSWORD = 6; // Firebase's own minimum
@@ -65,28 +66,20 @@ export function SignUpPage() {
                   required
                 />
               </label>
-              <label>
-                Password
-                <input
-                  id="signup-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
-              <label>
-                Confirm password
-                <input
-                  id="signup-confirm"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
+              <PasswordField
+                id="signup-password"
+                label="Password"
+                value={password}
+                onChange={setPassword}
+                autoComplete="new-password"
+              />
+              <PasswordField
+                id="signup-confirm"
+                label="Confirm password"
+                value={confirm}
+                onChange={setConfirm}
+                autoComplete="new-password"
+              />
               {error ? (
                 <p className="alert" role="alert">
                   <Alert size={18} /> {error}

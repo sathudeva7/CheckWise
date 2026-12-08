@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { DateFilter } from "../components/DateFilter";
 import { Alert, Clock, Coins, Inbox as InboxIcon } from "../components/Icons";
 import { RiskTag, StatusTag } from "../components/RiskTag";
 import { fetchDepartments, fetchTickets } from "../lib/api";
@@ -46,7 +47,7 @@ function Stat(props: { icon: ReactNode; tone?: string; value: string; label: str
 export function InboxPage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<TicketFilters>({});
-  const [sort, setSort] = useState<TicketSort>("risk");
+  const [sort, setSort] = useState<TicketSort>("newest");
   const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -193,24 +194,18 @@ export function InboxPage() {
             onChange={(e) => set("district", e.target.value)}
           />
         </label>
-        <label className="field">
-          From
-          <input
-            id="filter-from"
-            type="date"
-            value={filters.from ?? ""}
-            onChange={(e) => set("from", e.target.value)}
-          />
-        </label>
-        <label className="field">
-          To
-          <input
-            id="filter-to"
-            type="date"
-            value={filters.to ?? ""}
-            onChange={(e) => set("to", e.target.value)}
-          />
-        </label>
+        <DateFilter
+          id="filter-from"
+          label="From"
+          value={filters.from ?? ""}
+          onChange={(v) => set("from", v)}
+        />
+        <DateFilter
+          id="filter-to"
+          label="To"
+          value={filters.to ?? ""}
+          onChange={(v) => set("to", v)}
+        />
         <label className="field">
           Order
           <select
@@ -219,8 +214,8 @@ export function InboxPage() {
             value={sort}
             onChange={(e) => setSort(e.target.value as TicketSort)}
           >
-            <option value="risk">Critical first</option>
             <option value="newest">Newest first</option>
+            <option value="risk">Critical first</option>
           </select>
         </label>
         <span className="spacer" />

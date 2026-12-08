@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthHero } from "../components/AuthHero";
+import { DemoAccount } from "../components/DemoAccount";
 import { Alert, Lock } from "../components/Icons";
+import { PasswordField } from "../components/PasswordField";
 import { AUTH_MODE, authErrorMessage, signIn } from "../lib/auth";
 
 export function SignInPage() {
@@ -34,6 +36,14 @@ export function SignInPage() {
             <h2>Sign in</h2>
             <p className="muted">For Authority Desk officers only.</p>
           </div>
+          {AUTH_MODE === "firebase" ? (
+            <DemoAccount
+              onUse={(email, pw) => {
+                setId(email);
+                setPassword(pw);
+              }}
+            />
+          ) : null}
           <label>
             {AUTH_MODE === "dev" ? "Officer id (development)" : "Email"}
             <input
@@ -47,17 +57,13 @@ export function SignInPage() {
             />
           </label>
           {AUTH_MODE === "firebase" ? (
-            <label>
-              Password
-              <input
-                id="signin-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </label>
+            <PasswordField
+              id="signin-password"
+              label="Password"
+              value={password}
+              onChange={setPassword}
+              autoComplete="current-password"
+            />
           ) : null}
           {error ? (
             <p className="alert" role="alert">

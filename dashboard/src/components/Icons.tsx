@@ -183,6 +183,14 @@ export const Monitor = (p: P) => (
   </Svg>
 );
 
+export const EyeOff = (p: P) => (
+  <Svg {...p}>
+    <path d="M3 3l18 18" />
+    <path d="M10.6 5.1A10.6 10.6 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7c1.7 0 3.2-.4 4.5-1" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+  </Svg>
+);
+
 export const Info = (p: P) => (
   <Svg {...p}>
     <circle cx="12" cy="12" r="9" />

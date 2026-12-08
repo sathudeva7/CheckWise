@@ -74,7 +74,7 @@ pnpm dev
 
 Open the dev URL and sign in as a seeded admin. Expected:
 - the demo notice is on every page, including sign-in;
-- the seeded tickets are listed with Critical first, and the filters work.
+- the seeded tickets are listed newest first, and the filters work.
 
 ## 4. End to end on the emulator (the demo script)
 

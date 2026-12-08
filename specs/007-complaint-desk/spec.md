@@ -105,7 +105,7 @@ the user confirmed and the routed departments.
 ### User Story 2 - An admin officer reviews tickets in the Authority Desk (Priority: P1)
 
 Officer Perera is an admin officer of the demo Authority Desk. She signs in and sees every
-ticket from every department, Critical first, each with its reference, risk, scam type,
+ticket from every department, newest first, each with its reference, risk, scam type,
 departments, amount lost and age. She filters by "Banking Fraud Desk" and opens SP-2026-000142.
 She reads the approved statement, the masked SMS, the link and the note "this link was seen in 3
 other cases". She marks it "In review", adds an internal note, and later sets "Action taken: card
@@ -121,8 +121,8 @@ departments, close with outcome) is saved and appears in the ticket's timeline.
 **Acceptance Scenarios**:
 
 1. **Given** an admin officer is signed in, **When** they open the inbox, **Then** they see
-   tickets from every department, Critical first, with filters for department, status, risk, scam
-   type, district and date, and each ticket's age.
+   tickets from every department, newest first (Critical first can be chosen), with filters for
+   department, status, risk, scam type, district and date, and each ticket's age.
 2. **Given** an admin opens a ticket, **When** the detail page loads, **Then** it shows the
    approved statement, the confirmed fields, the masked message, the indicators with how many
    other tickets share each one, the labelled AI summary, the departments, and the timeline.
@@ -352,8 +352,9 @@ against the seeded data, and that tickets sharing an indicator are linked.
   filters on tickets.
 - **FR-025**: Only signed-in admin officers MAY use the Authority Desk. There is one role, admin,
   which sees every ticket. The system, not the web page, MUST refuse unsigned requests.
-- **FR-026**: The inbox MUST list tickets with Critical first and offer filters for department,
-  status, risk, scam type, district and date, showing each ticket's age.
+- **FR-026**: The inbox MUST list tickets newest first by default, offer a Critical-first order,
+  and offer filters for department, status, risk, scam type, district and date, showing each
+  ticket's age.
 - **FR-027**: The ticket detail MUST show the approved statement, confirmed fields, masked
   message, indicators with the number of other tickets sharing each, the AI summary labelled as
   such, the departments (and any AI-suggested department), and the timeline.
