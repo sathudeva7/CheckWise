@@ -47,7 +47,7 @@ function Stat(props: { icon: ReactNode; tone?: string; value: string; label: str
 export function InboxPage() {
   const navigate = useNavigate();
   const [filters, setFilters] = useState<TicketFilters>({});
-  const [sort, setSort] = useState<TicketSort>("risk");
+  const [sort, setSort] = useState<TicketSort>("newest");
   const [tickets, setTickets] = useState<TicketSummary[] | null>(null);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -214,8 +214,8 @@ export function InboxPage() {
             value={sort}
             onChange={(e) => setSort(e.target.value as TicketSort)}
           >
-            <option value="risk">Critical first</option>
             <option value="newest">Newest first</option>
+            <option value="risk">Critical first</option>
           </select>
         </label>
         <span className="spacer" />

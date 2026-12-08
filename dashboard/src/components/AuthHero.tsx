@@ -4,8 +4,8 @@ import { Alert, Eye, Spark } from "./Icons";
 const FEATURES = [
   {
     icon: <Alert size={16} />,
-    title: "Critical first",
-    text: "Complaints where money or a code was already lost rise to the top of the inbox.",
+    title: "Newest first",
+    text: "New complaints appear at the top. Switch to Critical first to see the most serious.",
   },
   {
     icon: <Spark size={16} />,

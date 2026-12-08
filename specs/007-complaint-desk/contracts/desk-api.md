@@ -29,7 +29,8 @@ Query, every parameter optional:
 
 The default order is: Critical first, then High, Medium, Low; within each, oldest first. This is
 so the longest-waiting serious ticket is on top. `sort=newest` lists the latest ticket first,
-whatever its risk.
+whatever its risk. The desk's inbox page asks for `sort=newest` unless the officer picks
+"Critical first".
 
 Response:
 
