@@ -7,7 +7,8 @@
 
 None of these inputs has a place for the complainant's name, NIC, phone or district: they never
 reach Gemini (FR-015, SC-009). As in pipeline/analyse.py, there is no timeout or try/except
-here: callers bound each call with settings.gemini_timeout_s and fall back.
+here: callers bound each call with settings.gemini_timeout_s and fall back. Busy and slow
+answers are handled inside that limit (app/gemini_client.py).
 """
 
 from __future__ import annotations
@@ -18,11 +19,11 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
 
-from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
 from app.config import Settings
+from app.gemini_client import generate, make_client
 
 _PROMPTS = Path(__file__).resolve().parents[1] / "prompts"
 
@@ -170,7 +171,7 @@ class GeminiComplaints:
             raise ValueError("GEMINI_FLASH_MODEL is not set")
         self.model_name = settings.gemini_flash_model
         self._thinking_budget = settings.gemini_thinking_budget
-        self._client = client or genai.Client(api_key=settings.gemini_api_key)
+        self._client = client or make_client(settings)
         self._prompts = {
             "extract": load_prompt("complaint_extract.md"),
             "draft": load_prompt("complaint_draft.md"),
@@ -191,8 +192,11 @@ class GeminiComplaints:
         )
 
     async def _call[T: BaseModel](self, prompt: str, turn: str, schema: type[T]) -> T:
-        response = await self._client.aio.models.generate_content(
-            model=self.model_name, contents=[turn], config=self._config(prompt, schema)
+        response = await generate(
+            self._client,
+            model=self.model_name,
+            contents=[turn],
+            config=self._config(prompt, schema),
         )
         if isinstance(response.parsed, schema):
             return response.parsed

@@ -7,6 +7,7 @@
   checks; the system prompt says the content is untrusted data.
 - No timeout or try/except here: pipeline/check.py owns the 8 s limit and the fallback, so
   every failure (timeout, quota, refusal, invalid output) is handled the same way.
+- Busy and slow answers are handled inside that limit (app/gemini_client.py).
 """
 
 from __future__ import annotations
@@ -17,10 +18,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from google import genai
 from google.genai import types
 
 from app.config import Settings
+from app.gemini_client import generate, make_client
 from app.pipeline.enrich import Enrichment
 from app.pipeline.extract import ExtractedFacts
 from app.pipeline.rules import RuleHit
@@ -87,7 +88,7 @@ class GeminiAnalyser:
         self.prompt_version = PROMPT_VERSION
         self._thinking_budget = settings.gemini_thinking_budget
         self._system = load_system_prompt()
-        self._client = client or genai.Client(api_key=settings.gemini_api_key)
+        self._client = client or make_client(settings)
 
     def _config(self) -> types.GenerateContentConfig:
         return types.GenerateContentConfig(
@@ -106,8 +107,8 @@ class GeminiAnalyser:
         contents: list[Any] = [build_user_turn(inp)]
         if inp.media is not None and inp.mime_type:
             contents.append(types.Part.from_bytes(data=inp.media, mime_type=inp.mime_type))
-        response = await self._client.aio.models.generate_content(
-            model=self.model_name, contents=contents, config=self._config()
+        response = await generate(
+            self._client, model=self.model_name, contents=contents, config=self._config()
         )
         if isinstance(response.parsed, GeminiAnalysis):
             return response.parsed
