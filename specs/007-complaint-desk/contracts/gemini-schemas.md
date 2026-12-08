@@ -2,6 +2,8 @@
 
 Model names come from `settings.gemini_flash_model` (principle I). Each call is bounded by
 `settings.gemini_timeout_s` (8 s), and its output shape is enforced with `responseSchema`.
+Inside that limit, a "busy" answer (500, 502, 503, 504) is tried again, and a request with no
+answer after 3 s gets a second copy (`backend/app/gemini_client.py`).
 Neither call ever receives identity details (name, NIC, phone, district).
 
 Each call has its own versioned system prompt in `backend/app/prompts/`, and the prompt hash is
