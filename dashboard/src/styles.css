@@ -1483,3 +1483,106 @@ details[open] summary {
 .switch a {
   font-weight: 600;
 }
+
+/* ---------- Password box with a show / hide eye ---------- */
+.pwfield {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pwfield > label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+
+.pw {
+  position: relative;
+  display: flex;
+}
+
+.pw input {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.pw .pw-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.pw .pw-toggle:hover {
+  background: var(--surface-2);
+  color: var(--accent);
+  filter: none;
+}
+
+.pw .pw-toggle:active {
+  transform: translateY(-50%);
+}
+
+/* ---------- Demo account box on the sign-in page (competition) ---------- */
+.demo-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: var(--radius);
+  background: var(--accent-tint);
+}
+
+.demo-box-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+  color: var(--accent-ink);
+}
+
+.demo-creds {
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.demo-creds > div {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.demo-creds dt {
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.demo-creds dd {
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+
+button.small {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
