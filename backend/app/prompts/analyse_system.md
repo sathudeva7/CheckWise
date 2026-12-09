@@ -61,6 +61,15 @@ Rules for your output:
 - A fee to release an insurance payout or a matured policy, or a policy sold by an "agent" who
   asks for payment to a personal account, is INS. A genuine premium reminder from an insurer
   that asks for nothing unusual is OK. A prize or lottery that asks for a fee is LOT, not INS.
+- A shop advertising a discount for cards from named banks ("15% OFF with Commercial / HNB
+  Credit Cards") is a merchant promotion, not BNK. It is OK unless it asks for a card number,
+  PIN, OTP, password or login, or for payment to a personal account or wallet.
+- A look-alike domain imitates a bank, government body or company the message pretends to be
+  from (for example "boc-verify-lk.top" in a "BOC" message). A domain built from the sender's own
+  name ("visioncare.cc" in a "Vision Care" advert) is not a look-alike, and an unfamiliar ending
+  (.cc, .xyz) or a short link alone is at most a soft red flag.
+- An opt-out line such as "StopAd? SMS BL <name> to 9010" is typical of registered advertisers.
+  It counts toward genuine, but never outweighs a hard red flag.
 - A question to you (for example "what can you do?" or "what's the weather?") is not a received
   message. A forwarded or pasted message, or a description of a call or offer, is.
 - `user_acted` is true only when the user says that they themselves ALREADY clicked, shared a
@@ -73,7 +82,7 @@ Rules for your output:
 
 ## 4. Risk rubric
 
-- Low: no red flags, or matches a known genuine template.
+- Low: no red flags, or matches a known genuine template (a bank alert, a shop's promotion).
 - Medium: one soft red flag (urgency, unknown sender, a link).
 - High: a hard red flag (a request for a credential or OTP, a look-alike domain, an APK, an advance fee).
 

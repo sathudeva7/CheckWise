@@ -334,6 +334,59 @@ export default {
       "masked": "Your claim has been registered. Our assessor will call you within 2 working days. For queries visit your nearest branch."
     },
     {
+      "text": "This Season, Get 15% OFF Spectacles with Commercial / Seylan / HNB / Cargills / LOLC Credit Cards, 4th - 15th Dec & 20% OFF Sunglasses till 31st Dec. Visit Vision Care Vavuniya.770000000/ 240000000 https://visioncare.cc/VCVavuniyaNew\nStopAd? SMS BL Vision Care to 9010",
+      "needs_check": true,
+      "hits": [
+        "extract.url",
+        "extract.domain"
+      ],
+      "masked": "This Season, Get 15% OFF Spectacles with Commercial / Seylan / HNB / Cargills / LOLC Credit Cards, 4th - 15th Dec & 20% OFF Sunglasses till 31st Dec. Visit Vision Care Vavuniya.770000000/ 240000000 https://visioncare.cc/VCVavuniyaNew\nStopAd? SMS BL Vision Care to 9010"
+    },
+    {
+      "text": "Weekend Saver! 10% OFF your total bill with Sampath, BOC & NTB Credit Cards at FreshMart Kandy, 12-14 Dec. Min bill Rs 5,000. T&C apply. StopAd? SMS BL FRESHMART to 9010",
+      "needs_check": true,
+      "hits": [
+        "extract.amount"
+      ],
+      "masked": "Weekend Saver! 10% OFF your total bill with Sampath, BOC & NTB Credit Cards at FreshMart Kandy, 12-14 Dec. Min bill Rs 5,000. T&C apply. StopAd? SMS BL FRESHMART to 9010"
+    },
+    {
+      "text": "Enjoy 0% interest instalment plans up to 24 months on electronics with your Peoples Bank Credit Card at partner stores island-wide. Offer valid till 31 Dec. Details: https://pbank.example.lk/offers",
+      "needs_check": true,
+      "hits": [
+        "extract.url",
+        "extract.domain"
+      ],
+      "masked": "Enjoy 0% interest instalment plans up to 24 months on electronics with your Peoples Bank Credit Card at partner stores island-wide. Offer valid till 31 Dec. Details: https://pbank.example.lk/offers"
+    },
+    {
+      "text": "Dec 31 wenakan hama shoe ekakatama 25% OFF! HNB saha Sampath credit cards walata thawa 5% ekathu wenawa. Enna Footwear Hub Kandy. StopAd? SMS BL FHUB to 9010",
+      "needs_check": false,
+      "hits": [],
+      "masked": "Dec 31 wenakan hama shoe ekakatama 25% OFF! HNB saha Sampath credit cards walata thawa 5% ekathu wenawa. Enna Footwear Hub Kandy. StopAd? SMS BL FHUB to 9010"
+    },
+    {
+      "text": "Commercial Bank Year-End offer: 20% cashback on your credit card! Confirm your card number, expiry date and the OTP we send at http://combank-offers.top before 15 Dec to claim.",
+      "needs_check": true,
+      "hits": [
+        "extract.url",
+        "extract.domain",
+        "rule.credential_request",
+        "word.code",
+        "word.credential"
+      ],
+      "masked": "Commercial Bank Year-End offer: 20% cashback on your credit card! Confirm your card number, expiry date and the OTP we send at http://combank-offers.top before 15 Dec to claim."
+    },
+    {
+      "text": "70% OFF branded sunglasses this season! Pay Rs 3,500 advance to eZ Cash 0761234567 and we deliver tomorrow. Only 10 left, pay now to reserve.",
+      "needs_check": true,
+      "hits": [
+        "extract.phone",
+        "extract.amount"
+      ],
+      "masked": "70% OFF branded sunglasses this season! Pay Rs 3,500 advance to eZ Cash 0761234567 and we deliver tomorrow. Only 10 left, pay now to reserve."
+    },
+    {
       "text": "See you at 7 for dinner",
       "needs_check": false,
       "hits": [],
