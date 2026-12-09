@@ -44,8 +44,11 @@ private storage, so the app opens on Home after setup. "Delete my data" empties 
 **Also real:** Notification access, choosing apps and pausing (nothing is read while paused),
 battery settings, the three languages.
 
-**Sample for now:** the demo alerts in **Settings → Demo controls** (development builds), and the
-complaint flow: the draft and My reports say "Demo: nothing is sent yet". The developer test
+**Also real (spec 007):** the complaint flow. The AI helper asks for what is missing, the user
+approves the statement, and the complaint becomes a ticket in the Authority Desk; "My reports" shows
+its read-only status. Nothing goes to a real authority.
+
+**Sample for now:** the demo alerts in **Settings → Demo controls** (development builds). The developer test
 (Demo controls → listener test) shows the background check's last decisions, never message text.
 
 ## Set up (once)
