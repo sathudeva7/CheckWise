@@ -2,18 +2,22 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
   type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
+  TextInput,
   type StyleProp,
   type TextStyle,
   View,
   type ViewStyle,
 } from 'react-native';
 import { useInsets } from '../insets';
-import { keyboardPadding } from '../layout';
+import { keyboardPadding, revealScroll } from '../layout';
 
 import { colors, type } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -58,9 +62,29 @@ export function Screen({
   const keyboard = useKeyboardSpace(insets.bottom);
   // With the keyboard open, the gesture bar is below it and needs no room of its own.
   const bottom = keyboard.open ? 0 : insets.bottom;
+  const scroll = useRef<ScrollViewInstance>(null);
+  const scrollY = useRef(0);
+  const viewHeight = useRef(0);
+
+  // The screen got shorter because the keyboard opened: bring the box being typed in back into
+  // view, with room for the hint under it.
+  const onScrollLayout = (e: LayoutChangeEvent) => {
+    const next = e.nativeEvent.layout.height;
+    const shrank = next < viewHeight.current;
+    viewHeight.current = next;
+    if (keyboard.open && shrank) revealFocusedInput(scroll.current, scrollY.current);
+  };
+  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    scrollY.current = e.nativeEvent.contentOffset.y;
+  };
+
   return (
     <View style={[styles.screen, { paddingBottom: keyboard.padding }]} onLayout={keyboard.onLayout}>
       <ScrollView
+        ref={scroll}
+        onLayout={onScrollLayout}
+        onScroll={onScroll}
+        scrollEventThrottle={32}
         contentContainerStyle={[styles.body, !footer && { paddingBottom: 24 + bottom }, bodyStyle]}
         keyboardShouldPersistTaps="handled"
       >
@@ -71,9 +95,20 @@ export function Screen({
   );
 }
 
+function revealFocusedInput(view: ScrollViewInstance | null, scrollY: number) {
+  const field = TextInput.State.currentlyFocusedInput();
+  if (!view || !field) return;
+  view.measureInWindow((_x, top, _w, height) => {
+    field.measureInWindow((_fx, fieldTop, _fw, fieldHeight) => {
+      const y = revealScroll(scrollY, top + height, fieldTop + fieldHeight, 40);
+      if (y !== null) view.scrollTo({ y, animated: true });
+    });
+  });
+}
+
 /**
- * Android draws the app edge to edge and no longer shrinks it for the keyboard, so the screen
- * makes room itself. The ScrollView then keeps the box being typed in on screen.
+ * Android draws the app edge to edge and no longer shrinks it for the keyboard, and iPhone never
+ * does, so the screen makes room itself. Screen then scrolls the box being typed in into view.
  */
 function useKeyboardSpace(gestureBar: number) {
   const [keyboard, setKeyboard] = useState(0);
@@ -81,9 +116,13 @@ function useKeyboardSpace(gestureBar: number) {
   const fullHeight = useRef(0);
 
   useEffect(() => {
-    if (Platform.OS !== 'android') return;
-    const shown = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height));
-    const hidden = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    // iPhone tells us as the keyboard starts to open, so the screen moves with it; Android only
+    // once it is open.
+    const ios = Platform.OS === 'ios';
+    const shown = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
+      setKeyboard(e.endCoordinates.height),
+    );
+    const hidden = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboard(0));
     return () => {
       shown.remove();
       hidden.remove();
@@ -96,9 +135,10 @@ function useKeyboardSpace(gestureBar: number) {
     setHeight(next);
   };
 
-  // Android reports the keyboard's height without the gesture bar underneath it.
+  // Android reports the keyboard's height without the gesture bar underneath it; iPhone's height
+  // already covers the home bar.
   const open = keyboard > 0;
-  const covered = open ? keyboard + gestureBar : 0;
+  const covered = open ? keyboard + (Platform.OS === 'android' ? gestureBar : 0) : 0;
   return { open, padding: keyboardPadding(covered, fullHeight.current, height), onLayout };
 }
 
