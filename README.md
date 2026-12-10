@@ -9,6 +9,8 @@ Built with the **Gemini API** (Google AI Studio) by team404 for
 [DevFest AI Kasthiram](https://hack.devfest.lk/) (DevFest Sri Lanka 2026).
 
 - **Demo video:** https://drive.google.com/file/d/1ChiQhZsDxKi3evTz97TwhvAG4AxoCr1h/view?usp=drive_link
+- **APK Link:** https://drive.google.com/file/d/1AfAMiXWtKoLwe4l4R35BxsI7hrVU68Dh/view?usp=drive_link
+- **Gov Portal:** https://preeminent-zuccutto-2fc5ff.netlify.app/signin
 - **Architecture:** [`docs/architecture.png`](docs/architecture.png)
 - **Full design:** [`docs/project-document.md`](docs/project-document.md)
 - **AI tools we used to build it:** [`AI_TOOLS.md`](AI_TOOLS.md)
