@@ -63,8 +63,8 @@ check. **How we keep it honest:** Gemini never decides alone.
 [`pipeline/guard.py`](backend/app/pipeline/guard.py) stops the model from setting Critical or
 lowering a risk our rules raised, and drops any warning sign that is not in the message. Phone
 numbers and links in replies come only from a reviewed directory
-([`data/directory.json`](backend/app/data/directory.json)), never from the model. We score it on a
-labelled test set ([`eval/`](eval/)).
+([`data/directory.json`](backend/app/data/directory.json)), never from the model. We score each
+part on its own test set: see [How we test it](#how-we-test-it).
 
 ## Architecture
 
@@ -96,11 +96,28 @@ status, notes and the AI summary; "My reports"; the family alert email; "Delete 
 - No domain-age, Safe Browsing or "seen before" lookups yet (the `enrich` step is a stub).
 - Text only: screenshots and voice notes are not checked.
 - The Sinhala and Tamil app text is a draft that still needs review by native speakers.
-- Our labelled test set is small: 18 messages. On 9 Dec 2026, with Gemini on, it caught 91–100% of
-  scams with 0–14% false alarms across three runs. The phone's 0.20 send threshold was picked on
-  150 written test messages, not real ones.
+- Our test messages are written by us or generated, not collected from real phones, and the set
+  for the full Gemini check is small (see [How we test it](#how-we-test-it)).
 - Android 15 and later hide one-time-code messages from other apps, so some "share the code"
   scams arrive unseen.
+
+## How we test it
+
+Each part has its own test set. The Gemini figures are from 9 Dec 2026; the phone figures are for
+the model shipped on 7 Dec 2026.
+
+| What is tested | Test set | Result |
+| --- | --- | --- |
+| The full check: Gemini, rules and guard | 19 labelled samples in [`eval/samples/`](eval/samples/): 11 scams, 7 genuine messages that look risky, and 1 two-message "I already did it" case | 91–100% of scams caught and 0–14% false alarms on the 18 single messages, over three runs |
+| The phone's filter and classifier, as shipped | 150 cross-check messages in [`eval/crosscheck/`](eval/crosscheck/): 75 scams and 75 genuine, in English, Sinhala, Tamil, Singlish and Tanglish, never used in training | 75 of 75 scams are sent for a check, and 50 of them get the instant warning. 64 of 75 genuine messages stay on the phone; 3 genuine ones get a wrong instant warning |
+| The phone classifier's training | 3,084 practice messages in [`eval/messages/`](eval/messages/), generated and labelled by Gemini | On 602 practice messages held out of training: 98% of scams caught, 11% false alarms. A practice score, not a real one |
+| The complaint helper | 20 scripted conversations in [`eval/complaints/`](eval/complaints/) | Checks the facts captured, and that nothing is invented in the statement |
+| The code | Over 400 backend tests, plus app and dashboard tests | Pass; CI runs the backend tests on every pull request |
+
+What these numbers do not show: none of the messages are real ones from people's phones. The 150
+cross-check messages were written with an AI assistant, and the phone's 0.20 send threshold was
+picked on those same 150, so its result there is on the generous side. The next step is a test on
+real, labelled messages.
 
 ## Risks and safeguards
 
